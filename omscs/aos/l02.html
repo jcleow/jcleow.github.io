@@ -1,0 +1,881 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>L02 OS Structures · AOS visual notes</title><meta name="claude:search" content="Interactive visual notes for Advanced Operating Systems lesson L02, OS Structures. Each sub-lecture has an animated canvas with sliders and toggles that demonstrate the mechanism, plus intuition, key formulas and hangout insights. Covers monolithic vs microkernel, SPIN, Exokernel, L3 microkernel, border crossing costs."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet"><script>try{var t=localStorage.getItem('aos-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><style>:root{color-scheme:light dark;--bg:#f4ebe0;--panel:#fbf7f1;--card:#efe5d6;--ink:#1d1b18;--mute:#6f6961;--line:#dccfbe;--edge:#b6ac9f;--sage:#cfe3b2;--sageink:#12240f;--blue:#3f6b2c;--teal:#2a7a70;--red:#a33a2c;--gold:#b8701f;--violet:#3f6aa8;--grid:rgba(120,92,55,.035);--grid2:rgba(120,92,55,.075);--iso:rgba(18,36,15,.05)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}}:root[data-theme=dark]{color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:-1px -1px;color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+a{color:var(--blue)}
+h1,h2,h3{font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;line-height:1.1;margin:0;letter-spacing:-.01em}
+.brand,.top nav a,button,select,.ctl label,.read,.sub,.chips a,th,.lab .ttl,.foot a{font-family:'JetBrains Mono',ui-monospace,monospace}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1.5px solid var(--edge)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:56px}
+.brand{font-weight:700;text-decoration:none;color:var(--ink);white-space:nowrap}
+.brand span{color:var(--sageink);background:var(--sage);padding:1px 6px;border-radius:4px}
+.top nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+.top nav a{flex:none;text-decoration:none;color:var(--mute);font-size:14px;padding:6px 10px;border-radius:6px}
+.top nav a:hover{color:var(--ink);background:var(--card)}.top nav a.on{color:var(--sageink);background:var(--sage)}
+@media(max-width:900px){.top{position:static}}
+
+/* hero */
+.hero{background:var(--sage);color:var(--sageink);padding:48px 0 40px;border-bottom:1.5px solid var(--ink)}
+.hero .k{font-size:15px;opacity:.85}
+.hero h1{font-size:clamp(30px,4.4vw,46px);margin:6px 0 14px;color:var(--sageink)}
+.hero p{max-width:68ch;margin:0;font-size:17px;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips a{color:var(--ink);background:var(--panel);text-decoration:none;border:1.5px solid var(--ink);border-radius:8px;padding:5px 12px;font-size:13px}
+.chips a:hover{background:var(--bg)}
+
+/* sections */
+section.ch{padding:56px 0 30px;border-bottom:1px solid var(--line)}
+section.ch h2{font-size:clamp(28px,3.6vw,40px);display:flex;gap:14px;align-items:baseline}
+section.ch h2 span{font-weight:700;font-size:.5em;color:var(--sageink);background:var(--sage);border:1.5px solid var(--ink);border-radius:8px;padding:2px 9px;flex:none}
+.sub{color:var(--mute);margin:10px 0 22px;font-size:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px;align-items:start}
+@media(max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}}
+.txt p{margin:0 0 12px}
+.txt ul{margin:0 0 14px;padding-left:20px}
+.txt li{margin:4px 0}
+.intu{border-left:3px solid var(--blue);padding:4px 0 4px 14px;margin:0 0 14px}.intu>b{display:block;margin-bottom:4px}.intu ul{margin:0;padding-left:20px}.intu li{margin:5px 0}
+.fx{background:var(--card);border-radius:10px;padding:14px 16px;margin:14px 0;font-size:15px}
+.fx b{color:var(--blue)}
+.fx .r{color:var(--red);font-weight:600}.fx .t{color:var(--teal);font-weight:600}.fx .g{color:var(--gold);font-weight:600}.fx .v{color:var(--violet);font-weight:600}
+.hang{border:1.5px dashed var(--edge);background:var(--panel);border-radius:10px;padding:12px 16px;font-size:15px;margin:14px 0;color:var(--ink)}
+.hang b:first-child{color:var(--teal)}
+.lab{margin-top:26px;border:1.5px solid var(--edge);border-radius:12px;overflow:hidden;background:var(--panel)}
+.lab .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+.lab .bar .ttl{font-weight:600;font-size:14px;margin-right:auto}
+.lab canvas{display:block;width:100%;height:var(--h,340px);touch-action:manipulation}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 22px;padding:14px 16px;border-top:1px solid var(--line)}
+.ctl label{font-size:13.5px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+.ctl label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+.ctl output{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.ctl .lv{display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--blue);height:28px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}
+select{font-size:15px;padding:6px 8px;border-radius:8px;border:1.5px solid var(--edge);background:var(--panel);color:var(--ink)}
+button{font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid var(--edge);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:36px}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button.pri{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}
+.tabs button.on{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.read{display:flex;flex-wrap:wrap;gap:8px 26px;padding:12px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.read b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums;display:block;font-weight:650}
+.read .w{flex-basis:100%;color:var(--ink);font-size:14.5px}
+.read .hl b{color:var(--blue)}.read .bad b{color:var(--red)}.read .ok b{color:var(--teal)}
+
+/* synthesis + footer */
+.syn{padding:56px 0}
+.syn h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td:first-child{font-weight:600}
+.foot{background:var(--card);border-top:1.5px solid var(--edge);padding:28px 0;margin-top:20px}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.foot a{text-decoration:none;font-weight:600}
+.done{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-top:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}}
+
+/* drafting-paper grids */
+.top{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px)}
+.hero,.ihero{position:relative;isolation:isolate}
+.hero::before,.ihero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+background-image:repeating-linear-gradient(30deg,var(--iso) 0 1px,transparent 1px 28px),repeating-linear-gradient(150deg,var(--iso) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,var(--iso) 0 1px,transparent 1px 48.5px);
+-webkit-mask-image:linear-gradient(100deg,transparent 0%,#000 45%,#000 100%);mask-image:linear-gradient(100deg,transparent 0%,#000 45%,#000 100%)}
+.lab canvas{background-image:radial-gradient(circle,var(--grid2) 1px,transparent 1.3px);background-size:16px 16px;background-position:8px 8px}
+.syn,.foot{position:relative}
+
+/* stepper */
+.stp{border-top:1px solid var(--line);background:var(--bg)}
+.stp .cap{padding:12px 16px 4px;font-size:15px;line-height:1.5;min-height:3.6em}
+.stp .cap b{font-family:'JetBrains Mono',monospace;color:var(--blue)}
+.stp .sc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 16px 12px}
+.stp .sc input{flex:1;min-width:120px}
+.stp .pos{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mute);min-width:96px;text-align:right}
+.lab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.qa{margin:14px 0}.qa summary{cursor:pointer;font-weight:600;font-size:15px;padding:6px 0}
+.qa p{margin:4px 0 10px 18px;font-size:15px;color:var(--ink)}
+.txt h4{font-family:'JetBrains Mono',monospace;font-size:14px;margin:18px 0 6px;color:var(--blue)}
+.mini{width:100%;font-size:14px;margin:10px 0 14px}.mini td,.mini th{padding:6px 8px}
+
+/* canvases keep a readable drawing width; on phones they scroll sideways inside the lab */
+.cvw{overflow-x:auto;overscroll-behavior-x:contain}
+.cvw canvas{min-width:560px}
+@media(max-width:600px){.cvw::after{content:"swipe to see the whole diagram →";display:block;font:12px Inter,sans-serif;color:var(--mute);padding:4px 12px}}
+
+/* ---------- lesson shell: folder tree on the left, one subsection at a time ---------- */
+.top .tw{display:flex;align-items:center;gap:14px;height:56px;padding:0 20px}
+.top .crumb{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.top .alll{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 10px;border-radius:6px}
+.top .alll:hover{background:var(--card)}
+.sbt{display:none;min-height:38px;padding:6px 9px}
+.shell{display:grid;grid-template-columns:318px minmax(0,1fr)}
+.side{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);overflow-y:auto;overscroll-behavior:contain;padding:22px 14px 48px 18px;border-right:1.5px solid var(--edge);font-family:'JetBrains Mono',monospace;scrollbar-width:thin}
+.side .root{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:var(--ink);text-decoration:none;padding:6px 8px;margin-bottom:10px;border-radius:8px}
+.side .root:hover{background:var(--card)}
+.side .root small{margin-left:auto;font-weight:500;color:var(--mute);font-size:12px}
+.fd .fh{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border-radius:8px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:13.5px;font-weight:600;color:var(--ink)}
+.fd .fh:hover{background:var(--card)}
+.fd .fh:focus-visible,.fl:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.fh .chev{flex:none;color:var(--mute);transition:transform .15s}.fd.open .chev{transform:rotate(90deg)}
+.fh .fic{flex:none}
+.fh .nm{flex:1;line-height:1.3}
+.fh .ct{font-size:11.5px;color:var(--mute);font-weight:500;font-variant-numeric:tabular-nums}
+.fh .ct.full{color:var(--teal);font-weight:700}
+.fd ul{list-style:none;margin:2px 0 8px 14px;padding:2px 0 2px 16px;border-left:1.5px solid var(--edge);display:none}
+.fd.open ul{display:block}
+.fd li{position:relative;margin:2px 0}
+.fd li::before{content:"";position:absolute;left:-16px;top:50%;width:11px;border-top:1.5px solid var(--edge)}
+.fl{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:7px;text-decoration:none;color:var(--ink);font-size:13.5px;line-height:1.3;border:1.5px solid transparent}
+.fl:hover{background:var(--card)}
+.fl .fi{flex:none;color:var(--mute)}.fl .fi .ck{display:none}
+.fl.seen .fi{color:var(--teal)}.fl.seen .fi .ck{display:inline}
+.fl.on{background:var(--sage);color:var(--sageink);border-color:var(--ink);font-weight:600}
+.fl.on .fi{color:var(--sageink)}
+.mainp{min-width:0;padding:30px 40px 0;container-type:inline-size}
+.mainp>*{max-width:1400px;margin-inline:auto}
+.lhead{padding-bottom:4px}
+.lhead .k{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--mute)}
+.lhead h1{font-size:clamp(28px,3.4vw,42px);margin:6px 0 10px}
+.lhead p{margin:0;color:var(--mute);font-size:16.5px;max-width:72ch}
+main section.ch{padding-top:30px}
+main section.syn{padding-top:36px;border-top:1px solid var(--line);margin-top:22px}
+section[hidden]{display:none!important}
+@container (max-width:1180px){.cols{grid-template-columns:minmax(0,1fr)}}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:30px 0 10px}
+.pn a{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1.5px solid var(--edge);border-radius:12px;background:var(--panel);text-decoration:none;color:var(--ink)}
+.pn a:hover{border-color:var(--ink)}
+.pn .nx{text-align:right}
+.pn small{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--mute)}
+.pn b{font-family:'JetBrains Mono',monospace;font-size:15px}
+.foot2{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:22px 0 30px;border-top:1px solid var(--line);margin-top:20px;font-size:14px;color:var(--mute)}
+.foot2 a{font-family:'JetBrains Mono',monospace;font-weight:600;text-decoration:none}
+.scrim{display:none}
+@media(max-width:900px){
+  .sbt{display:inline-flex;align-items:center}
+  .top .alll{display:none}
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;z-index:40;top:0;left:0;bottom:0;height:100vh;height:100dvh;width:min(330px,88vw);background:var(--bg);border-right:1.5px solid var(--ink);transform:translateX(-104%);transition:transform .2s ease;visibility:hidden}
+  .side.open{transform:none;visibility:visible}
+  .scrim{position:fixed;inset:0;z-index:39;background:rgba(20,16,12,.35)}
+  .scrim.on{display:block}
+  .mainp{padding:22px 16px 0}
+  .pn{grid-template-columns:minmax(0,1fr)}.pn .nx{text-align:left}
+}
+
+/* theme toggle */
+.thm{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:5px 11px;font-size:13px;flex:none}
+.thm .moon{display:inline}.thm .sun{display:none}
+.thm.dk .moon{display:none}.thm.dk .sun{display:inline}
+@media(max-width:600px){.thm .tl{display:none}.thm{padding:5px 9px}}
+
+/* navbar search + command palette */
+.sbx{display:inline-flex;align-items:center;gap:9px;min-height:36px;padding:5px 8px 5px 11px;min-width:250px;font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--mute);background:var(--panel);border:1.5px solid var(--edge);border-radius:9px;flex:none;cursor:text}
+.sbx:hover{border-color:var(--ink);color:var(--ink)}
+.sbx .sl{flex:1;text-align:left}
+kbd,.sbx .kb{font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:var(--mute);background:var(--bg);border:1px solid var(--edge);border-radius:5px;padding:1px 6px;line-height:1.5}
+.pal{position:fixed;inset:0;z-index:60}
+.pal[hidden]{display:none}
+.pal-bg{position:absolute;inset:0;background:rgba(20,16,12,.42)}
+.pal-box{position:relative;margin:10vh auto 0;width:min(680px,calc(100vw - 24px));max-height:72vh;display:flex;flex-direction:column;background:var(--panel);border:1.5px solid var(--ink);border-radius:14px;overflow:hidden}
+.pal-in{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);color:var(--mute)}
+.pal-in input{flex:1;font:inherit;font-size:17px;border:0;outline:0;background:transparent;color:var(--ink);min-height:30px}
+.pal-in input::-webkit-search-cancel-button{display:none}
+.pal-list{list-style:none;margin:0;padding:6px;overflow-y:auto;overscroll-behavior:contain}
+.pal-list li a{display:flex;gap:12px;align-items:flex-start;padding:10px 10px;border-radius:9px;text-decoration:none;color:var(--ink);border:1.5px solid transparent}
+.pal-list li.on a{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.pal-list .pb{flex:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;min-width:38px;text-align:center;padding:2px 6px;border:1.5px solid var(--edge);border-radius:7px;background:var(--bg);color:var(--ink)}
+.pal-list li.on .pb{border-color:var(--ink)}
+.pal-list .pt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pal-list .pt b{font-family:'JetBrains Mono',monospace;font-size:14.5px}
+.pal-list .pt small{font-size:12.5px;color:var(--mute)}.pal-list li.on .pt small{color:inherit;opacity:.8}
+.pal-list .ps{font-size:13px;color:var(--mute);line-height:1.45}.pal-list li.on .ps{color:inherit;opacity:.85}
+.pal-list mark{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.pal-none{padding:18px 12px;color:var(--mute);font-size:14.5px}
+.pal-ft{display:flex;gap:18px;padding:9px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mute)}
+.pal-ft kbd{margin-right:3px}
+html.pal-on{overflow:hidden}
+@media(max-width:1100px){.sbx{min-width:0}.sbx .sl{display:none}}
+@media(max-width:600px){.sbx .kb{display:none}.sbx{padding:5px 9px}.pal-box{margin-top:12px;max-height:calc(100dvh - 24px)}.pal-ft{display:none}}
+
+/* lecture notes link */
+.side .notes{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px 8px;border:1px solid var(--line);background:var(--panel);font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none;border-radius:8px}
+.side .notes:hover{background:var(--card)}
+.side .notes small{display:block;font-weight:500;font-size:11.5px;color:var(--mute)}
+.side .notes .ext{margin-left:auto;color:var(--mute)}
+
+.nbtn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:5px 11px;border:1.5px solid var(--edge);border-radius:9px;background:var(--panel);color:var(--ink);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;white-space:nowrap;flex:none}
+.nbtn:hover{border-color:var(--ink)}
+.nbtn .ar{color:var(--mute);font-size:12px}
+@media(max-width:1100px){.nbtn .nl,.nbtn .ar{display:none}.nbtn{padding:5px 9px}}
+.srcl{display:flex;flex-wrap:wrap;gap:8px;margin:-8px 0 20px}
+.srcl a{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border:1.5px solid var(--edge);border-radius:8px;background:var(--panel);color:var(--ink);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600}
+.srcl a:first-child{border-color:var(--blue);color:var(--blue)}
+.srcl a:hover{border-color:var(--ink);color:var(--ink)}
+.srcl a span{color:var(--mute);font-size:11px}
+.stp .cap.fx{animation:capin .35s ease-out}
+@keyframes capin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.fl.gd svg:first-child{flex:none}.fl.gd .ext{margin-left:auto;color:var(--mute)}
+</style></head><body data-lesson="l02"><header class="top"><div class="tw"><button class="sbt" id="sbt" type="button" aria-label="Show course contents" aria-controls="side"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><a class="brand" href="overview.html">AOS <span>· CS 6210</span></a><span class="crumb" id="crumb"></span><button class="sbx" type="button" data-search-open aria-label="Search topics" aria-keyshortcuts="Meta+K Control+K"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="sl">Search topics</span><kbd class="kb"><span class="mk">⌘</span>K</kbd></button><a class="nbtn" href="https://docs.google.com/document/d/1uds-bEVwhHs6xGjGOys1C88zd8dUcE0d5g9F7E9oPN0/edit" target="_blank" rel="noopener" title="Open your L02 lecture notes in Google Docs"><svg width="14" height="17" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 1v5h5M4.5 10.5h7M4.5 13.5h7M4.5 16h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span class="nl">L02 notes</span><span class="ar">↗</span></a><a class="alll" href="overview.html">All lessons</a><button class="thm" type="button" data-theme-toggle aria-label="Switch to dark mode"><svg class="sun" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9L13 13M13 3l-1.1 1.1M4.1 11.9L3 13"/></g></svg><svg class="moon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A5.8 5.8 0 0 1 5.8 2.5a5.8 5.8 0 1 0 7.7 7.7z" fill="currentColor"/></svg><span class="tl">Dark</span></button></div></header><div class="shell"><aside class="side" id="side" aria-label="Course contents"><a class="root" href="overview.html"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--ink)"/></svg>Course<small>10 lessons</small></a><div class="tree"><div class="fd open" data-l="l02"><button class="fh" type="button" aria-expanded="true"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold);filter:brightness(1.12)"/></svg><span class="nm">02. OS Structures</span><span class="ct" data-n="5">0/5</span></button><ul><li><a class="fl" data-k="l02#a" href="l02.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Structure</span></a></li><li><a class="fl" data-k="l02#b" href="l02.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>SPIN</span></a></li><li><a class="fl" data-k="l02#c" href="l02.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Exokernel</span></a></li><li><a class="fl" data-k="l02#d" href="l02.html#d"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>L3</span></a></li><li><a class="fl" data-k="l02#syn" href="l02.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1uds-bEVwhHs6xGjGOys1C88zd8dUcE0d5g9F7E9oPN0/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l03"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold);filter:brightness(1.12)"/></svg><span class="nm">03. Virtualization</span><span class="ct" data-n="4">0/4</span></button><ul><li><a class="fl" data-k="l03#a" href="l03.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Intro</span></a></li><li><a class="fl" data-k="l03#b" href="l03.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Memory</span></a></li><li><a class="fl" data-k="l03#c" href="l03.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>CPU &amp; devices</span></a></li><li><a class="fl" data-k="l03#syn" href="l03.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1H8yMAmxTIy4nX0UjQEBAR3-z8ctTowXTMGCoSeabKuc/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l04"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue);filter:brightness(1.12)"/></svg><span class="nm">04. Parallel Systems</span><span class="ct" data-n="7">0/7</span></button><ul><li><a class="fl" data-k="l04#a" href="l04.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Shared memory</span></a></li><li><a class="fl" data-k="l04#b" href="l04.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Locks</span></a></li><li><a class="fl" data-k="l04#c" href="l04.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Barriers</span></a></li><li><a class="fl" data-k="l04#d" href="l04.html#d"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>LRPC</span></a></li><li><a class="fl" data-k="l04#e" href="l04.html#e"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Scheduling</span></a></li><li><a class="fl" data-k="l04#f" href="l04.html#f"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>SMP OS</span></a></li><li><a class="fl" data-k="l04#syn" href="l04.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1JaIugBrkWn23MyG2pxQhn7bzfDcFKAj-gElNRf9qpfg/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l05"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--violet)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--violet);filter:brightness(1.12)"/></svg><span class="nm">05. Distributed Systems</span><span class="ct" data-n="6">0/6</span></button><ul><li><a class="fl" data-k="l05#a" href="l05.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ordering</span></a></li><li><a class="fl" data-k="l05#b" href="l05.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Lamport clocks</span></a></li><li><a class="fl" data-k="l05#c" href="l05.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Latency limits</span></a></li><li><a class="fl" data-k="l05#d" href="l05.html#d"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Active networks</span></a></li><li><a class="fl" data-k="l05#e" href="l05.html#e"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Components</span></a></li><li><a class="fl" data-k="l05#syn" href="l05.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1l_KjlOY9jQcNidyvVci-1__CBrDeHRO1bUhAvsirH4o/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l06"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--violet)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--violet);filter:brightness(1.12)"/></svg><span class="nm">06. Distributed Objects &amp; Middleware</span><span class="ct" data-n="4">0/4</span></button><ul><li><a class="fl" data-k="l06#a" href="l06.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Spring</span></a></li><li><a class="fl" data-k="l06#b" href="l06.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Java RMI</span></a></li><li><a class="fl" data-k="l06#c" href="l06.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>EJB</span></a></li><li><a class="fl" data-k="l06#syn" href="l06.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1fxwAl074s8UKA68gpLXp5wO5Td_wYuMmm7-gHJfJJo8/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l07"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--teal)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--teal);filter:brightness(1.12)"/></svg><span class="nm">07. Distributed Subsystems</span><span class="ct" data-n="4">0/4</span></button><ul><li><a class="fl" data-k="l07#a" href="l07.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>GMS</span></a></li><li><a class="fl" data-k="l07#b" href="l07.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>DSM</span></a></li><li><a class="fl" data-k="l07#c" href="l07.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>DFS</span></a></li><li><a class="fl" data-k="l07#syn" href="l07.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1HukidKfE-LF7lgnsxdxZ2osRRkHZLxXDcQJqhWF4ISk/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l08"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--teal)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--teal);filter:brightness(1.12)"/></svg><span class="nm">08. Failures &amp; Recovery</span><span class="ct" data-n="4">0/4</span></button><ul><li><a class="fl" data-k="l08#a" href="l08.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>LRVM</span></a></li><li><a class="fl" data-k="l08#b" href="l08.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>RioVista</span></a></li><li><a class="fl" data-k="l08#c" href="l08.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Quicksilver</span></a></li><li><a class="fl" data-k="l08#syn" href="l08.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1yiZWHlAM8rjEd_gJW06yA_Ja17hXhlGmGIzaHSYcFF8/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l09"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red);filter:brightness(1.12)"/></svg><span class="nm">09. Internet-Scale Computing</span><span class="ct" data-n="4">0/4</span></button><ul><li><a class="fl" data-k="l09#a" href="l09.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Giant-scale services</span></a></li><li><a class="fl" data-k="l09#b" href="l09.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>MapReduce</span></a></li><li><a class="fl" data-k="l09#c" href="l09.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>CDN</span></a></li><li><a class="fl" data-k="l09#syn" href="l09.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1rD6Q5lTsjBoU0HHgsgOjwUHvmRSxBvMLsq7I6MMNlVc/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l10"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red);filter:brightness(1.12)"/></svg><span class="nm">10. Real-Time &amp; Multimedia</span><span class="ct" data-n="3">0/3</span></button><ul><li><a class="fl" data-k="l10#a" href="l10.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>TS-Linux</span></a></li><li><a class="fl" data-k="l10#b" href="l10.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>PTS</span></a></li><li><a class="fl" data-k="l10#syn" href="l10.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/17PXR_ZtwpXX1VVeO0F3V_IhvRJOnSLlDRgbDoaxGl94/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l11"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red);filter:brightness(1.12)"/></svg><span class="nm">11. Security</span><span class="ct" data-n="3">0/3</span></button><ul><li><a class="fl" data-k="l11#a" href="l11.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Principles</span></a></li><li><a class="fl" data-k="l11#b" href="l11.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Andrew</span></a></li><li><a class="fl" data-k="l11#syn" href="l11.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1pIzkwdz4yspIKY58wDFvtZJYubEXWoJIOY_HA_j-vuc/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div></div></aside><div class="scrim" id="scrim"></div><div class="mainp"><div class="lhead"><div class="k">Lesson 02 · OS Structure & Virtualization</div><h1>OS Structures</h1><p>How the OS is organized relative to the apps it serves and the hardware it manages — and how SPIN, Exokernel and L3 each chase extensibility without giving up protection or performance.</p></div><main><section class="ch" id="a" data-nav="2a · Structure">
+<h2><span>2a</span>OS structure overview</h2>
+<p class="sub">Goals of OS structure · monolithic · DOS-like · microkernel · border-crossing costs</p><div class="srcl"><a href="https://edstem.org/us/courses/47520/lessons/77078" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg>Watch L02a: Structure on Ed <span>↗</span></a><a href="https://docs.google.com/document/d/1uds-bEVwhHs6xGjGOys1C88zd8dUcE0d5g9F7E9oPN0/edit" target="_blank" rel="noopener">L02 lecture notes <span>↗</span></a></div>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>OS structure is how the system software is organized with respect to the applications it serves (above) and the hardware it manages (below).</li><li>Every boundary between them buys protection; every crossing of a boundary costs time.</li><li>This lesson is a search for a layout that gets protection, performance <i>and</i> extensibility at once.</li></ul></div>
+<h4>Goals of an OS structure</h4>
+<ul>
+<li><b>Protection</b> — of the user from the system, the system from the user, and users from each other.</li>
+<li><b>Performance</b> — time taken to perform services on behalf of the application.</li>
+<li><b>Flexibility / extensibility</b> — adapting services to what the application needs.</li>
+<li><b>Scalability</b> — performance goes up when hardware resources go up.</li>
+<li><b>Agility</b> — adapting quickly to changes in application needs or resource availability.</li>
+<li><b>Responsiveness</b> — reacting quickly to external events (e.g. a mouse click in a game).</li>
+</ul>
+<h4>Three classic structures</h4>
+<ul>
+<li><b>Monolithic</b>: all services (file system, scheduling, VM) and core functions (IPC, address spaces) in one kernel address space. Two levels of protection: each app has its own hardware address space, and the kernel has its own. A service request = one trap in, one return out. Not customizable: one size fits all.</li>
+<li><b>DOS-like</b>: no hard separation — app and OS share one address space, so a system call runs at procedure-call speed. No protection of the OS from an errant app; designed for one user running one app.</li>
+<li><b>Microkernel</b>: only mechanisms (address spaces, threads, IPC) run privileged; no policy is built in. Services are server processes in their own address spaces, at user privilege. Extensible — replicas of a service can serve different apps differently — but every service hop is an IPC through the microkernel.</li>
+</ul>
+<h4>Why border crossings are expensive</h4>
+<ul>
+<li><b>Explicit cost</b>: the direct overhead of switching from one hardware address space to another.</li>
+<li><b>Implicit cost</b>: loss of locality — caches and TLB no longer hold the code and data of the server being entered.</li>
+<li><b>Copying</b>: to preserve integrity, data is copied app → microkernel → server and back.</li>
+</ul>
+<div class="fx">Monolithic: <b>2 address-space switches</b>, fixed however many components help<br>Microkernel: <span class="r">2 + 2n switches</span> for n servers (app → µk → server → µk → … → app), plus copies and cache pollution</div>
+<h4>Where customization pays: the page fault</h4>
+<p>On a fault the OS finds a free frame, starts disk I/O, updates the page table and resumes the process. Periodically it runs page replacement, overcommitting memory like an airline overbooks seats. Only the <b>replacement policy</b> is worth customizing: the OS cannot know a process's access pattern, so LRU may suit many apps and FIFO may suit others. Scheduling and interrupt handling offer similar opportunities.</p>
+<details class="qa"><summary>Check yourself: what is extensibility?</summary><p>Customizing system services on the fly without taking down the system — not just installing software updates.</p></details>
+<details class="qa"><summary>Check yourself: protection domain vs address space?</summary><p>A protection domain is an OS abstraction (the guarantee that a process's memory is protected); a hardware address space is one hardware mechanism for implementing it.</p></details>
+<details class="qa"><summary>Check yourself: what is a “border crossing”?</summary><p>Going from one hardware address space to another — not merely a context switch, and not moving between logical protection domains.</p></details>
+</div>
+<div class="lab" id="w2a">
+<div class="bar"><span class="ttl">Step through one system call</span>
+<div class="tabs" data-k="mode"><button data-v="mono" class="on">Monolithic</button><button data-v="dos">DOS-like</button><button data-v="micro">Microkernel</button></div></div>
+<canvas style="--h:320px"></canvas>
+<div class="stp"></div>
+<div class="ctl">
+<label><span class="lv">Services the request needs <output></output></span><input type="range" name="n" min="1" max="4" value="2"></label>
+</div><div class="read"></div></div>
+</div></section>
+
+<section class="ch" id="b" data-nav="2b · SPIN">
+<h2><span>2b</span>The SPIN approach</h2>
+<p class="sub">Co-location with compiler-enforced protection · logical protection domains · create / resolve / combine · events and guarded handlers · core services</p><div class="srcl"><a href="https://edstem.org/us/courses/47520/lessons/77079" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg>Watch L02b: SPIN on Ed <span>↗</span></a><a href="https://docs.google.com/document/d/1uds-bEVwhHs6xGjGOys1C88zd8dUcE0d5g9F7E9oPN0/edit" target="_blank" rel="noopener">L02 lecture notes <span>↗</span></a></div>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>We want a thin kernel with only mechanisms (like a microkernel), access to resources without border crossings (like DOS), and flexible resource management without losing protection (like a monolith).</li><li>SPIN co-locates the kernel and its extensions in one hardware address space for speed, and uses a strongly typed language, Modula-3, to keep them from hurting each other.</li></ul></div>
+<h4>Earlier attempts</h4>
+<ul>
+<li><b>Hydra</b>: capability-based resource access. Capabilities are validated every time they are passed, which is heavyweight; resource managers became coarse-grained objects to cut crossings, which also cut extensibility.</li>
+<li><b>Mach</b>: microkernel with services as processes — extensible and portable, but slow.</li>
+</ul>
+<h4>Logical protection domains</h4>
+<ul>
+<li>Modula-3 gives type safety, automatic storage management, objects with well-defined entry points, threads and exceptions. Code outside an object can do only what its entry points allow.</li>
+<li><b>Capabilities are pointers</b>: type-specific, unforgeable (no casting as in C), and as cheap as a pointer dereference — far cheaper than Hydra's.</li>
+<li>Granularity is free: a page frame, a page-allocation module or the whole VM subsystem can each be an object.</li>
+<li><b>Create</b> initializes an object file as a domain and exports its entry-point names. <b>Resolve</b> binds names used in a target domain to those of a source domain (dynamic linking); afterwards calls run at procedure-call speed. <b>Combine</b> makes an aggregate domain exporting the union of entry points.</li>
+<li>Each extension stack is a “mound” — a whole OS (e.g. a Unix server) or just what one app needs (a video server and display client). Different apps can get different memory managers while sharing a network stack.</li>
+</ul>
+<h4>Events and handlers</h4>
+<ul>
+<li>External interrupts, exceptions and system calls arrive as events; the dispatcher invokes registered handlers at procedure-call cost.</li>
+<li><b>One-to-one</b>: “ICMP packet arrived” → ping. <b>One-to-many</b>: “IP packet arrived” → UDP, TCP and ICMP handlers (order not guaranteed). <b>Many-to-one</b>: Ethernet and ATM arrivals → the IP handler.</li>
+<li><b>Guards</b> attach conditions, e.g. “run me only for IP packets”.</li>
+</ul>
+<h4>Core services as interfaces</h4>
+<ul>
+<li><b>Memory</b>: physical address (allocate, deallocate, reclaim), virtual address (allocate, deallocate), translation (create/destroy address space, add/remove mapping), and event handlers (page fault, access fault, bad address).</li>
+<li><b>CPU</b>: a global scheduler gives time to extensions; extensions map their threads to <b>strands</b> and implement block, unblock, checkpoint and resume.</li>
+<li>Core services are trusted; a broken extension affects only the apps that use it.</li>
+</ul>
+<div class="fx">Cross-domain call in SPIN ≈ <b>procedure call</b> · protection from the <span class="t">compiler</span>, not the MMU · performance at best ≈ monolithic, plus extensibility</div>
+<details class="qa"><summary>Check yourself: must user programs on SPIN be written in Modula-3?</summary><p>No. Modula-3 is used to build the OS services on SPIN's thin veneer. Applications above the hardware address-space boundary can be written in any language.</p></details>
+<details class="qa"><summary>Check yourself: can an entire OS be written in a type-safe language?</summary><p>No. Hardware resources such as device registers are not data structures in the program, so drivers must step outside the language's protection (e.g. embedded assembly). Subsystems on SPIN may have to do the same.</p></details>
+<details class="qa"><summary>Check yourself: is a SPIN-customized OS trustworthy?</summary><p>It depends — you are trusting whoever wrote the extensions. The extensibility is exactly what makes the answer depend.</p></details>
+</div>
+<div class="lab" id="w2b">
+<div class="bar"><span class="ttl">Inside SPIN</span>
+<div class="tabs" data-k="m"><button data-v="ev" class="on">Events &amp; handlers</button><button data-v="dom">Create · resolve · combine</button></div></div>
+<canvas style="--h:330px"></canvas>
+<div class="stp"></div>
+<div class="ctl"><label class="ck"><input type="checkbox" name="guard" checked> Handlers have guards (packet is TCP)</label></div>
+<div class="read"></div></div>
+</div></section>
+
+<section class="ch" id="c" data-nav="2c · Exokernel">
+<h2><span>2c</span>The Exokernel approach</h2>
+<p class="sub">Exposing hardware · secure bindings · encrypted keys · software TLB · time vector · revocation · downloaded code</p><div class="srcl"><a href="https://edstem.org/us/courses/47520/lessons/77080" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg>Watch L02c: Exokernel on Ed <span>↗</span></a><a href="https://docs.google.com/document/d/1uds-bEVwhHs6xGjGOys1C88zd8dUcE0d5g9F7E9oPN0/edit" target="_blank" rel="noopener">L02 lecture notes <span>↗</span></a></div>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>The exokernel exposes hardware explicitly to library operating systems and <b>decouples authorization from use</b>.</li><li>It vets a library OS once and hands it a key; after that the library OS uses the resource directly.</li><li>Like checking someone at the door once and giving them a key, rather than checking them every time they enter.</li></ul></div>
+<h4>Secure bindings</h4>
+<ol>
+<li>A library OS asks for a hardware resource.</li>
+<li>The exokernel validates the request and binds the resource to that library OS.</li>
+<li>It returns an <b>encrypted, unforgeable key</b> that cannot be passed around.</li>
+<li>To use the resource the library OS presents the key; the exokernel checks the key is valid and belongs to the presenter.</li>
+</ol>
+<p>Example: the library OS computes a virtual-to-physical mapping and presents it with its key; the exokernel installs it in the hardware TLB (privileged). Processes in that library OS then use the entry many times at hardware speed. Binding is expensive; use is cheap.</p>
+<h4>Ways to implement bindings</h4>
+<ul>
+<li><b>Hardware</b> mechanisms, e.g. TLB entries.</li>
+<li><b>Software caching</b>: a per-library-OS software TLB (STLB) that is dumped and reloaded on a switch, so the incoming library OS finds some of its mappings in the TLB.</li>
+<li><b>Downloading code</b> into the kernel (interrupt handlers, packet filters). More dangerous than SPIN — arbitrary code rather than compiler-checked Modula-3 — so limited to trusted users. Packet-filter run time is bounded, so the kernel can demultiplex packets whatever library OS is scheduled.</li>
+</ul>
+<h4>Default core services</h4>
+<ul>
+<li><b>Page fault</b>: the exokernel upcalls the library OS's registered handler. If it has no frame, it requests one (binding + key); then it presents the mapping and key, and the exokernel installs it.</li>
+<li><b>CPU</b>: a linear <b>time vector</b> of slots; each library OS marks its slots at start-up and has complete control during its quantum. A library OS that overruns loses that time from its next quantum.</li>
+<li><b>Discontinuities</b>: a PE data structure per library OS holds entry points for exceptions, interrupts, system calls and page faults. Interrupts for a library OS that is not running are buffered until it is scheduled.</li>
+<li><b>Revocation</b>: the exokernel sends a <b>repossession vector</b>; the library OS cleans up and returns the resources, or it can seed the kernel to <b>autosave</b> them itself.</li>
+</ul>
+<div class="fx">Exokernel = <b>secure multiplexer</b> of hardware; all abstractions live in the <span class="t">library OS</span><br>Binding: <span class="r">slow, once</span> · Use: <span class="t">hardware speed, many times</span></div>
+<details class="qa"><summary>Check yourself: how does the exokernel know which library OS an interrupt is for?</summary><p>It keeps per-library-OS state, and if the target is not running it buffers the interrupt and delivers it when that library OS is scheduled.</p></details>
+<details class="qa"><summary>Check yourself: why is SPIN an OS but the exokernel not?</summary><p>SPIN provides OS abstractions (via its extensions). The exokernel provides none — it only securely exports the hardware; library OSes build the abstractions.</p></details>
+</div>
+<div class="lab" id="w2c">
+<div class="bar"><span class="ttl">Exokernel mechanisms</span>
+<div class="tabs" data-k="m"><button data-v="bind" class="on">Secure binding</button><button data-v="fault">Page fault</button><button data-v="stlb">Context switch</button><button data-v="rev">Revocation</button></div></div>
+<canvas style="--h:330px"></canvas>
+<div class="stp"></div>
+<div class="ctl"><label class="ck"><input type="checkbox" name="stlb" checked> Software TLB (for the context-switch tab)</label></div>
+<div class="read"></div></div>
+</div></section>
+
+<section class="ch" id="d" data-nav="2d · L3">
+<h2><span>2d</span>The L3 microkernel approach</h2>
+<p class="sub">Debunking the myths · four sources of cost · tagged TLBs and segment registers · Mach's footprint · the L3 thesis</p><div class="srcl"><a href="https://edstem.org/us/courses/47520/lessons/77081" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg>Watch L02d: L3 on Ed <span>↗</span></a><a href="https://docs.google.com/document/d/1uds-bEVwhHs6xGjGOys1C88zd8dUcE0d5g9F7E9oPN0/edit" target="_blank" rel="noopener">L02 lecture notes <span>↗</span></a></div>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>SPIN and the exokernel assumed microkernels are inherently slow because Mach was.</li><li>Liedtke's L3 showed Mach was slow because it put portability first; a microkernel built carefully for its processor can be fast.</li><li>Each service needs its own <i>protection domain</i>, not necessarily its own hardware address space.</li></ul></div>
+<h4>Four alleged costs, and L3's answers</h4>
+<ul>
+<li><b>Kernel–user switches</b> (explicit): L3 does a border crossing, including TLB and cache misses, in <b>123 cycles</b>; Mach takes <b>900</b> on the same hardware. The instructions alone take 107, so L3 is near the minimum.</li>
+<li><b>Address-space switches</b>: a protected procedure call is ~100× a normal call. With an <b>address-space-tagged TLB</b> (entries tagged with process id; a hit needs both tags) no flush is needed. Without tags, Intel splits the TLB into user and kernel parts so only the user part is flushed — and Liedtke suggests <b>segment registers</b> (x86, PowerPC) to bound each small protection domain inside one shared address space, avoiding the flush entirely.</li>
+<li><b>Thread switches and IPC</b>: save only the volatile processor state; by construction L3 is as competitive as SPIN and exokernel.</li>
+<li><b>Memory effects</b> (implicit): small domains packed together keep caches warm. Large domains pollute the physically tagged cache whatever the structure — then the explicit cost hardly matters.</li>
+</ul>
+<h4>Why Mach was slow</h4>
+<p>Mach tailored nothing to the hardware, so its code bloated; a large memory footprint means poor locality, more cache misses and longer border crossings. Portability and performance cannot both be had.</p>
+<h4>L3 thesis</h4>
+<ul>
+<li>Minimal abstractions in the microkernel: address spaces, threads, IPC, unique ids.</li>
+<li>Microkernels are processor-specific in implementation, hence non-portable; build efficient processor-independent abstractions above them.</li>
+</ul>
+<div class="fx">Border crossing = <b>explicit</b> (trap + AS switch + <span class="r">TLB flush?</span> + thread/IPC) + <b>implicit</b> (<span class="g">are the caches warm?</span>)<br>L3: <span class="t">123 cycles</span> · Mach: <span class="r">900 cycles</span></div>
+<details class="qa"><summary>Check yourself: do you need to flush the user TLB on a context switch?</summary><p>It depends on whether the TLB is address-space tagged. Tagged: no. Untagged: yes — unless small protection domains share an address space via segment registers.</p></details>
+<details class="qa"><summary>Check yourself: what does the implicit cost measure?</summary><p>Whether the caches are warm — whether the data you need is still in the memory hierarchy. Page faults are not part of it: a fault means I/O, and the process is switched out anyway.</p></details>
+<details class="qa"><summary>Check yourself: is packing domains into one address space better than monolithic for cache warmth?</summary><p>No better: both depend on the size of the protection domains. A domain big enough to pollute the cache hurts either way.</p></details>
+</div>
+<div class="lab" id="w2d">
+<div class="bar"><span class="ttl">Anatomy of a protected procedure call</span>
+<div class="tabs" data-k="k"><button data-v="mach">Mach</button><button data-v="l3" class="on">L3</button></div></div>
+<canvas style="--h:300px"></canvas>
+<div class="stp"></div>
+<div class="ctl">
+<label><span class="lv">Protection domain size <output></output></span><input type="range" name="pd" min="0" max="1" value="0" data-map="Small (fits a segment)|Large"></label>
+<label class="ck"><input type="checkbox" name="tag"> Address-space-tagged TLB</label>
+<label><span class="lv">Server working set vs cache size <output></output></span><input type="range" name="ws" min="0.1" max="1.5" step="0.05" value="0.4" data-f="%"></label>
+</div><div class="read"></div></div>
+</div></section>
+
+<section class="syn" id="syn"><h2>Summary</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Aspect</th><th>Monolithic</th><th>SPIN</th><th>Exokernel</th><th>Microkernel (Mach)</th><th>L3</th></tr></thead><tbody>
+<tr><td>Core idea</td><td>One big privileged program</td><td>Apps safely add code to the kernel</td><td>Kernel only multiplexes hardware securely</td><td>Minimal mechanisms; services as servers</td><td>Microkernel built for very fast IPC</td></tr>
+<tr><td>Where services run</td><td>Kernel space</td><td>Kernel space, as extensions</td><td>Library OSes linked into apps</td><td>User-space servers</td><td>User-space servers</td></tr>
+<tr><td>Protection</td><td>User/kernel split</td><td>Type-safe language + compiler</td><td>Secure bindings, revocable ownership</td><td>Address space per server</td><td>Address spaces; segments for small domains</td></tr>
+<tr><td>Communication</td><td>Function calls</td><td>Procedure calls via dispatcher</td><td>Direct hardware access</td><td>IPC messages</td><td>Optimized synchronous IPC</td></tr>
+<tr><td>Extending it</td><td>Rebuild / unchecked modules</td><td>Modula-3 extensions on events</td><td>Write a library OS; download code</td><td>Add or replace servers</td><td>Add or replace servers</td></tr>
+<tr><td>Main weakness</td><td>Not extensible; one size fits all</td><td>One trusted language</td><td>Hard to program; duplicated abstractions</td><td>Border-crossing overhead</td><td>Tied to its processor</td></tr>
+<tr><td>Legacy</td><td>Linux, BSD</td><td>eBPF-style safe kernel code</td><td>Unikernels, kernel bypass (DPDK)</td><td>L4, seL4, QNX</td><td>Ancestor of L4</td></tr>
+</tbody></table></div>
+<p style="max-width:75ch">Monolithic and microkernels differ on <i>where</i> services run; SPIN and exokernels differ on <i>who decides</i> the abstractions. The logical progression of extensibility is virtualization — library OSes on a thin veneer, which the next lesson calls a hypervisor.</p></section>
+
+</main><nav class="pn" id="pn" aria-label="Previous and next subsection"></nav><footer class="foot2"><a href="overview.html">← Course overview</a><span>AOS visual notes · CS 6210</span></footer></div></div><script>const FLAT=[{"l": "l02", "num": "L02", "title": "OS Structures", "id": "a", "code": "2a", "name": "Structure"}, {"l": "l02", "num": "L02", "title": "OS Structures", "id": "b", "code": "2b", "name": "SPIN"}, {"l": "l02", "num": "L02", "title": "OS Structures", "id": "c", "code": "2c", "name": "Exokernel"}, {"l": "l02", "num": "L02", "title": "OS Structures", "id": "d", "code": "2d", "name": "L3"}, {"l": "l02", "num": "L02", "title": "OS Structures", "id": "syn", "code": "", "name": "Summary"}, {"l": "l03", "num": "L03", "title": "Virtualization", "id": "a", "code": "3a", "name": "Intro"}, {"l": "l03", "num": "L03", "title": "Virtualization", "id": "b", "code": "3b", "name": "Memory"}, {"l": "l03", "num": "L03", "title": "Virtualization", "id": "c", "code": "3c", "name": "CPU & devices"}, {"l": "l03", "num": "L03", "title": "Virtualization", "id": "syn", "code": "", "name": "Summary"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "a", "code": "4a", "name": "Shared memory"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "b", "code": "4b", "name": "Locks"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "c", "code": "4c", "name": "Barriers"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "d", "code": "4d", "name": "LRPC"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "e", "code": "4e", "name": "Scheduling"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "f", "code": "4f", "name": "SMP OS"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "syn", "code": "", "name": "Summary"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "a", "code": "5a", "name": "Ordering"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "b", "code": "5b", "name": "Lamport clocks"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "c", "code": "5c", "name": "Latency limits"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "d", "code": "5d", "name": "Active networks"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "e", "code": "5e", "name": "Components"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "syn", "code": "", "name": "Summary"}, {"l": "l06", "num": "L06", "title": "Distributed Objects & Middleware", "id": "a", "code": "6a", "name": "Spring"}, {"l": "l06", "num": "L06", "title": "Distributed Objects & Middleware", "id": "b", "code": "6b", "name": "Java RMI"}, {"l": "l06", "num": "L06", "title": "Distributed Objects & Middleware", "id": "c", "code": "6c", "name": "EJB"}, {"l": "l06", "num": "L06", "title": "Distributed Objects & Middleware", "id": "syn", "code": "", "name": "Summary"}, {"l": "l07", "num": "L07", "title": "Distributed Subsystems", "id": "a", "code": "7a", "name": "GMS"}, {"l": "l07", "num": "L07", "title": "Distributed Subsystems", "id": "b", "code": "7b", "name": "DSM"}, {"l": "l07", "num": "L07", "title": "Distributed Subsystems", "id": "c", "code": "7c", "name": "DFS"}, {"l": "l07", "num": "L07", "title": "Distributed Subsystems", "id": "syn", "code": "", "name": "Summary"}, {"l": "l08", "num": "L08", "title": "Failures & Recovery", "id": "a", "code": "8a", "name": "LRVM"}, {"l": "l08", "num": "L08", "title": "Failures & Recovery", "id": "b", "code": "8b", "name": "RioVista"}, {"l": "l08", "num": "L08", "title": "Failures & Recovery", "id": "c", "code": "8c", "name": "Quicksilver"}, {"l": "l08", "num": "L08", "title": "Failures & Recovery", "id": "syn", "code": "", "name": "Summary"}, {"l": "l09", "num": "L09", "title": "Internet-Scale Computing", "id": "a", "code": "9a", "name": "Giant-scale services"}, {"l": "l09", "num": "L09", "title": "Internet-Scale Computing", "id": "b", "code": "9b", "name": "MapReduce"}, {"l": "l09", "num": "L09", "title": "Internet-Scale Computing", "id": "c", "code": "9c", "name": "CDN"}, {"l": "l09", "num": "L09", "title": "Internet-Scale Computing", "id": "syn", "code": "", "name": "Summary"}, {"l": "l10", "num": "L10", "title": "Real-Time & Multimedia", "id": "a", "code": "10a", "name": "TS-Linux"}, {"l": "l10", "num": "L10", "title": "Real-Time & Multimedia", "id": "b", "code": "10b", "name": "PTS"}, {"l": "l10", "num": "L10", "title": "Real-Time & Multimedia", "id": "syn", "code": "", "name": "Summary"}, {"l": "l11", "num": "L11", "title": "Security", "id": "a", "code": "11a", "name": "Principles"}, {"l": "l11", "num": "L11", "title": "Security", "id": "b", "code": "11b", "name": "Andrew"}, {"l": "l11", "num": "L11", "title": "Security", "id": "syn", "code": "", "name": "Summary"}];</script><script>const SEARCH=[{"l": "l02", "num": "L02", "lt": "OS Structures", "id": "a", "code": "2a", "name": "Structure", "h": "OS structure overview", "sub": "Goals of OS structure · monolithic · DOS-like · microkernel · border-crossing costs", "k": "Goals of an OS structure Three classic structures Why border crossings are expensive Where customization pays: the page fault Intuition: Protection Performance Flexibility / extensibility Scalability Agility Responsiveness Monolithic DOS-like Microkernel Explicit cost Implicit cost Copying 2 address-space switches replacement policy"}, {"l": "l02", "num": "L02", "lt": "OS Structures", "id": "b", "code": "2b", "name": "SPIN", "h": "The SPIN approach", "sub": "Co-location with compiler-enforced protection · logical protection domains · create / resolve / combine · events and guarded handlers · core services", "k": "Earlier attempts Logical protection domains Events and handlers Core services as interfaces Intuition: Hydra Mach Capabilities are pointers Create Resolve Combine One-to-one One-to-many Many-to-one Guards Memory CPU strands procedure call"}, {"l": "l02", "num": "L02", "lt": "OS Structures", "id": "c", "code": "2c", "name": "Exokernel", "h": "The Exokernel approach", "sub": "Exposing hardware · secure bindings · encrypted keys · software TLB · time vector · revocation · downloaded code", "k": "Secure bindings Ways to implement bindings Default core services Intuition: decouples authorization from use encrypted, unforgeable key Hardware Software caching Downloading code Page fault CPU time vector Discontinuities Revocation repossession vector autosave secure multiplexer"}, {"l": "l02", "num": "L02", "lt": "OS Structures", "id": "d", "code": "2d", "name": "L3", "h": "The L3 microkernel approach", "sub": "Debunking the myths · four sources of cost · tagged TLBs and segment registers · Mach's footprint · the L3 thesis", "k": "Four alleged costs, and L3's answers Why Mach was slow L3 thesis Intuition: Kernel–user switches 123 cycles 900 Address-space switches address-space-tagged TLB segment registers Thread switches and IPC Memory effects explicit implicit"}, {"l": "l02", "num": "L02", "lt": "OS Structures", "id": "syn", "code": "", "name": "Summary", "h": "OS Structures — summary", "sub": "Summary table: Core idea, Where services run, Protection, Communication, Extending it, Main weakness, Legacy", "k": "monolithic vs microkernel SPIN Exokernel L3 microkernel border crossing costs"}, {"l": "l03", "num": "L03", "lt": "Virtualization", "id": "a", "code": "3a", "name": "Intro", "h": "Introduction to virtualization", "sub": "Hypervisors · native vs hosted · full virtualization (trap & emulate, binary translation) · para virtualization", "k": "Kinds of hypervisor Full virtualization Para virtualization What has to be virtualized Intuition: Native (bare metal) Hosted emulates trap and emulate fail silently popf binary translation hypercalls Xen unmodified guest"}, {"l": "l03", "num": "L03", "lt": "Virtualization", "id": "b", "code": "3b", "name": "Memory", "h": "Memory virtualization", "sub": "VPN → PPN → MPN · shadow page tables · Xen page-table hypercalls · ballooning · content-based sharing · allocation policies", "k": "The pieces Full virtualization: two flows Para virtualization (Xen) Giving memory where it is needed Intuition: Fast path Page fault create page table switch page table update page table Ballooning Sharing Policies dynamic idle-adjusted shares"}, {"l": "l03", "num": "L03", "lt": "Virtualization", "id": "c", "code": "3c", "name": "CPU & devices", "h": "CPU and device virtualization", "sub": "CPU shares · program discontinuities · control and data transfer · Xen asynchronous I/O rings · network rings and page flipping", "k": "CPU Devices: control and data transfer Xen I/O rings Intuition: proportional share fair share Discontinuities Full virtualization Para virtualization shared buffers swap the machine page req-prod"}, {"l": "l03", "num": "L03", "lt": "Virtualization", "id": "syn", "code": "", "name": "Summary", "h": "Virtualization — summary", "sub": "Summary table: Guest knows it's virtualized?, Privileged instructions, Who maps PPN → MPN?, Guest page table holds, Shadow page table?, How the hypervisor learns of page-table changes, Memory reclaim, Device I/O", "k": "full vs para virtualization trap and emulate shadow page tables ballooning content-based page sharing Xen I/O rings"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "a", "code": "4a", "name": "Shared memory", "h": "Shared memory machines", "sub": "Dance hall · SMP · DSM · memory consistency · sequential consistency · cache coherence (NCC, write-invalidate, write-update)", "k": "Three machine models Consistency vs coherence Scalability False sharing Intuition: Dance hall SMP DSM Sequential consistency Non-cache-coherent (NCC) Cache-coherent (CC) snoopy caches write-invalidate write-update cache line"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "b", "code": "4b", "name": "Locks", "h": "Synchronization: spinlocks", "sub": "Mutual exclusion and shared locks · atomic RMW (test-and-set, fetch-and-Φ) · latency, waiting time, contention · six spinlock algorithms", "k": "Primitives The algorithms Intuition: Mutual exclusion lock shared lock Barrier Atomic RMW test-and-set fetch-and-Φ fetch-and-increment fetch-and-store compare-and-swap latency waiting time contention Spin on test-and-set Spin on read O(N²) Delay exponential backoff Ticket lock fetch-and-increment(next_ticket) now_serving Anderson array lock has-lock must-wait queue_last MCS list lock {got_it, next} fetch_and_store(L, me) next compare_and_swap(L, me, nil) one atomic op per acquire Anderson or MCS delay"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "c", "code": "4c", "name": "Barriers", "h": "Barrier synchronization", "sub": "Counting · sense-reversing · tree · MCS tree (4-ary arrival, binary wake-up) · tournament · dissemination", "k": "Intuition: Counting Sense-reversing sense Tree MCS tree ChildNotReady Tournament predetermined winners Dissemination"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "d", "code": "4d", "name": "LRPC", "h": "Lightweight RPC", "sub": "RPC across protection domains on one machine · four copies · binding · procedure descriptors · A-stack and E-stack · domain caching on SMPs", "k": "Classic RPC costs Binding (once, at the first call) Each call On a multiprocessor Intuition: bind four copies foo procedure descriptor A-stack binding object E-stack doctors the client's own thread two copies"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "e", "code": "4e", "name": "Scheduling", "h": "Scheduling", "sub": "Cache affinity · FCFS · fixed and last processor · minimum intervening (+ queue) · implementation · performance metrics · cache-aware scheduling", "k": "Policies Implementation and metrics Cache-aware scheduling on multicores Intuition: intervening FCFS Fixed processor Last processor Minimum intervening, MI Limited MI MI + queue priority = base + age + affinity Throughput response time variance fixed processor Procrastination cache-frugal cache-hungry"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "f", "code": "4f", "name": "SMP OS", "h": "Shared memory multiprocessor OS", "sub": "NUMA and deep hierarchies · page-fault parallelism · Tornado clustered objects · non-hierarchical locking · Corey · Cellular Disco", "k": "Page-fault service Tornado Corey and Cellular Disco Intuition: Multi-process Multi-threaded clustered object protected procedure calls Memory objects Translation No hierarchical locking existence guarantee Corey address ranges shares dedicated kernel cores Cellular Disco"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "syn", "code": "", "name": "Summary", "h": "Parallel Systems — summary", "sub": "Summary table: Spin on T&S, Spin on read, Delay / backoff, Ticket, Anderson, MCS", "k": "cache coherence spinlocks MCS and Anderson locks barriers LRPC affinity scheduling Tornado clustered objects"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "a", "code": "5a", "name": "Ordering", "h": "Definitions: distributed systems and happened-before", "sub": "Nodes on a LAN/WAN · no shared memory · T m ≫ T e · program order, messages, transitivity · concurrent events", "k": "Intuition: Formal definition Beliefs a → b transitivity Concurrent partial C(a) < C(b)"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "b", "code": "5b", "name": "Lamport clocks", "h": "Lamport clocks and distributed mutual exclusion", "sub": "Logical clocks · partial and total order · ME lock with request queues · 3(N−1) messages · deferred acks · physical clocks", "k": "Logical clock conditions Distributed ME lock Physical clocks Intuition: total order Total order and 3(N−1) defer the ack 2(N−1) PC1 PC2 μ ≥ ε / (1 − k)"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "c", "code": "5c", "name": "Latency limits", "h": "Latency limits", "sub": "Latency vs throughput · the seven steps of an RPC · marshaling and copies · control transfer · protocol processing on a reliable LAN", "k": "The RPC path Copies — the biggest overhead Control transfer Protocol processing on a reliable LAN Intuition: Client call Controller Time on wire Interrupt handling Server setup Server execution Client setup marshal directly into the kernel buffer shared descriptor spin"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "d", "code": "5d", "name": "Active networks", "h": "Active networks", "sub": "Code-carrying packets · QoS · ANTS toolkit · capsules (type fingerprint, prev) · soft store · demand loading · safety", "k": "Making it practical: ANTS Capsule arrival Pros and cons Intuition: ANTS toolkit capsule active nodes ANTS header type prev soft store drop"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "e", "code": "5e", "name": "Components", "h": "Systems from components", "sub": "Component-based software · IOA specification · OCaml implementation · NuPrl optimization · Ensemble micro-protocols · common-case predicates", "k": "Design cycle Sources of optimization Intuition: Specification IOA concrete Code OCaml Ensemble Optimization NuPrl Static Dynamic common-case predicate (CCP)"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "syn", "code": "", "name": "Summary", "h": "Distributed Systems — summary", "sub": "Summary table: Happened-before, Lamport clock, Distributed ME, Physical clocks, Latency limits, Active networks, Ensemble", "k": "happened-before Lamport clocks distributed mutual exclusion latency limits active networks Ensemble components"}, {"l": "l06", "num": "L06", "lt": "Distributed Objects & Middleware", "id": "a", "code": "6a", "name": "Spring", "h": "Spring operating system", "sub": "Innovating in a commercial OS · object-based kernel · IDL · nucleus and doors · network proxies · front objects · VM and pagers · subcontracts", "k": "Structure Across the network Security, memory and dynamic relationships Intuition: IDL nucleus VM manager Domain Door door table Protected procedure call Network proxies network handle Front object ACL VM regions memory objects Pager objects Subcontract"}, {"l": "l06", "num": "L06", "lt": "Distributed Objects & Middleware", "id": "b", "code": "6b", "name": "Java RMI", "h": "Java RMI", "sub": "Distributed object model · remote objects and interfaces · reuse of local vs remote implementation · registry · RRL · transport: endpoint, transport, channel, connection", "k": "Intuition: value/result RemoteException Remote object Remote interface Failure semantics copy Reuse of local implementation Reuse of remote object class Server Client RRL Transport endpoint transport channel connection"}, {"l": "l06", "num": "L06", "lt": "Distributed Objects & Middleware", "id": "c", "code": "6c", "name": "EJB", "h": "Enterprise Java Beans", "sub": "Giant-scale N-tier apps · objects → beans → containers → service · entity, session and message-driven beans · three design alternatives", "k": "Building blocks Design alternatives Intuition: N-tier granularity Java objects → Java beans containers application service web EJB Entity bean Session bean Message-driven bean Coarse-grained session bean Data access object entity beans exposed Session façade with entity beans local interfaces"}, {"l": "l06", "num": "L06", "lt": "Distributed Objects & Middleware", "id": "syn", "code": "", "name": "Summary", "h": "Distributed Objects & Middleware — summary", "sub": "Summary table: Spring, Java RMI, EJB", "k": "Spring doors subcontracts Java RMI EJB granularity"}, {"l": "l07", "num": "L07", "lt": "Distributed Subsystems", "id": "a", "code": "7a", "name": "GMS", "h": "Global memory systems", "sub": "Cluster memory as a paging device · local and global parts · four page-fault cases · geriatrics (epochs, MinAge, weights) · OSF/1 implementation · POD, GCD, PFD", "k": "Basics Geriatrics: page-age management Implementation (DEC OSF/1) Intuition: shared private local global application's global LRU epochs initiator MinAge weight discard VM system unified buffer cache UID POD GCD PFD"}, {"l": "l07", "num": "L07", "lt": "Distributed Subsystems", "id": "b", "code": "7b", "name": "DSM", "h": "Distributed shared memory", "sub": "Cluster as a parallel machine · SC vs release vs lazy release consistency · page-based software DSM · ownership · false sharing · TreadMarks twins and diffs · scalability", "k": "Ways to program a cluster Consistency models Software DSM Intuition: DSM SC every Release consistency pushes Lazy RC acquirer pulls page false sharing Multiple writers (TreadMarks) twin diff in order library-based structured Scalability"}, {"l": "l07", "num": "L07", "lt": "Distributed Subsystems", "id": "c", "code": "7c", "name": "DFS", "h": "Distributed file systems", "sub": "NFS limits · RAID and the small-write problem · LFS and journaling · Zebra software RAID · xFS: log-based striping, stripe groups, cooperative caching, log cleaning, distributed metadata", "k": "Building blocks xFS Intuition: RAID small writes LFS log segment JFS Zebra Log-based striping stripe group Cooperative caching file block Distributed log cleaning Dynamic metadata management manager map i-map stripe group map Write"}, {"l": "l07", "num": "L07", "lt": "Distributed Subsystems", "id": "syn", "code": "", "name": "Summary", "h": "Distributed Subsystems — summary", "sub": "Summary table: What is shared, Goal, Unit, Coherence, Key mechanisms, Directories, On a miss", "k": "Global Memory System geriatrics DSM consistency lazy release consistency TreadMarks xFS log striping"}, {"l": "l08", "num": "L08", "lt": "Failures & Recovery", "id": "a", "code": "8a", "name": "LRVM", "h": "Lightweight recoverable virtual memory", "sub": "Why persistence · log segments · data segments and mapping · RVM primitives · undo vs redo records · no-restore and no-flush · crash recovery · truncation epochs", "k": "Server design Primitives Implementation Intuition: External data segments mapped runtime library initialize(options, log_len, mode) map(region, options) unmap(region) begin_transaction(tid, restore_mode) set_range(tid, addr, size) end_transaction(tid, commit_mode) abort_transaction(tid) flush() truncate() set_range undo record not commit redo record abort no_restore no_flush window of vulnerability No-undo/redo value logging Crash recovery tail Truncation truncation current new"}, {"l": "l08", "num": "L08", "lt": "Failures & Recovery", "id": "b", "code": "8b", "name": "RioVista", "h": "RioVista", "sub": "Eliminating synchronous I/O · power vs software failure · Rio battery-backed file cache · Vista: RVM on Rio · undo log only · idempotent recovery", "k": "Rio file cache Vista Intuition: file writes fsync mmap msync begin_transaction Body Commit Abort Crash recovery completely different design point"}, {"l": "l08", "num": "L08", "lt": "Failures & Recovery", "id": "c", "code": "8c", "name": "Quicksilver", "h": "Quicksilver", "sub": "Bread crumbs and orphans · recovery as a first-class citizen · service queues and IPC · transaction managers and trees · ownership delegation · commit and abort · log forces", "k": "Structure and IPC Transactions over IPC Intuition: transaction manager service queue offer transaction link owner coordinator participants delegated Termination"}, {"l": "l08", "num": "L08", "lt": "Failures & Recovery", "id": "syn", "code": "", "name": "Summary", "h": "Failures & Recovery — summary", "sub": "Summary table: LRVM, RioVista, Quicksilver", "k": "LRVM redo and undo logs log truncation RioVista Quicksilver"}, {"l": "l09", "num": "L09", "lt": "Internet-Scale Computing", "id": "a", "code": "9a", "name": "Giant-scale services", "h": "Giant-scale services", "sub": "Generic service model · computational clusters · load management at DNS or transport level · DQ principle · uptime · replication vs partitioning · graceful degradation · online evolution", "k": "The model DQ principle Online evolution Intuition: network bound load manager Round-robin DNS Layer-4 switches partitioned replicated yield harvest D × Q is constant Uptime Replicated Partitioned Graceful degradation Fast reboot Rolling (wave) upgrade Big flip DQ × n × u"}, {"l": "l09", "num": "L09", "lt": "Internet-Scale Computing", "id": "b", "code": "9b", "name": "MapReduce", "h": "MapReduce", "sub": "Embarrassingly parallel big data · map and reduce · M splits, R partitions, M × R intermediate files · master scoreboard · stragglers, failures and backup tasks", "k": "Example: counting names in documents The heavy lifting Issues the runtime handles Intuition: M × R map reduce master mapper R intermediate files R reducers remote-reads Fault tolerance Backup tasks"}, {"l": "l09", "num": "L09", "lt": "Internet-Scale Computing", "id": "c", "code": "9c", "name": "CDN", "h": "Content delivery networks", "sub": "Overlay networks · DHTs (putkey, getkey) · SHA-1 content hashes · greedy routing and tree saturation · Coral: XOR distance, half-way hops, sloppy DHT, full and loaded", "k": "DHT and overlay Coral Intuition: sloppy putkey(hash, nodeId) nodeId = getkey(hash) Greedy metadata server overload tree saturation Key-based routing XOR distance half the distance full loaded put retract get"}, {"l": "l09", "num": "L09", "lt": "Internet-Scale Computing", "id": "syn", "code": "", "name": "Summary", "h": "Internet-Scale Computing — summary", "sub": "Summary table: Giant-scale services, Online evolution, MapReduce, CDN / Coral", "k": "DQ principle uptime rolling upgrades MapReduce CDN Coral sloppy DHT"}, {"l": "l10", "num": "L10", "lt": "Real-Time & Multimedia", "id": "a", "code": "10a", "name": "TS-Linux", "h": "Time-sensitive Linux", "sub": "Soft real-time on a commodity OS · timer, preemption and scheduler latency · periodic, one-shot, soft and firm timers · APIC · lock-breaking kernel · proportional period scheduling · priority inversion", "k": "Three sources of latency Timers Preemption and scheduling Intuition: Timer latency Preemption latency Scheduler latency Periodic One-shot Soft Firm timer after overshoot Implementation APIC Lock-breaking preemptible kernel Proportional period scheduling Admission control Priority inversion assumes C1's priority"}, {"l": "l10", "num": "L10", "lt": "Real-Time & Multimedia", "id": "b", "code": "10b", "name": "PTS", "h": "Persistent temporal streams", "sub": "Situation awareness · sensing → prioritization → processing → actuation · threads and channels · put/get by timestamp · stream groups · live, interaction and backend layers", "k": "Situation awareness Programming model Persistent channel architecture Intuition: time part of the data channels time-sequenced items many-to-many put(item, timestamp) get(lower, upper) temporal causality Stream groups group get Live channel layer Interaction persistence layers pickling handler Backend layer"}, {"l": "l10", "num": "L10", "lt": "Real-Time & Multimedia", "id": "syn", "code": "", "name": "Summary", "h": "Real-Time & Multimedia — summary", "sub": "Summary table: Firm timers, Lock-breaking preemptible kernel, Proportional period scheduling, Priority-based scheduling, PTS", "k": "firm timers preemption latency proportional period scheduling priority inversion PTS channels"}, {"l": "l11", "num": "L11", "lt": "Security", "id": "a", "code": "11a", "name": "Principles", "h": "Principles of information security", "sub": "Saltzer & Schroeder (1975) · privacy vs security · authentication and protection · three concerns · levels of protection · eight design principles", "k": "Terms Levels of protection Design principles Intuition: Privacy Security authentication protection release modification denial of use Unprotected All or nothing Controlled sharing User-programmed sharing controls Strings on information dynamics of use Economy of mechanism Fail-safe defaults Complete mediation Open design Separation of privilege Least privilege Least common mechanism Psychological acceptability"}, {"l": "l11", "num": "L11", "lt": "Security", "id": "b", "code": "11b", "name": "Andrew", "h": "Security in Andrew", "sub": "AFS circa 1988 · Virtue, Venus, Vice · private vs public key · four challenges · login, bind, file-system RPCs · secret and clear tokens · session keys and sequence numbers · report card", "k": "Architecture and crypto Three classes of interaction AFS report card Intuition: Virtue Vice Venus secure RPC Private key Public key user server replay isolate Login clear token HKC secret token Bind session key sequence number File-system RPCs mutual suspicion authentication protection from the system confinement of resource usage server integrity negative rights"}, {"l": "l11", "num": "L11", "lt": "Security", "id": "syn", "code": "", "name": "Summary", "h": "Security — summary", "sub": "Summary table: Open design, Least privilege / minimal exposure, Complete mediation, Fail-safe defaults, Detect rather than only prevent", "k": "design principles levels of protection private vs public key Andrew secure RPC session keys"}];</script><script>/* AOS visual notes — tiny canvas + knob toolkit (no dependencies) */
+const K = (() => {
+  const root = document.documentElement;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const P = {};
+  const names = ['bg', 'ink', 'mute', 'line', 'card', 'panel', 'edge', 'sage', 'sageink', 'blue', 'red', 'teal', 'gold', 'violet'];
+  const labs = [];
+  function pal() {
+    const cs = getComputedStyle(root);
+    names.forEach(n => P[n] = cs.getPropertyValue('--' + n).trim());
+    labs.forEach(s => s.dirty = true);
+  }
+  pal();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', pal);
+  new MutationObserver(pal).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
+  /* light / dark toggle: saved choice wins, otherwise follow the system */
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : sysDark.matches;
+  function syncBtns() { const d = isDark(); document.querySelectorAll('[data-theme-toggle]').forEach(b => { b.setAttribute('aria-label', d ? 'Switch to light mode' : 'Switch to dark mode'); b.setAttribute('aria-pressed', d); const l = b.querySelector('.tl'); if (l) l.textContent = d ? 'Light' : 'Dark'; b.classList.toggle('dk', d); }); }
+  addEventListener('DOMContentLoaded', () => { syncBtns(); document.querySelectorAll('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark'; root.dataset.theme = next; try { localStorage.setItem('aos-theme', next); } catch (e) { } syncBtns(); })); });
+  sysDark.addEventListener('change', syncBtns);
+
+  /* search palette: navbar button or Cmd/Ctrl+K */
+  addEventListener('DOMContentLoaded', () => {
+    if (typeof SEARCH === 'undefined') return;
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    document.querySelectorAll('.sbx .mk').forEach(e => e.textContent = mac ? '⌘' : 'Ctrl ');
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const dlg = document.createElement('div'); dlg.className = 'pal'; dlg.hidden = true;
+    dlg.innerHTML = `<div class="pal-bg" data-close></div><div class="pal-box" role="dialog" aria-modal="true" aria-label="Search topics">
+      <div class="pal-in"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <input type="search" placeholder="Search topics, e.g. MCS, ballooning, Lamport" aria-label="Search topics" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pal-list"><kbd>esc</kbd></div>
+      <ul class="pal-list" id="pal-list" role="listbox"></ul><div class="pal-ft"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div></div>`;
+    document.body.appendChild(dlg);
+    const inp = dlg.querySelector('input'), list = dlg.querySelector('.pal-list');
+    const here = document.body.dataset.lesson;
+    const docs = SEARCH.map(d => ({ d, t: (d.h + ' ' + d.name).toLowerCase(), all: (d.num + ' ' + d.lt + ' ' + d.code + ' ' + d.h + ' ' + d.name + ' ' + d.sub + ' ' + d.k).toLowerCase() }));
+    let res = [], sel = 0, last = null;
+    const mark = (txt, ws) => { let h = esc(txt); ws.forEach(w => { if (w.length > 1) h = h.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>'); }); return h; };
+    function run() {
+      const q = inp.value.trim().toLowerCase(), ws = q.split(/\s+/).filter(Boolean);
+      if (!ws.length) res = docs.slice().sort((a, b) => (b.d.l === here) - (a.d.l === here));
+      else res = docs.filter(x => ws.every(w => x.all.includes(w))).map(x => ({ ...x, s: ws.reduce((s, w) => s + (x.t.includes(w) ? 10 : 0) + (x.d.k.toLowerCase().includes(w) ? 3 : 0) + (x.d.sub.toLowerCase().includes(w) ? 2 : 0), 0) + (x.d.l === here ? 1 : 0) })).sort((a, b) => b.s - a.s);
+      sel = 0;
+      list.innerHTML = res.length ? res.slice(0, 60).map((x, i) => { const d = x.d; const snip = d.sub.length > 150 ? d.sub.slice(0, 150) + '…' : d.sub;
+        return `<li role="option" id="po${i}" data-i="${i}"><a href="${d.l === here ? '' : d.l + '.html'}#${d.id}"><span class="pb">${esc(d.code || 'Σ')}</span><span class="pt"><b>${mark(d.h, ws)}</b><small>${esc(d.num)} · ${esc(d.lt)}</small>${snip ? `<span class="ps">${mark(snip, ws)}</span>` : ''}</span></a></li>`; }).join('')
+        : `<li class="pal-none">No subsection mentions “${esc(inp.value.trim())}”. Try a shorter word.</li>`;
+      hl();
+    }
+    function hl() { list.querySelectorAll('li[data-i]').forEach(li => { const on = +li.dataset.i === sel; li.classList.toggle('on', on); li.setAttribute('aria-selected', on); if (on) li.scrollIntoView({ block: 'nearest' }); }); inp.setAttribute('aria-activedescendant', res.length ? 'po' + sel : ''); }
+    function open() { if (!dlg.hidden) return; last = document.activeElement; dlg.hidden = false; document.documentElement.classList.add('pal-on'); inp.value = ''; run(); inp.focus(); setTimeout(() => inp.focus(), 0); }
+    function close() { if (dlg.hidden) return; dlg.hidden = true; document.documentElement.classList.remove('pal-on'); if (last && last.focus) last.focus(); }
+    function go() { const a = list.querySelector(`li[data-i="${sel}"] a`); if (a) { close(); a.click(); } }
+    inp.addEventListener('input', run);
+    inp.addEventListener('keydown', e => {
+      const n = Math.min(res.length, 60);
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (n) { sel = (sel + 1) % n; hl(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (n) { sel = (sel - 1 + n) % n; hl(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); go(); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+      e.stopPropagation();
+    });
+    list.addEventListener('mousemove', e => { const li = e.target.closest('li[data-i]'); if (li && +li.dataset.i !== sel) { sel = +li.dataset.i; hl(); } });
+    list.addEventListener('click', e => { if (e.target.closest('a')) close(); });
+    dlg.addEventListener('click', e => { if (e.target.hasAttribute('data-close')) close(); });
+    document.querySelectorAll('[data-search-open]').forEach(b => b.addEventListener('click', open));
+    addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); e.stopPropagation(); dlg.hidden ? open() : close(); }
+      else if (e.key === '/' && dlg.hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); open(); }
+    }, true);
+  });
+
+  /* ---------- drawing helpers ---------- */
+  function A(col, a) {
+    if (!col) return col;
+    if (col[0] === '#') {
+      let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join('');
+      const n = parseInt(h, 16);
+      return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+    }
+    return col;
+  }
+  /* motion state shared by the drawing helpers */
+  const M = { T: 0, dt: 0.016, busy: false };
+  function rgba(col) {
+    if (!col || typeof col !== 'string') return null;
+    if (col[0] === '#') { let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join(''); if (h.length !== 6) return null; const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, 1]; }
+    const m = col.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(',').map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1];
+  }
+  const css = v => `rgba(${v[0] | 0},${v[1] | 0},${v[2] | 0},${+v[3].toFixed(3)})`;
+  const memo = new WeakMap();
+  /* ease a colour toward its target, remembered per box position, so state changes fade instead of snapping */
+  function tween(c, key, target) {
+    if (reduce) return target; const tv = rgba(target); if (!tv) return target;
+    let m = memo.get(c); if (!m) { m = new Map(); memo.set(c, m); }
+    const e = m.get(key); if (!e) { m.set(key, { v: tv.slice(), g: M.gen }); return target; }
+    e.g = M.gen; const k = 1 - Math.exp(-M.dt / 0.09); let far = false;
+    for (let i = 0; i < 4; i++) { const d = tv[i] - e.v[i]; e.v[i] += d * k; if (Math.abs(d) > (i === 3 ? 0.01 : 1.5)) far = true; }
+    if (far) M.busy = true; else e.v = tv.slice();
+    return css(e.v);
+  }
+  M.gen = 0;
+  function rr(c, x, y, w, h, r = 8) {
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); else c.rect(x, y, w, h);
+  }
+  function txt(c, s, x, y, o = {}) {
+    c.font = `${o.w || 500} ${o.size || 12}px Inter,system-ui,sans-serif`;
+    c.fillStyle = o.col || P.ink; c.textAlign = o.align || 'center'; c.textBaseline = o.base || 'middle';
+    c.fillText(s, x, y);
+  }
+  function box(c, x, y, w, h, o = {}) {
+    const key = `${Math.round(x)}|${Math.round(y)}|${Math.round(w)}|${Math.round(h)}`;
+    rr(c, x, y, w, h, o.r ?? 8);
+    if (o.fill !== false) { c.fillStyle = tween(c, 'f' + key, o.fill || P.card); c.fill(); }
+    if (o.stroke !== false) { const sc = tween(c, 's' + key, o.stroke || P.line); c.strokeStyle = sc; c.lineWidth = o.lw || 1.5; c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]);
+      if (!reduce && (o.lw || 1.5) >= 2.4 && w > 24 && h > 16) { const a = 0.14 + 0.12 * Math.sin(M.T * 3.2); rr(c, x - 3.5, y - 3.5, w + 7, h + 7, (o.r ?? 8) + 3); c.strokeStyle = A(o.stroke || P.blue, a) || sc; c.lineWidth = 2; c.stroke(); M.busy = true; } }
+    if (o.label != null) txt(c, o.label, x + w / 2, y + h / 2 + (o.sub ? -7 : 0), { col: o.col || P.ink, size: o.size || 13, w: 600 });
+    if (o.sub) txt(c, o.sub, x + w / 2, y + h / 2 + 10, { col: o.subcol || P.mute, size: 11 });
+  }
+  function line(c, x1, y1, x2, y2, col, lw = 1.5, dash) {
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2);
+    c.strokeStyle = col || P.mute; c.lineWidth = lw; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]);
+  }
+  function arrow(c, x1, y1, x2, y2, col, lw = 1.5, dash) {
+    line(c, x1, y1, x2, y2, col, lw, dash);
+    const L = Math.hypot(x2 - x1, y2 - y1);
+    if (!reduce && lw >= 1.9 && L > 36) { /* a pulse keeps travelling along active arrows */
+      const ph = (M.T * 110 / Math.max(L, 60)) % 1, px = lerp(x1, x2, ph), py = lerp(y1, y2, ph), fa = Math.sin(Math.PI * ph);
+      c.save(); c.globalAlpha = 0.25 + 0.75 * fa; c.shadowColor = col || P.mute; c.shadowBlur = 8; c.beginPath(); c.arc(px, py, 1.6 + lw * 0.55, 0, Math.PI * 2); c.fillStyle = col || P.mute; c.fill(); c.restore(); M.busy = true; }
+    const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 1.5;
+    c.beginPath(); c.moveTo(x2, y2);
+    c.lineTo(x2 - s * Math.cos(a - .45), y2 - s * Math.sin(a - .45));
+    c.lineTo(x2 - s * Math.cos(a + .45), y2 - s * Math.sin(a + .45));
+    c.closePath(); c.fillStyle = col || P.mute; c.fill();
+  }
+  function dot(c, x, y, r, col, stroke) {
+    if (!reduce && r >= 5) { c.save(); c.shadowColor = col; c.shadowBlur = r * 1.8; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = col; c.fill(); c.restore(); }
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = col; c.fill();
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1.5; c.stroke(); }
+  }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+  /* position along polyline pts at t∈[0,1] */
+  function along(pts, t) {
+    let L = 0; const seg = [];
+    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+    let d = clamp(t, 0, 1) * L;
+    for (let i = 0; i < seg.length; i++) {
+      if (d <= seg[i] || i === seg.length - 1) { const u = seg[i] ? d / seg[i] : 0; return [lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)]; }
+      d -= seg[i];
+    }
+    return pts[pts.length - 1];
+  }
+  /* seeded random for reproducible sims */
+  function rng(seed = 1) { let s = seed >>> 0; return () => ((s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 >>> 0) % 1e6) / 1e6; }
+
+  /* ---------- lab: a widget with canvas + knobs ---------- */
+  function lab(id, spec) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const cv = el.querySelector('canvas'), c = cv.getContext('2d');
+    if (!cv.parentElement.classList.contains('cvw')) { const wr = document.createElement('div'); wr.className = 'cvw'; cv.before(wr); wr.appendChild(cv); }
+    const S = Object.assign({ el, c, w: 0, h: 0, t: 0, k: {}, playing: !reduce, dirty: true, vis: false, act: {} }, spec);
+    const fmt = (i) => {
+      const v = +i.value, f = i.dataset.f;
+      let s = f === '%' ? Math.round(v * 100) + '%' : f ? v.toFixed(+f) : String(v);
+      if (i.dataset.map) s = i.dataset.map.split('|')[v - (+i.min || 0)] ?? s;
+      return s + (i.dataset.u || '');
+    };
+    function read() {
+      el.querySelectorAll('input[name],select[name]').forEach(i => {
+        S.k[i.name] = i.type === 'checkbox' ? i.checked : (i.type === 'range' || i.type === 'number') ? +i.value : i.value;
+        const o = i.closest('label')?.querySelector('output'); if (o) o.textContent = fmt(i);
+      });
+      el.querySelectorAll('.tabs[data-k]').forEach(t => { S.k[t.dataset.k] = t.querySelector('.on')?.dataset.v; });
+    }
+    S.read = read;
+    S.set = (name, v) => { const i = el.querySelector(`[name="${name}"]`); if (i) { if (i.type === 'checkbox') i.checked = v; else i.value = v; read(); } };
+    el.addEventListener('input', e => { if (!e.target.name) return; read(); S.change && S.change(e.target.name); S.dirty = true; });
+    el.querySelectorAll('.tabs[data-k] button').forEach(b => b.addEventListener('click', () => {
+      b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      read(); S.change && S.change(b.parentElement.dataset.k); S.dirty = true;
+    }));
+    const pb = el.querySelector('.play');
+    const sync = () => { if (pb) pb.textContent = S.playing ? 'Pause' : 'Play'; };
+    if (pb) pb.addEventListener('click', () => { S.playing = !S.playing; sync(); });
+    S.pause = () => { S.playing = false; sync(); };
+    S.resume = () => { S.playing = true; sync(); };
+    el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { const f = S.act[b.dataset.act]; f && f.call(S, b); S.dirty = true; }));
+    let last = '';
+    const rd = el.querySelector('.read');
+    S.out = html => { if (rd && html !== last) { rd.innerHTML = html; last = html; } };
+    function fit() {
+      const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+      if (!r.width) return;
+      cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+      c.setTransform(d, 0, 0, d, 0, 0); S.w = r.width; S.h = r.height; S.dirty = true;
+      S.resize && S.resize();
+    }
+    const ro = new ResizeObserver(fit); ro.observe(cv);
+    const io = new IntersectionObserver(es => { S.vis = es[0].isIntersecting; }, { rootMargin: '120px' }); io.observe(el);
+    read(); sync(); fit();
+    S.init && S.init();
+    labs.push(S);
+    return S;
+  }
+
+
+  /* ---------- steps: a scripted, reversible animation ----------
+     spec.build(k) -> [{cap, ...state}]  (rebuilt when a knob changes)
+     spec.draw(c,w,h,F,Pv,t,i)  F = current frame, Pv = previous frame, t = 0..1 transition */
+  function steps(id, spec) {
+    const el = document.getElementById(id); if (!el) return;
+    let host = el.querySelector('.stp');
+    if (!host) { host = document.createElement('div'); host.className = 'stp'; el.querySelector('canvas').after(host); }
+    host.innerHTML = `<div class="cap" aria-live="polite"></div><div class="sc"><button data-s="first" title="First step" aria-label="First step">⏮</button><button data-s="prev" aria-label="Previous step">◀ Back</button><button data-s="next" class="pri" aria-label="Next step">Next ▶</button><button data-s="auto" aria-label="Autoplay">Autoplay</button><input type="range" min="0" value="0" aria-label="Step"><span class="pos"></span></div>`;
+    const cap = host.querySelector('.cap'), rng_ = host.querySelector('input'), pos = host.querySelector('.pos'), ab = host.querySelector('[data-s=auto]');
+    let S;
+    const go = (j, anim = true) => {
+      j = clamp(j, 0, S.frames.length - 1); S.prevI = anim ? S.i : j; S.i = j; S.tt = anim ? 0 : 1; S.acc = 0;
+      const F = S.frames[S.i]; cap.innerHTML = `<b>${S.i + 1}.</b> ${F.cap || ''}`; if (anim && !reduce) { cap.classList.remove('fx'); void cap.offsetWidth; cap.classList.add('fx'); } rng_.value = S.i; pos.textContent = `step ${S.i + 1} / ${S.frames.length}`;
+      if (S.i >= S.frames.length - 1 && S.auto) { S.auto = false; ab.textContent = 'Autoplay'; }
+      spec.stat && S.out(spec.stat.call(S, F, S.i, S.frames) || ''); S.dirty = true;
+    };
+    const rebuild = (keep) => { const old = S.i || 0; S.frames = spec.build.call(S, S.k); rng_.max = S.frames.length - 1; go(keep ? Math.min(old, S.frames.length - 1) : 0, false); };
+    S = lab(id, Object.assign({}, spec, {
+      playing: true, i: 0, prevI: 0, tt: 1, acc: 0, auto: false,
+      init() { S = this; spec.init && spec.init.call(this); rebuild(false); },
+      change(k) { spec.change && spec.change.call(this, k); if (k !== 'speed') rebuild(spec.keep && spec.keep.includes(k)); },
+      tick(dt) { if (this.tt < 1) this.tt = Math.min(1, this.tt + dt / (spec.dur || 0.8)); if (this.auto) { this.acc += dt; if (this.acc > (spec.dwell || 1.9) && this.tt >= 1) go(this.i + 1); } spec.tick && spec.tick.call(this, dt); },
+      draw(c, w, h) { const F = this.frames[this.i], Pv = this.frames[this.prevI] || F; spec.draw.call(this, c, w, h, F, Pv, ease(this.tt), this.i); if (this.tt < 1) this.dirty = true; }
+    }));
+    if (!S) return;
+    S.go = go; S.rebuild = rebuild;
+    host.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.s;
+      if (a === 'first') go(0, false); if (a === 'prev') go(S.i - 1); if (a === 'next') go(S.i + 1);
+      if (a === 'auto') { if (S.i >= S.frames.length - 1) go(0, false); S.auto = !S.auto; ab.textContent = S.auto ? 'Pause' : 'Autoplay'; } });
+    rng_.addEventListener('input', e => { e.stopPropagation(); go(+rng_.value, false); });
+    el.tabIndex = 0;
+    el.addEventListener('keydown', e => { if (e.target.closest('input,select')) return; if (e.key === 'ArrowRight') { go(S.i + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') { go(S.i - 1); e.preventDefault(); } });
+    return S;
+  }
+  /* layout helper: interpolate a point between frames */
+  const mixp = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(.05, (now - prev) / 1000); prev = now; M.T = now / 1000; M.dt = dt;
+    for (const S of labs) {
+      if (!S.vis || !S.w) continue;
+      if (S.playing) { const sp = S.k.speed ?? 1; S.t += dt * sp; S.tick && S.tick(dt * sp); S.dirty = true; }
+      if (S.dirty) {
+        S.dirty = false; const c = S.c; M.gen++; M.busy = false;
+        c.clearRect(0, 0, S.w, S.h);
+        try { S.draw && S.draw(c, S.w, S.h); } catch (e) { console.error(S.el.id, e); }
+        if (M.busy) S.dirty = true;
+        const mm = memo.get(c); if (mm && mm.size > 400) for (const [k, e] of mm) if (M.gen - e.g > 3) mm.delete(k);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* sidebar tree, one subsection at a time, progress */
+  addEventListener('DOMContentLoaded', () => {
+    const pg = document.body.dataset.lesson;
+    if (!pg) return;
+    const ld = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
+    const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+    const v = ld('aos-visited'); if (!v.includes(pg)) { v.push(pg); sv('aos-visited', v); }
+    let seen = ld('aos-seen');
+    const side = document.getElementById('side'), scrim = document.getElementById('scrim'), sbt = document.getElementById('sbt');
+    const secs = [...document.querySelectorAll('main section.ch, main section.syn')];
+    const ids = secs.map(x => x.id), all = new URLSearchParams(location.search).has('all');
+    const flat = typeof FLAT !== 'undefined' ? FLAT : [];
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const counts = () => document.querySelectorAll('.fd').forEach(f => {
+      const fls = [...f.querySelectorAll('.fl:not(.gd)')], n = fls.length, d = fls.filter(a => seen.includes(a.dataset.k)).length;
+      const ct = f.querySelector('.ct'); ct.textContent = (d || 0) + '/' + n; ct.classList.toggle('full', n > 0 && d === n);
+      fls.forEach(a => a.classList.toggle('seen', seen.includes(a.dataset.k)));
+    });
+    document.querySelectorAll('.fh').forEach(b => b.addEventListener('click', () => {
+      const f = b.parentElement, o = !f.classList.contains('open'); f.classList.toggle('open', o); b.setAttribute('aria-expanded', o);
+    }));
+    const drawer = o => { side.classList.toggle('open', o); scrim.classList.toggle('on', o); sbt.setAttribute('aria-expanded', o); };
+    sbt.addEventListener('click', () => drawer(!side.classList.contains('open')));
+    scrim.addEventListener('click', () => drawer(false));
+    addEventListener('keydown', e => { if (e.key === 'Escape') drawer(false); });
+    side.addEventListener('click', e => { if (e.target.closest('.fl')) drawer(false); });
+    const card = (x, dir) => x ? `<a class="${dir}" href="${x.l === pg ? '' : x.l + '.html'}#${x.id}"><small>${dir === 'pv' ? '← Previous' : 'Next →'}</small><b>${x.l === pg ? '' : esc(x.num) + ' · '}${esc(x.name)}</b></a>`
+      : `<a class="${dir}" href="overview.html"><small>${dir === 'pv' ? '← Back' : 'Done →'}</small><b>Course overview</b></a>`;
+    function show(id, jump) {
+      if (!ids.includes(id)) id = ids[0];
+      const cur = secs.find(x => x.id === id);
+      if (!all) secs.forEach(x => { x.hidden = x !== cur; });
+      document.querySelectorAll('.fl').forEach(a => { const on = a.dataset.k === pg + '#' + id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+      const k = pg + '#' + id; if (!seen.includes(k)) { seen.push(k); sv('aos-seen', seen); } counts();
+      const fi = flat.findIndex(x => x.l === pg && x.id === id), me = flat[fi];
+      document.getElementById('crumb').textContent = me ? (me.code ? me.code + ' · ' : '') + me.name : '';
+      document.getElementById('pn').innerHTML = all ? '' : card(flat[fi - 1], 'pv') + card(flat[fi + 1], 'nx');
+      if (me) document.title = `${me.num} ${me.name} · AOS visual notes`;
+      if (jump) scrollTo({ top: 0, behavior: 'instant' });
+    }
+    addEventListener('hashchange', () => show(location.hash.slice(1), true));
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    show(location.hash.slice(1), false); counts();
+    if (!all) { scrollTo({ top: 0, behavior: 'instant' }); addEventListener('load', () => scrollTo({ top: 0, behavior: 'instant' })); }
+    const on = side.querySelector('.fl.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  });
+
+  return { P, A, rr, txt, box, line, arrow, dot, lerp, clamp, ease, along, rng, lab, steps, mixp, reduce };
+})();
+</script><script>{
+
+const {P,A,box,txt,line,arrow,dot,lerp,clamp,ease,mixp}=K;
+const tok=(c,p,col,lab)=>{dot(c,p[0],p[1],8,col||P.blue,P.bg); if(lab)box(c,p[0]+10,p[1]-22,lab.length*6.4+12,18,{label:lab,fill:col||P.blue,stroke:false,col:'#fff',size:10,r:5});};
+
+/* ---------- 2a ---------- */
+K.steps('w2a',{
+  build(k){const n=k.n, m=k.mode, svc=['File system','Storage mgr','Memory mgr','Network'], F=[];
+    const add=(at,cap,sw,cp)=>F.push({at,cap,sw,cp,m});
+    if(m==='mono'){add('app','The application calls <code>open()</code> — a system call.',0,0);
+      add('k','Trap: the CPU switches to privileged mode and into the kernel\'s hardware address space. <b>Address-space switch 1.</b>',1,0);
+      for(let i=0;i<n;i++)add('s'+i,`${svc[i]} ${i?'is reached from the previous component by a plain procedure call — same address space, no crossing, no copy.':'starts handling the request inside the kernel.'}`,1,0);
+      add('app','Return to the application. <b>Address-space switch 2.</b> The cost stays at two switches however many kernel components helped.',2,0);}
+    else if(m==='dos'){add('app','The application calls <code>open()</code>.',0,0);
+      for(let i=0;i<n;i++)add('s'+i,`${svc[i]} runs as an ordinary procedure call at memory speed — the OS lives in the app\'s own address space.`,0,0);
+      add('app','Back in the app with zero switches. Fast and simple — but nothing stops an errant app from scribbling over OS data.',0,0);}
+    else{let sw=0,cp=0; add('app','The application asks the file-system <b>server</b> for <code>open()</code> by sending an IPC message.',0,0);
+      add('uk',`IPC traps into the microkernel. <b>Switch ${++sw}</b>; arguments copied out of the app (copy ${++cp}).`,sw,cp);
+      for(let i=0;i<n;i++){add('s'+i,`Microkernel delivers the message to the ${svc[i]} server in its own address space. <b>Switch ${++sw}</b>, copy ${++cp}. Its code and data are probably not in the cache (implicit cost).`,sw,cp);
+        add('uk',i<n-1?`${svc[i]} needs the ${svc[i+1]}: another IPC back through the microkernel. <b>Switch ${++sw}</b>, copy ${++cp}.`:`${svc[i]} replies via the microkernel. <b>Switch ${++sw}</b>, copy ${++cp}.`,sw,cp);}
+      add('app',`Reply delivered to the app. <b>Switch ${++sw}</b>, copy ${++cp}. Total = 2 + 2n = ${sw} switches for n = ${n}.`,sw,++cp);}
+    return F;},
+  pos(id,w,h,m){const appW=Math.min(110,w*0.2);
+    if(id==='app')return m==='micro'?[22+appW/2,74]:[w*0.14+appW/2-55+appW/2,74];
+    if(id==='k')return [w/2,h*0.42+22];
+    if(id==='uk')return [w/2,h-56];
+    const i=+id.slice(1); if(m==='micro'){const sx=22+appW+16, sw=(w-sx-22)/4; return [sx+i*sw+sw/2,94];}
+    const sw=(w-64)/4; return [32+i*sw+sw/2,m==='dos'?h*0.62-26:h*0.42+66];},
+  draw(c,w,h,F,Pv,t,i){const m=F.m,n=this.k.n,names=['File system','Storage mgr','Memory mgr','Network'], appW=Math.min(110,w*0.2), bnd=h*0.42;
+    const on=new Set(this.frames.slice(0,i+1).map(f=>f.at));
+    if(m==='dos'){box(c,12,12,w-24,h-24,{fill:A(P.gold,.05),stroke:P.gold,dash:[5,4]}); txt(c,'one shared address space — no boundary',w/2,h-24,{col:P.gold,size:11});}
+    if(m==='mono'){line(c,0,bnd,w,bnd,P.red,1.5,[6,5]); txt(c,'user / kernel boundary',w-8,bnd-10,{align:'right',col:P.red,size:11});
+      box(c,16,bnd+14,w-32,h-bnd-28,{fill:A(P.ink,.03)}); txt(c,'Kernel — one hardware address space',28,bnd+30,{align:'left',col:P.mute,size:11});}
+    if(m==='micro'){line(c,0,h-66,w,h-66,P.red,1.5,[6,5]); txt(c,'user / kernel boundary',w-8,h-74,{align:'right',col:P.red,size:11});
+      box(c,16,h-56,w-32,40,{label:'µkernel: address spaces · threads · IPC',fill:A(P.violet,.1),stroke:P.violet,size:12});}
+    const ap=this.pos('app',w,h,m); box(c,ap[0]-appW/2,26,appW,48,{label:'App',sub:'caller',fill:A(P.blue,.12),stroke:P.blue});
+    if(m==='micro'){const sx=22+appW+16, sw=(w-sx-22)/4; names.forEach((s,k)=>box(c,sx+k*sw+4,30,sw-8,64,{label:s,sub:'server · own AS',fill:k<n?(on.has('s'+k)?A(P.blue,.18):P.panel):P.card,stroke:k<n?P.blue:P.line,size:11}));}
+    else {const sw=(w-64)/4, y=m==='dos'?h*0.62-26:bnd+66; names.forEach((s,k)=>box(c,32+k*sw+5,y,sw-10,52,{label:s,fill:k<n?(on.has('s'+k)?A(P.blue,.18):P.panel):P.card,stroke:k<n?P.blue:P.line,size:11}));}
+    // trail
+    const pts=this.frames.slice(0,i+1).map(f=>this.pos(f.at,w,h,m)); c.beginPath(); pts.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.strokeStyle=A(P.blue,.4); c.lineWidth=2; c.setLineDash([5,4]); c.stroke(); c.setLineDash([]);
+    tok(c,mixp(this.pos(Pv.m===m?Pv.at:F.at,w,h,m),this.pos(F.at,w,h,m),t),P.blue);},
+  stat(F){const prot=F.m==='dos'?'None':'Yes', ext=F.m==='mono'?'Low':'High';
+    return `<span class="${F.sw>2?'bad':'ok'}"><b>${F.sw}</b>address-space switches so far</span><span><b>${F.cp}</b>copies</span><span><b>${prot}</b>protection</span><span><b>${ext}</b>extensibility</span>`;}
+});
+
+/* ---------- 2b ---------- */
+K.steps('w2b',{
+  build(k){const g=k.guard;
+    if(k.m==='ev')return [
+      {cap:'An <b>Ethernet</b> packet arrives. The device driver raises the event “Ethernet packet arrival”.',on:['eth'],e:[['eth','disp']]},
+      {cap:'The dispatcher invokes the handler registered for it: the <b>IP handler</b>. Cost: a procedure call, no border crossing.',on:['eth','disp','ip'],e:[['disp','ip']]},
+      {cap:'An <b>ATM</b> packet arrives — a different event, “ATM packet arrival”.',on:['atm'],e:[['atm','disp']]},
+      {cap:'It maps to the <b>same</b> IP handler. Two events, one handler: <b>many-to-one</b>.',on:['atm','disp','ip'],e:[['disp','ip']]},
+      {cap:'The IP handler finishes and raises its own event, “IP packet arrived”.',on:['ip','disp'],e:[['ip','disp']]},
+      {cap:g?'Three handlers registered for it (<b>one-to-many</b>), but each has a guard. The packet is TCP, so only the TCP guard is satisfied.':'Three handlers are registered (<b>one-to-many</b>). With no guards the dispatcher runs all of them, in an order SPIN chooses — designers cannot rely on it.',on:g?['disp','tcp']:['disp','udp','tcp','icmp'],e:g?[['disp','tcp']]:[['disp','udp'],['disp','tcp'],['disp','icmp']],x:g?['udp','icmp']:[]},
+      {cap:'A later packet is ICMP: its handler raises “ICMP packet arrived”, which has exactly one client, the ping program — <b>one-to-one</b>.',on:['icmp','disp','ping'],e:[['icmp','disp'],['disp','ping']]},
+      {cap:'Every hop above was a procedure call inside one hardware address space. Extensibility without the microkernel\'s crossing cost.',on:['eth','atm','disp','ip','udp','tcp','icmp','ping'],e:[]}];
+    return [
+      {cap:'An extension writer codes a memory manager in Modula-3 with well-defined entry points: <code>alloc</code>, <code>dealloc</code>, <code>reclaim</code>.',show:['obj']},
+      {cap:'<b>Create</b>: SPIN initializes the object file as a logical protection domain and exports its entry-point names.',show:['obj','mm']},
+      {cap:'A video app\'s VM extension needs <code>alloc</code>. <b>Resolve</b> binds the names it uses (target) to the memory manager\'s entry points (source) — like linking two separately compiled files.',show:['obj','mm','vm'],e:[['vm','mm','resolve']]},
+      {cap:'Now a call from the VM extension is a Modula-3 pointer dereference — the pointer <i>is</i> the capability, type-specific and unforgeable. Memory speed, no border crossing.',show:['obj','mm','vm'],e:[['vm','mm','call']],hot:['mm','vm']},
+      {cap:'<b>Combine</b>: the translation domain and the page allocator are merged into one aggregate “virtual memory” domain that exports the union of their entry points.',show:['obj','mm','vm','tr','agg']},
+      {cap:'Different apps can bind to different implementations: P1 uses memory manager 1, P2 a custom one, while both share one network stack. Each stack is its own “mound” on the same hardware.',show:['obj','mm','vm','tr','agg','p1','p2','net']}];},
+  draw(c,w,h,F,Pv,t){
+    if(this.k.m==='ev'){const L={eth:[16,40],atm:[16,110],disp:[w*0.36+15,h/2-30],ip:[w*0.36,30],udp:[w-170,40],tcp:[w-170,110],icmp:[w-170,180],ping:[w-170,262]}, sz={disp:[120,60]};
+      const lab={eth:'Ethernet device',atm:'ATM device',disp:'Event dispatcher',ip:'IP handler',udp:'UDP handler',tcp:'TCP handler',icmp:'ICMP handler',ping:'ping program'};
+      const gd={udp:'guard: UDP',tcp:'guard: TCP',icmp:'guard: ICMP'};
+      box(c,8,8,w-16,h-16,{fill:false,stroke:P.teal,dash:[6,5]}); txt(c,'one hardware address space',w/2,h-18,{col:P.teal,size:11});
+      const ctr=id=>{const [x,y]=L[id],[bw,bh]=sz[id]||[150,44]; return [x+bw/2,y+bh/2];};
+      Object.keys(L).forEach(id=>{const [x,y]=L[id],[bw,bh]=sz[id]||[150,44], on=F.on.includes(id), xx=(F.x||[]).includes(id);
+        box(c,x,y,bw,bh,{label:lab[id],sub:this.k.guard?gd[id]:null,fill:on?A(P.blue,.16):xx?A(P.red,.08):P.panel,stroke:on?P.blue:xx?P.red:P.line,lw:on?2:1.5,size:12});
+        if(xx)txt(c,'✕ guard false',x+bw,y+bh+9,{align:'right',size:10,col:P.red,w:700});});
+      const edge=(id,dx,dy)=>{const [bw,bh]=sz[id]||[150,44]; return Math.min(dx?bw/2/Math.abs(dx):1e9, dy?bh/2/Math.abs(dy):1e9);};
+      (F.e||[]).forEach(([a,b])=>{const ca=ctr(a),cb=ctr(b),dx=cb[0]-ca[0],dy=cb[1]-ca[1],sa=edge(a,dx,dy)+4/Math.hypot(dx,dy),sb=edge(b,dx,dy)+6/Math.hypot(dx,dy); const p=[ca[0]+dx*sa,ca[1]+dy*sa], q=[cb[0]-dx*sb,cb[1]-dy*sb]; arrow(c,p[0],p[1],lerp(p[0],q[0],t),lerp(p[1],q[1],t),P.blue,2);});
+    } else {const L={obj:[16,20,'memmgr.o','Modula-3 object file'],mm:[16,110,'Memory manager','logical domain'],vm:[w*0.38,110,'Video VM ext.','target domain'],tr:[w*0.38,200,'Translation','logical domain'],
+        agg:[w*0.36-8,96,'',''],p1:[w-150,30,'P1 → mem mgr 1',''],p2:[w-150,90,'P2 → custom mgr',''],net:[w-150,170,'Shared net stack','used by both']};
+      if(F.show.includes('agg')){box(c,w*0.38-10,98,160,160,{fill:A(P.gold,.06),stroke:P.gold,dash:[5,4]}); txt(c,'combined: virtual memory',w*0.38+70,90,{size:10,col:P.gold,w:700});}
+      ['obj','mm','vm','tr','p1','p2','net'].forEach(id=>{if(!F.show.includes(id))return; const [x,y,l,s]=L[id], hot=(F.hot||[]).includes(id), nu=!Pv.show.includes(id);
+        c.globalAlpha=nu?t:1; box(c,x,y,140,48,{label:l,sub:s||null,fill:hot?A(P.teal,.2):id==='obj'?P.card:A(P.blue,.1),stroke:hot?P.teal:id==='obj'?P.edge:P.blue,size:12}); c.globalAlpha=1;});
+      if(F.show.includes('mm')&&!F.show.includes('vm'))arrow(c,86,68,86,108,P.mute,1.5);
+      (F.e||[]).forEach(([a,b,l])=>{const [x1,y1]=L[a],[x2,y2]=L[b]; const sx=x1, sy=y1+24, ex=x2+140, ey=y2+24; arrow(c,sx,sy,lerp(sx,ex,t),ey,l==='call'?P.teal:P.gold,2); txt(c,l,(sx+ex)/2,sy-10,{size:11,w:700,col:l==='call'?P.teal:P.gold});});
+    }},
+  stat(F){return `<span class="ok"><b>0</b>border crossings</span><span><b>procedure call</b>cost of each hop</span>`;}
+});
+
+/* ---------- 2c ---------- */
+K.steps('w2c',{
+  build(k){const S=k.stlb;
+    const base={tlb:[],stA:[],stB:[],keyA:false,run:'A',own:[]};
+    const fr=(o)=>Object.assign({},base,o);
+    if(k.m==='bind')return [
+      fr({cap:'Library OS A needs a physical page frame. It asks the exokernel.',msg:['A','X','request frame'],hl:['A']}),
+      fr({cap:'The exokernel validates the request and creates a <b>secure binding</b>: frame 42 now belongs to A. This is the expensive, one-time step.',hl:['X','M'],own:['42→A']}),
+      fr({cap:'It returns an <b>encrypted, unforgeable key</b> for frame 42 to A. The key cannot be passed to another library OS.',msg:['X','A','key₄₂'],keyA:true,own:['42→A']}),
+      fr({cap:'A decides the mapping itself (its policy): virtual page 7 → frame 42. It presents the mapping plus the key with “insert TLB entry”.',msg:['A','X','VPN7→42 + key'],keyA:true,own:['42→A']}),
+      fr({cap:'The exokernel checks the key is valid and that A is its owner, then installs the entry in the hardware TLB — a privileged operation.',hl:['X','T'],tlb:['A:7→42'],keyA:true,own:['42→A']}),
+      fr({cap:'Processes in A now use that TLB entry over and over at hardware speed — the exokernel is not involved. Authorization was decoupled from use.',hl:['A','T'],tlb:['A:7→42'],keyA:true,own:['42→A'],use:1}),
+      fr({cap:'Library OS B tries to present A\'s key. The exokernel sees B is not the owner and refuses: keys cannot be passed around.',msg:['B','X','key₄₂ ?'],bad:1,tlb:['A:7→42'],keyA:true,own:['42→A']})];
+    if(k.m==='fault')return [
+      fr({cap:'A thread in library OS A touches virtual page 9, which has no TLB entry: a page fault traps to the exokernel.',msg:['T','X','fault VPN 9'],tlb:['A:7→42']}),
+      fr({cap:'The exokernel knows A owns the CPU, so it <b>upcalls A\'s registered page-fault handler</b> (an entry point in A\'s PE data structure).',msg:['X','A','upcall'],tlb:['A:7→42']}),
+      fr({cap:'A has no free frame, so it asks for one; the exokernel binds frame 51 to A and returns a key.',msg:['X','A','key₅₁'],own:['42→A','51→A'],tlb:['A:7→42']}),
+      fr({cap:'A reads the page from its backing store into frame 51 and presents “VPN 9 → 51” with the key.',msg:['A','X','VPN9→51 + key'],own:['42→A','51→A'],tlb:['A:7→42']}),
+      fr({cap:'The exokernel validates the key and installs the entry in the TLB.',hl:['X','T'],own:['42→A','51→A'],tlb:['A:7→42','A:9→51']}),
+      fr({cap:'The thread resumes and its access now hits in the TLB.',hl:['A','T'],own:['42→A','51→A'],tlb:['A:7→42','A:9→51'],use:1})];
+    if(k.m==='stlb'){const ta=['A:1','A:2','A:3','A:4'], tb=['B:1','B:2','B:3'];
+      return [
+      fr({cap:'Library OS A is running in its slot of the <b>time vector</b>; the TLB holds A\'s mappings.',tlb:ta,stB:S?tb:[],run:'A'}),
+      fr({cap:'A\'s time quantum ends. The two library OSes have separate address spaces, so A\'s entries are useless to B.',tlb:ta,stB:S?tb:[],run:'A',hl:['X']}),
+      fr(S?{cap:'With a software TLB, the exokernel <b>dumps</b> A\'s entries into A\'s STLB before switching…',tlb:[],stA:ta,stB:tb,run:'—',hl:['X']}:{cap:'Without a software TLB the exokernel simply <b>flushes</b> the TLB.',tlb:[],run:'—',hl:['X']}),
+      fr(S?{cap:'…and <b>preloads</b> the TLB from B\'s STLB (B\'s guaranteed mappings).',tlb:tb,stA:ta,stB:tb,run:'B',hl:['X','T']}:{cap:'B starts with an empty TLB.',tlb:[],run:'B'}),
+      fr(S?{cap:'B runs and immediately hits on its preloaded entries — locality is preserved across the switch. Anything not preloaded goes through the normal page-fault path.',tlb:tb,stA:ta,stB:tb,run:'B',use:1}:{cap:'B misses on every first access; each miss goes through the fault path to rebuild its working set. That is the locality loss STLBs avoid.',tlb:['B:1'],run:'B',bad:1}),
+      fr({cap:'If B overran its slot, the exokernel would take the excess from its next quantum — a penalty rather than interruption mid-quantum.',tlb:S?tb:['B:1'],stA:S?ta:[],stB:S?tb:[],run:'B'})];}
+    return [
+      fr({cap:'The exokernel keeps track of which resources it granted: frames 42 and 51 to A.',own:['42→A','51→A'],hl:['X']}),
+      fr({cap:'Memory is short, so the exokernel sends A a <b>repossession vector</b> naming frame 51.',msg:['X','A','repossess [51]'],own:['42→A','51→A']}),
+      fr({cap:'A takes corrective action — writes page 9 back to its own disk, removes the mapping — and returns frame 51.',msg:['A','X','released 51'],own:['42→A']}),
+      fr({cap:'Alternatively, A could have <b>seeded</b> the exokernel in advance (“autosave frame 51 to disk block 17”), so the exokernel can reclaim it without waiting.',hl:['X','M'],own:['42→A']}),
+      fr({cap:'The exokernel maintains boundaries between itself and every library OS, and between library OSes, while still letting them download small, bounded code such as packet filters.',own:['42→A']})];},
+  draw(c,w,h,F,Pv,t){const bw=Math.min(170,w*0.3), L={A:[16,14],B:[w-16-bw,14],X:[w/2-bw/2,120],T:[16,h-80],M:[w-16-bw,h-80]};
+    const lab={A:'Library OS A',B:'Library OS B',X:'Exokernel',T:'Hardware TLB',M:'Page frames'};
+    const ctr=id=>[L[id][0]+bw/2,L[id][1]+28];
+    Object.keys(L).forEach(id=>{const [x,y]=L[id], hot=(F.hl||[]).includes(id)||(F.msg&&(F.msg[0]===id||F.msg[1]===id)), run=F.run===id;
+      box(c,x,y,bw,id==='T'||id==='M'?66:56,{fill:run?A(P.teal,.14):hot?A(P.blue,.12):P.panel,stroke:F.bad&&id===F.msg?.[0]?P.red:hot||run?P.blue:P.line,lw:hot||run?2:1.5});
+      txt(c,lab[id]+(run?' · running':''),x+10,y+14,{align:'left',size:12,w:700});});
+    if(F.keyA)box(c,L.A[0]+10,L.A[1]+28,64,20,{label:'key₄₂',fill:P.gold,stroke:false,col:'#fff',size:10,r:5});
+    const chips=(arr,x,y,max)=>arr.slice(0,max).forEach((s,k)=>box(c,x+k*44,y,40,20,{label:s.replace(/^[AB]:/,''),fill:s[0]==='A'?A(P.violet,.25):A(P.teal,.3),stroke:false,size:10,r:4}));
+    chips(F.tlb,L.T[0]+10,L.T[1]+32,Math.floor((bw-10)/44)); if(!F.tlb.length)txt(c,'(empty)',L.T[0]+10,L.T[1]+42,{align:'left',size:11,col:P.mute});
+    txt(c,(F.own||[]).join('  ')||'—',L.M[0]+10,L.M[1]+42,{align:'left',size:12,w:600});
+    if(this.k.m==='stlb'){txt(c,'STLB A: '+(F.stA.length?F.stA.map(s=>s.slice(2)).join(' '):'—'),L.X[0]+10,L.X[1]+36,{align:'left',size:11}); txt(c,'STLB B: '+(F.stB.length?F.stB.map(s=>s.slice(2)).join(' '):'—'),L.X[0]+10,L.X[1]+50,{align:'left',size:11});}
+    if(F.msg){const ia=F.msg[0], ib=F.msg[1], hb=id=>(id==='T'||id==='M'?66:56), C=id=>[L[id][0]+bw/2,L[id][1]+hb(id)/2], ca=C(ia), cb=C(ib), dx=cb[0]-ca[0], dy=cb[1]-ca[1], ed=id=>Math.min(dx?bw/2/Math.abs(dx):1e9, dy?hb(id)/2/Math.abs(dy):1e9), pad=5/Math.hypot(dx,dy)||0, sa=ed(ia)+pad, sb=ed(ib)+pad; const p=[ca[0]+dx*sa,ca[1]+dy*sa], q=[cb[0]-dx*sb,cb[1]-dy*sb]; const e=mixp(p,q,t); arrow(c,p[0],p[1],e[0],e[1],F.bad?P.red:P.gold,2.2); box(c,(p[0]+q[0])/2-60,(p[1]+q[1])/2-10,120,20,{label:F.msg[2],fill:F.bad?P.red:P.gold,stroke:false,col:'#fff',size:10,r:5});}
+    if(F.use){const p=ctr(F.run==='B'?'B':'A'),q=[L.T[0]+bw/2,L.T[1]+28]; for(let k=0;k<3;k++){const u=(t+k/3)%1; dot(c,lerp(p[0],q[0],u),lerp(p[1]+20,q[1],u),4,P.teal);} }},
+  stat(F){return `<span><b>${F.tlb.length}</b>TLB entries</span><span><b>${(F.own||[]).length}</b>frames bound</span>`;}
+});
+
+/* ---------- 2d ---------- */
+K.steps('w2d',{
+  build(k){const mach=k.k==='mach', large=k.pd===1, tag=k.tag;
+    const flush=(mach||large)&&!tag, trap=mach?300:40, as=mach?300:(large?50:20), ipc=mach?300:63;
+    const foot=mach?0.9:0.15, occ=Math.min(1.6,k.ws+foot), imp=Math.round(Math.max(0,occ-0.6)*(large||mach?900:250)), tlbRefill=flush?240:0;
+    const F=[]; let ex=0, im=0; const add=(cap,de,di,ph)=>{ex+=de; im+=di; F.push({cap,ex,im,ph,flush,occ});};
+    add(`The client calls a server in another protection domain — a <b>protected procedure call</b>, about 100× a normal call when done naively.`,0,0,'call');
+    add(`<b>Kernel–user switch</b>: trap into the kernel. ${mach?'Mach\'s generic, portable path is slow.':'L3\'s hand-tuned, processor-specific path.'} (+${trap} cycles)`,trap,0,'trap');
+    add(large?(tag?`<b>Address-space switch</b> between large domains; the TLB is tagged with address-space ids, so no flush is needed. (+${as})`:`<b>Address-space switch</b> between large domains on an untagged TLB: the TLB must be <b>flushed</b>. (+${as} explicit, and every entry must be refilled later)`)
+      :(mach?(tag?`<b>Address-space switch</b>: Mach gives each server its own address space; with a tagged TLB no flush. (+${as})`:`<b>Address-space switch</b>: Mach gives each server its own address space; on an untagged TLB that means a flush. (+${as})`)
+      :`<b>Address-space switch</b>: the small server domain is packed into the same hardware address space, bounded by <b>segment registers</b>. Reloading them needs no TLB flush. (+${as})`),as,0,'as');
+    add(`<b>Thread switch and IPC</b>: save only the volatile processor state, pass the message. (+${ipc})`,ipc,0,'ipc');
+    add(`The server runs. <b>Implicit cost</b>: ${flush?'the flushed TLB refills entry by entry, and ':''}${occ>0.6?'its code and data do not fit in the cache alongside the client\'s, so it suffers cache misses':'its small working set is still warm in the cache'}${mach?' — made worse by Mach\'s large code footprint':''}.`,0,imp+tlbRefill,'run');
+    add(`Return to the client along the same path. Explicit total ${mach?'≈ 900 cycles (Mach)':large?'grows with the domain size':'≈ 123 cycles (L3) — the bare instructions take 107'}.`,0,0,'ret');
+    return F;},
+  draw(c,w,h,F,Pv,t){const cw=Math.min(150,w*0.27), y=16, large=this.k.pd===1&&true, mach=this.k.k==='mach', sh=!mach&&this.k.pd===0;
+    box(c,16,y,cw,52,{label:'Client',sub:sh?'segment 1':'own address space',fill:A(P.blue,.1),stroke:P.blue});
+    box(c,w-16-cw,y,cw,52,{label:'Server',sub:sh?'segment 2':'own address space',fill:A(P.teal,.1),stroke:P.teal});
+    if(sh){box(c,8,y-6,w-16,66,{fill:false,stroke:P.gold,dash:[5,4]}); txt(c,'one hardware address space',w/2,y+52,{col:P.gold,size:11});}
+    box(c,w/2-70,y+80,140,30,{label:'Kernel',fill:F.ph==='trap'||F.ph==='as'||F.ph==='ipc'?A(P.violet,.2):P.card,stroke:P.violet,size:12});
+    const ph={call:[16+cw,y+26],trap:[w/2-70,y+95],as:[w/2,y+110],ipc:[w/2+70,y+95],run:[w-16-cw,y+26],ret:[16+cw,y+26]};
+    tok(c,mixp(ph[Pv.ph]||ph.call,ph[F.ph],t),P.blue);
+    const ty=y+128; txt(c,'TLB',16,ty+10,{align:'left',size:11,col:P.mute});
+    const fl=F.flush&&(F.ph==='as'); for(let i=0;i<12;i++){const x=56+i*((w-72)/12); box(c,x,ty,(w-72)/12-4,20,{fill:fl?A(P.red,.55):(F.flush&&F.ph==='run'&&i>3)?P.card:A(i%2?P.teal:P.blue,.25),stroke:false,r:3});}
+    txt(c,'Cache',16,ty+40,{align:'left',size:11,col:P.mute}); const cwid=w-72; box(c,56,ty+30,cwid,20,{fill:P.card,stroke:false,r:3});
+    box(c,56,ty+30,cwid*Math.min(1,F.occ/1.6),20,{fill:F.occ>0.6?A(P.gold,.65):A(P.teal,.5),stroke:false,r:3}); const cx=56+cwid*(0.6/1.6); line(c,cx,ty+26,cx,ty+54,P.ink,1.5); txt(c,'capacity',cx+4,ty+62,{align:'left',size:10,col:P.mute});
+    const by=ty+80, sc=(w-160)/Math.max(1500,F.ex+F.im); box(c,140,by,Math.max(2,F.ex*sc),18,{fill:P.violet,stroke:false,r:3}); box(c,140+F.ex*sc,by,Math.max(0,F.im*sc),18,{fill:P.gold,stroke:false,r:3});
+    txt(c,'cost so far',16,by+9,{align:'left',size:11,w:600}); txt(c,'violet = explicit · gold = implicit',140,by+32,{align:'left',size:10,col:P.mute});},
+  stat(F){return `<span class="hl"><b>${F.ex}</b>explicit cycles</span><span class="${F.im>300?'bad':'ok'}"><b>${F.im}</b>implicit (miss cycles, est.)</span><span><b>${F.flush?'Yes':'No'}</b>TLB flush</span>`;}
+});
+
+}</script></body></html>

@@ -1,0 +1,1005 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>L04 Parallel Systems · AOS visual notes</title><meta name="claude:search" content="Interactive visual notes for Advanced Operating Systems lesson L04, Parallel Systems. Each sub-lecture has an animated canvas with sliders and toggles that demonstrate the mechanism, plus intuition, key formulas and hangout insights. Covers cache coherence, spinlocks, MCS and Anderson locks, barriers, LRPC, affinity scheduling, Tornado clustered objects."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet"><script>try{var t=localStorage.getItem('aos-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><style>:root{color-scheme:light dark;--bg:#f4ebe0;--panel:#fbf7f1;--card:#efe5d6;--ink:#1d1b18;--mute:#6f6961;--line:#dccfbe;--edge:#b6ac9f;--sage:#cfe3b2;--sageink:#12240f;--blue:#3f6b2c;--teal:#2a7a70;--red:#a33a2c;--gold:#b8701f;--violet:#3f6aa8;--grid:rgba(120,92,55,.035);--grid2:rgba(120,92,55,.075);--iso:rgba(18,36,15,.05)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}}:root[data-theme=dark]{color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:-1px -1px;color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+a{color:var(--blue)}
+h1,h2,h3{font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;line-height:1.1;margin:0;letter-spacing:-.01em}
+.brand,.top nav a,button,select,.ctl label,.read,.sub,.chips a,th,.lab .ttl,.foot a{font-family:'JetBrains Mono',ui-monospace,monospace}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1.5px solid var(--edge)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:56px}
+.brand{font-weight:700;text-decoration:none;color:var(--ink);white-space:nowrap}
+.brand span{color:var(--sageink);background:var(--sage);padding:1px 6px;border-radius:4px}
+.top nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+.top nav a{flex:none;text-decoration:none;color:var(--mute);font-size:14px;padding:6px 10px;border-radius:6px}
+.top nav a:hover{color:var(--ink);background:var(--card)}.top nav a.on{color:var(--sageink);background:var(--sage)}
+@media(max-width:900px){.top{position:static}}
+
+/* hero */
+.hero{background:var(--sage);color:var(--sageink);padding:48px 0 40px;border-bottom:1.5px solid var(--ink)}
+.hero .k{font-size:15px;opacity:.85}
+.hero h1{font-size:clamp(30px,4.4vw,46px);margin:6px 0 14px;color:var(--sageink)}
+.hero p{max-width:68ch;margin:0;font-size:17px;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips a{color:var(--ink);background:var(--panel);text-decoration:none;border:1.5px solid var(--ink);border-radius:8px;padding:5px 12px;font-size:13px}
+.chips a:hover{background:var(--bg)}
+
+/* sections */
+section.ch{padding:56px 0 30px;border-bottom:1px solid var(--line)}
+section.ch h2{font-size:clamp(28px,3.6vw,40px);display:flex;gap:14px;align-items:baseline}
+section.ch h2 span{font-weight:700;font-size:.5em;color:var(--sageink);background:var(--sage);border:1.5px solid var(--ink);border-radius:8px;padding:2px 9px;flex:none}
+.sub{color:var(--mute);margin:10px 0 22px;font-size:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px;align-items:start}
+@media(max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}}
+.txt p{margin:0 0 12px}
+.txt ul{margin:0 0 14px;padding-left:20px}
+.txt li{margin:4px 0}
+.intu{border-left:3px solid var(--blue);padding:4px 0 4px 14px;margin:0 0 14px}.intu>b{display:block;margin-bottom:4px}.intu ul{margin:0;padding-left:20px}.intu li{margin:5px 0}
+.fx{background:var(--card);border-radius:10px;padding:14px 16px;margin:14px 0;font-size:15px}
+.fx b{color:var(--blue)}
+.fx .r{color:var(--red);font-weight:600}.fx .t{color:var(--teal);font-weight:600}.fx .g{color:var(--gold);font-weight:600}.fx .v{color:var(--violet);font-weight:600}
+.hang{border:1.5px dashed var(--edge);background:var(--panel);border-radius:10px;padding:12px 16px;font-size:15px;margin:14px 0;color:var(--ink)}
+.hang b:first-child{color:var(--teal)}
+.lab{margin-top:26px;border:1.5px solid var(--edge);border-radius:12px;overflow:hidden;background:var(--panel)}
+.lab .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+.lab .bar .ttl{font-weight:600;font-size:14px;margin-right:auto}
+.lab canvas{display:block;width:100%;height:var(--h,340px);touch-action:manipulation}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 22px;padding:14px 16px;border-top:1px solid var(--line)}
+.ctl label{font-size:13.5px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+.ctl label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+.ctl output{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.ctl .lv{display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--blue);height:28px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}
+select{font-size:15px;padding:6px 8px;border-radius:8px;border:1.5px solid var(--edge);background:var(--panel);color:var(--ink)}
+button{font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid var(--edge);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:36px}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button.pri{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}
+.tabs button.on{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.read{display:flex;flex-wrap:wrap;gap:8px 26px;padding:12px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.read b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums;display:block;font-weight:650}
+.read .w{flex-basis:100%;color:var(--ink);font-size:14.5px}
+.read .hl b{color:var(--blue)}.read .bad b{color:var(--red)}.read .ok b{color:var(--teal)}
+
+/* synthesis + footer */
+.syn{padding:56px 0}
+.syn h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td:first-child{font-weight:600}
+.foot{background:var(--card);border-top:1.5px solid var(--edge);padding:28px 0;margin-top:20px}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.foot a{text-decoration:none;font-weight:600}
+.done{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-top:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}}
+
+/* drafting-paper grids */
+.top{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px)}
+.hero,.ihero{position:relative;isolation:isolate}
+.hero::before,.ihero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+background-image:repeating-linear-gradient(30deg,var(--iso) 0 1px,transparent 1px 28px),repeating-linear-gradient(150deg,var(--iso) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,var(--iso) 0 1px,transparent 1px 48.5px);
+-webkit-mask-image:linear-gradient(100deg,transparent 0%,#000 45%,#000 100%);mask-image:linear-gradient(100deg,transparent 0%,#000 45%,#000 100%)}
+.lab canvas{background-image:radial-gradient(circle,var(--grid2) 1px,transparent 1.3px);background-size:16px 16px;background-position:8px 8px}
+.syn,.foot{position:relative}
+
+/* stepper */
+.stp{border-top:1px solid var(--line);background:var(--bg)}
+.stp .cap{padding:12px 16px 4px;font-size:15px;line-height:1.5;min-height:3.6em}
+.stp .cap b{font-family:'JetBrains Mono',monospace;color:var(--blue)}
+.stp .sc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 16px 12px}
+.stp .sc input{flex:1;min-width:120px}
+.stp .pos{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mute);min-width:96px;text-align:right}
+.lab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.qa{margin:14px 0}.qa summary{cursor:pointer;font-weight:600;font-size:15px;padding:6px 0}
+.qa p{margin:4px 0 10px 18px;font-size:15px;color:var(--ink)}
+.txt h4{font-family:'JetBrains Mono',monospace;font-size:14px;margin:18px 0 6px;color:var(--blue)}
+.mini{width:100%;font-size:14px;margin:10px 0 14px}.mini td,.mini th{padding:6px 8px}
+
+/* canvases keep a readable drawing width; on phones they scroll sideways inside the lab */
+.cvw{overflow-x:auto;overscroll-behavior-x:contain}
+.cvw canvas{min-width:560px}
+@media(max-width:600px){.cvw::after{content:"swipe to see the whole diagram →";display:block;font:12px Inter,sans-serif;color:var(--mute);padding:4px 12px}}
+
+/* ---------- lesson shell: folder tree on the left, one subsection at a time ---------- */
+.top .tw{display:flex;align-items:center;gap:14px;height:56px;padding:0 20px}
+.top .crumb{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.top .alll{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 10px;border-radius:6px}
+.top .alll:hover{background:var(--card)}
+.sbt{display:none;min-height:38px;padding:6px 9px}
+.shell{display:grid;grid-template-columns:318px minmax(0,1fr)}
+.side{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);overflow-y:auto;overscroll-behavior:contain;padding:22px 14px 48px 18px;border-right:1.5px solid var(--edge);font-family:'JetBrains Mono',monospace;scrollbar-width:thin}
+.side .root{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:var(--ink);text-decoration:none;padding:6px 8px;margin-bottom:10px;border-radius:8px}
+.side .root:hover{background:var(--card)}
+.side .root small{margin-left:auto;font-weight:500;color:var(--mute);font-size:12px}
+.fd .fh{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border-radius:8px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:13.5px;font-weight:600;color:var(--ink)}
+.fd .fh:hover{background:var(--card)}
+.fd .fh:focus-visible,.fl:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.fh .chev{flex:none;color:var(--mute);transition:transform .15s}.fd.open .chev{transform:rotate(90deg)}
+.fh .fic{flex:none}
+.fh .nm{flex:1;line-height:1.3}
+.fh .ct{font-size:11.5px;color:var(--mute);font-weight:500;font-variant-numeric:tabular-nums}
+.fh .ct.full{color:var(--teal);font-weight:700}
+.fd ul{list-style:none;margin:2px 0 8px 14px;padding:2px 0 2px 16px;border-left:1.5px solid var(--edge);display:none}
+.fd.open ul{display:block}
+.fd li{position:relative;margin:2px 0}
+.fd li::before{content:"";position:absolute;left:-16px;top:50%;width:11px;border-top:1.5px solid var(--edge)}
+.fl{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:7px;text-decoration:none;color:var(--ink);font-size:13.5px;line-height:1.3;border:1.5px solid transparent}
+.fl:hover{background:var(--card)}
+.fl .fi{flex:none;color:var(--mute)}.fl .fi .ck{display:none}
+.fl.seen .fi{color:var(--teal)}.fl.seen .fi .ck{display:inline}
+.fl.on{background:var(--sage);color:var(--sageink);border-color:var(--ink);font-weight:600}
+.fl.on .fi{color:var(--sageink)}
+.mainp{min-width:0;padding:30px 40px 0;container-type:inline-size}
+.mainp>*{max-width:1400px;margin-inline:auto}
+.lhead{padding-bottom:4px}
+.lhead .k{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--mute)}
+.lhead h1{font-size:clamp(28px,3.4vw,42px);margin:6px 0 10px}
+.lhead p{margin:0;color:var(--mute);font-size:16.5px;max-width:72ch}
+main section.ch{padding-top:30px}
+main section.syn{padding-top:36px;border-top:1px solid var(--line);margin-top:22px}
+section[hidden]{display:none!important}
+@container (max-width:1180px){.cols{grid-template-columns:minmax(0,1fr)}}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:30px 0 10px}
+.pn a{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1.5px solid var(--edge);border-radius:12px;background:var(--panel);text-decoration:none;color:var(--ink)}
+.pn a:hover{border-color:var(--ink)}
+.pn .nx{text-align:right}
+.pn small{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--mute)}
+.pn b{font-family:'JetBrains Mono',monospace;font-size:15px}
+.foot2{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:22px 0 30px;border-top:1px solid var(--line);margin-top:20px;font-size:14px;color:var(--mute)}
+.foot2 a{font-family:'JetBrains Mono',monospace;font-weight:600;text-decoration:none}
+.scrim{display:none}
+@media(max-width:900px){
+  .sbt{display:inline-flex;align-items:center}
+  .top .alll{display:none}
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;z-index:40;top:0;left:0;bottom:0;height:100vh;height:100dvh;width:min(330px,88vw);background:var(--bg);border-right:1.5px solid var(--ink);transform:translateX(-104%);transition:transform .2s ease;visibility:hidden}
+  .side.open{transform:none;visibility:visible}
+  .scrim{position:fixed;inset:0;z-index:39;background:rgba(20,16,12,.35)}
+  .scrim.on{display:block}
+  .mainp{padding:22px 16px 0}
+  .pn{grid-template-columns:minmax(0,1fr)}.pn .nx{text-align:left}
+}
+
+/* theme toggle */
+.thm{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:5px 11px;font-size:13px;flex:none}
+.thm .moon{display:inline}.thm .sun{display:none}
+.thm.dk .moon{display:none}.thm.dk .sun{display:inline}
+@media(max-width:600px){.thm .tl{display:none}.thm{padding:5px 9px}}
+
+/* navbar search + command palette */
+.sbx{display:inline-flex;align-items:center;gap:9px;min-height:36px;padding:5px 8px 5px 11px;min-width:250px;font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--mute);background:var(--panel);border:1.5px solid var(--edge);border-radius:9px;flex:none;cursor:text}
+.sbx:hover{border-color:var(--ink);color:var(--ink)}
+.sbx .sl{flex:1;text-align:left}
+kbd,.sbx .kb{font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:var(--mute);background:var(--bg);border:1px solid var(--edge);border-radius:5px;padding:1px 6px;line-height:1.5}
+.pal{position:fixed;inset:0;z-index:60}
+.pal[hidden]{display:none}
+.pal-bg{position:absolute;inset:0;background:rgba(20,16,12,.42)}
+.pal-box{position:relative;margin:10vh auto 0;width:min(680px,calc(100vw - 24px));max-height:72vh;display:flex;flex-direction:column;background:var(--panel);border:1.5px solid var(--ink);border-radius:14px;overflow:hidden}
+.pal-in{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);color:var(--mute)}
+.pal-in input{flex:1;font:inherit;font-size:17px;border:0;outline:0;background:transparent;color:var(--ink);min-height:30px}
+.pal-in input::-webkit-search-cancel-button{display:none}
+.pal-list{list-style:none;margin:0;padding:6px;overflow-y:auto;overscroll-behavior:contain}
+.pal-list li a{display:flex;gap:12px;align-items:flex-start;padding:10px 10px;border-radius:9px;text-decoration:none;color:var(--ink);border:1.5px solid transparent}
+.pal-list li.on a{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.pal-list .pb{flex:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;min-width:38px;text-align:center;padding:2px 6px;border:1.5px solid var(--edge);border-radius:7px;background:var(--bg);color:var(--ink)}
+.pal-list li.on .pb{border-color:var(--ink)}
+.pal-list .pt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pal-list .pt b{font-family:'JetBrains Mono',monospace;font-size:14.5px}
+.pal-list .pt small{font-size:12.5px;color:var(--mute)}.pal-list li.on .pt small{color:inherit;opacity:.8}
+.pal-list .ps{font-size:13px;color:var(--mute);line-height:1.45}.pal-list li.on .ps{color:inherit;opacity:.85}
+.pal-list mark{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.pal-none{padding:18px 12px;color:var(--mute);font-size:14.5px}
+.pal-ft{display:flex;gap:18px;padding:9px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mute)}
+.pal-ft kbd{margin-right:3px}
+html.pal-on{overflow:hidden}
+@media(max-width:1100px){.sbx{min-width:0}.sbx .sl{display:none}}
+@media(max-width:600px){.sbx .kb{display:none}.sbx{padding:5px 9px}.pal-box{margin-top:12px;max-height:calc(100dvh - 24px)}.pal-ft{display:none}}
+
+/* lecture notes link */
+.side .notes{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px 8px;border:1px solid var(--line);background:var(--panel);font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none;border-radius:8px}
+.side .notes:hover{background:var(--card)}
+.side .notes small{display:block;font-weight:500;font-size:11.5px;color:var(--mute)}
+.side .notes .ext{margin-left:auto;color:var(--mute)}
+
+.nbtn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:5px 11px;border:1.5px solid var(--edge);border-radius:9px;background:var(--panel);color:var(--ink);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;white-space:nowrap;flex:none}
+.nbtn:hover{border-color:var(--ink)}
+.nbtn .ar{color:var(--mute);font-size:12px}
+@media(max-width:1100px){.nbtn .nl,.nbtn .ar{display:none}.nbtn{padding:5px 9px}}
+.srcl{display:flex;flex-wrap:wrap;gap:8px;margin:-8px 0 20px}
+.srcl a{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border:1.5px solid var(--edge);border-radius:8px;background:var(--panel);color:var(--ink);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600}
+.srcl a:first-child{border-color:var(--blue);color:var(--blue)}
+.srcl a:hover{border-color:var(--ink);color:var(--ink)}
+.srcl a span{color:var(--mute);font-size:11px}
+.stp .cap.fx{animation:capin .35s ease-out}
+@keyframes capin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.fl.gd svg:first-child{flex:none}.fl.gd .ext{margin-left:auto;color:var(--mute)}
+</style></head><body data-lesson="l04"><header class="top"><div class="tw"><button class="sbt" id="sbt" type="button" aria-label="Show course contents" aria-controls="side"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><a class="brand" href="overview.html">AOS <span>· CS 6210</span></a><span class="crumb" id="crumb"></span><button class="sbx" type="button" data-search-open aria-label="Search topics" aria-keyshortcuts="Meta+K Control+K"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="sl">Search topics</span><kbd class="kb"><span class="mk">⌘</span>K</kbd></button><a class="nbtn" href="https://docs.google.com/document/d/1JaIugBrkWn23MyG2pxQhn7bzfDcFKAj-gElNRf9qpfg/edit" target="_blank" rel="noopener" title="Open your L04 lecture notes in Google Docs"><svg width="14" height="17" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 1v5h5M4.5 10.5h7M4.5 13.5h7M4.5 16h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span class="nl">L04 notes</span><span class="ar">↗</span></a><a class="alll" href="overview.html">All lessons</a><button class="thm" type="button" data-theme-toggle aria-label="Switch to dark mode"><svg class="sun" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9L13 13M13 3l-1.1 1.1M4.1 11.9L3 13"/></g></svg><svg class="moon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A5.8 5.8 0 0 1 5.8 2.5a5.8 5.8 0 1 0 7.7 7.7z" fill="currentColor"/></svg><span class="tl">Dark</span></button></div></header><div class="shell"><aside class="side" id="side" aria-label="Course contents"><a class="root" href="overview.html"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--ink)"/></svg>Course<small>10 lessons</small></a><div class="tree"><div class="fd" data-l="l02"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold);filter:brightness(1.12)"/></svg><span class="nm">02. OS Structures</span><span class="ct" data-n="5">0/5</span></button><ul><li><a class="fl" data-k="l02#a" href="l02.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Structure</span></a></li><li><a class="fl" data-k="l02#b" href="l02.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>SPIN</span></a></li><li><a class="fl" data-k="l02#c" href="l02.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Exokernel</span></a></li><li><a class="fl" data-k="l02#d" href="l02.html#d"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>L3</span></a></li><li><a class="fl" data-k="l02#syn" href="l02.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1uds-bEVwhHs6xGjGOys1C88zd8dUcE0d5g9F7E9oPN0/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l03"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold);filter:brightness(1.12)"/></svg><span class="nm">03. Virtualization</span><span class="ct" data-n="4">0/4</span></button><ul><li><a class="fl" data-k="l03#a" href="l03.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Intro</span></a></li><li><a class="fl" data-k="l03#b" href="l03.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Memory</span></a></li><li><a class="fl" data-k="l03#c" href="l03.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>CPU &amp; devices</span></a></li><li><a class="fl" data-k="l03#syn" href="l03.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1H8yMAmxTIy4nX0UjQEBAR3-z8ctTowXTMGCoSeabKuc/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd open" data-l="l04"><button class="fh" type="button" aria-expanded="true"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue);filter:brightness(1.12)"/></svg><span class="nm">04. Parallel Systems</span><span class="ct" data-n="7">0/7</span></button><ul><li><a class="fl" data-k="l04#a" href="l04.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Shared memory</span></a></li><li><a class="fl" data-k="l04#b" href="l04.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Locks</span></a></li><li><a class="fl" data-k="l04#c" href="l04.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Barriers</span></a></li><li><a class="fl" data-k="l04#d" href="l04.html#d"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>LRPC</span></a></li><li><a class="fl" data-k="l04#e" href="l04.html#e"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Scheduling</span></a></li><li><a class="fl" data-k="l04#f" href="l04.html#f"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>SMP OS</span></a></li><li><a class="fl" data-k="l04#syn" href="l04.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1JaIugBrkWn23MyG2pxQhn7bzfDcFKAj-gElNRf9qpfg/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l05"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--violet)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--violet);filter:brightness(1.12)"/></svg><span class="nm">05. Distributed Systems</span><span class="ct" data-n="6">0/6</span></button><ul><li><a class="fl" data-k="l05#a" href="l05.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ordering</span></a></li><li><a class="fl" data-k="l05#b" href="l05.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Lamport clocks</span></a></li><li><a class="fl" data-k="l05#c" href="l05.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Latency limits</span></a></li><li><a class="fl" data-k="l05#d" href="l05.html#d"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Active networks</span></a></li><li><a class="fl" data-k="l05#e" href="l05.html#e"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Components</span></a></li><li><a class="fl" data-k="l05#syn" href="l05.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1l_KjlOY9jQcNidyvVci-1__CBrDeHRO1bUhAvsirH4o/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l06"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--violet)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--violet);filter:brightness(1.12)"/></svg><span class="nm">06. Distributed Objects &amp; Middleware</span><span class="ct" data-n="4">0/4</span></button><ul><li><a class="fl" data-k="l06#a" href="l06.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Spring</span></a></li><li><a class="fl" data-k="l06#b" href="l06.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Java RMI</span></a></li><li><a class="fl" data-k="l06#c" href="l06.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>EJB</span></a></li><li><a class="fl" data-k="l06#syn" href="l06.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1fxwAl074s8UKA68gpLXp5wO5Td_wYuMmm7-gHJfJJo8/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l07"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--teal)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--teal);filter:brightness(1.12)"/></svg><span class="nm">07. Distributed Subsystems</span><span class="ct" data-n="4">0/4</span></button><ul><li><a class="fl" data-k="l07#a" href="l07.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>GMS</span></a></li><li><a class="fl" data-k="l07#b" href="l07.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>DSM</span></a></li><li><a class="fl" data-k="l07#c" href="l07.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>DFS</span></a></li><li><a class="fl" data-k="l07#syn" href="l07.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1HukidKfE-LF7lgnsxdxZ2osRRkHZLxXDcQJqhWF4ISk/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l08"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--teal)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--teal);filter:brightness(1.12)"/></svg><span class="nm">08. Failures &amp; Recovery</span><span class="ct" data-n="4">0/4</span></button><ul><li><a class="fl" data-k="l08#a" href="l08.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>LRVM</span></a></li><li><a class="fl" data-k="l08#b" href="l08.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>RioVista</span></a></li><li><a class="fl" data-k="l08#c" href="l08.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Quicksilver</span></a></li><li><a class="fl" data-k="l08#syn" href="l08.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1yiZWHlAM8rjEd_gJW06yA_Ja17hXhlGmGIzaHSYcFF8/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l09"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red);filter:brightness(1.12)"/></svg><span class="nm">09. Internet-Scale Computing</span><span class="ct" data-n="4">0/4</span></button><ul><li><a class="fl" data-k="l09#a" href="l09.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Giant-scale services</span></a></li><li><a class="fl" data-k="l09#b" href="l09.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>MapReduce</span></a></li><li><a class="fl" data-k="l09#c" href="l09.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>CDN</span></a></li><li><a class="fl" data-k="l09#syn" href="l09.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1rD6Q5lTsjBoU0HHgsgOjwUHvmRSxBvMLsq7I6MMNlVc/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l10"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red);filter:brightness(1.12)"/></svg><span class="nm">10. Real-Time &amp; Multimedia</span><span class="ct" data-n="3">0/3</span></button><ul><li><a class="fl" data-k="l10#a" href="l10.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>TS-Linux</span></a></li><li><a class="fl" data-k="l10#b" href="l10.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>PTS</span></a></li><li><a class="fl" data-k="l10#syn" href="l10.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/17PXR_ZtwpXX1VVeO0F3V_IhvRJOnSLlDRgbDoaxGl94/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l11"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red);filter:brightness(1.12)"/></svg><span class="nm">11. Security</span><span class="ct" data-n="3">0/3</span></button><ul><li><a class="fl" data-k="l11#a" href="l11.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Principles</span></a></li><li><a class="fl" data-k="l11#b" href="l11.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Andrew</span></a></li><li><a class="fl" data-k="l11#syn" href="l11.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1pIzkwdz4yspIKY58wDFvtZJYubEXWoJIOY_HA_j-vuc/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div></div></aside><div class="scrim" id="scrim"></div><div class="mainp"><div class="lhead"><div class="k">Lesson 04 · Parallel Systems</div><h1>Parallel Systems</h1><p>Shared-memory multiprocessors: cache coherence, scalable locks and barriers, cheap cross-domain RPC, cache-affinity scheduling, and OS structures like Tornado that keep sharing local.</p></div><main><section class="ch" id="a" data-nav="4a · Shared memory">
+<h2><span>4a</span>Shared memory machines</h2>
+<p class="sub">Dance hall · SMP · DSM · memory consistency · sequential consistency · cache coherence (NCC, write-invalidate, write-update)</p><div class="srcl"><a href="https://edstem.org/us/courses/47520/lessons/77085" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg>Watch L04a: Shared memory on Ed <span>↗</span></a><a href="https://docs.google.com/document/d/1JaIugBrkWn23MyG2pxQhn7bzfDcFKAj-gElNRf9qpfg/edit" target="_blank" rel="noopener">L04 lecture notes <span>↗</span></a></div>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>Every CPU can address all of memory, and every CPU has a private cache to make that fast.</li><li>The price is that one memory word may now live in several caches at once.</li><li>A <i>memory consistency model</i> is the contract with the programmer; <i>cache coherence</i> is how hardware and software honour it in the presence of those private caches.</li></ul></div>
+<h4>Three machine models</h4>
+<ul>
+<li><b>Dance hall</b>: CPUs on one side of an interconnect, memory on the other; any CPU reaches any memory.</li>
+<li><b>SMP</b>: CPUs on one system bus; access time to memory is the same from every CPU; private caches.</li>
+<li><b>DSM</b>: each CPU has a piece of memory attached (faster local access) and reaches the rest through the interconnect; private caches.</li>
+</ul>
+<h4>Consistency vs coherence</h4>
+<ul>
+<li><b>Sequential consistency</b> (Lamport): memory accesses from each process happen in program order; accesses from different processes interleave arbitrarily.</li>
+<li><b>Non-cache-coherent (NCC)</b> machine: shared address space, but keeping private caches coherent is left to software.</li>
+<li><b>Cache-coherent (CC)</b> machine, with <b>snoopy caches</b> watching the bus: <b>write-invalidate</b> broadcasts an invalidation so other copies are dropped; <b>write-update</b> broadcasts the new value so other copies are refreshed.</li>
+</ul>
+<h4>Scalability</h4>
+<p>Adding processors adds coherence overhead, so speed-up is not linear. To get performance, share as little memory across threads as possible — the application programmer can only keep shared data structures small; the OS must do the same for its own code.</p>
+<h4>False sharing</h4>
+<p>Coherence works per <b>cache line</b>, not per variable. If thread 0 writes <code>a</code> and thread 1 writes <code>b</code>, and both sit in one line, the line ping-pongs between the private caches: each write takes ownership and invalidates the other copy, and the up-to-date line exists only in the other core's private cache, so it must be transferred core to core. No correctness bug — just a big slowdown. Write-back caches make the common unshared case fast, which is why the shared case is so costly.</p>
+<div class="fx">“Shared memory machines scale well when you <span class="t">don't share memory</span>.” — Chuck Thacker</div>
+</div>
+<div class="lab" id="w4a">
+<div class="bar"><span class="ttl">One cache line, four caches</span>
+<div class="tabs" data-k="p"><button data-v="inv" class="on">Write-invalidate</button><button data-v="upd">Write-update</button></div></div>
+<canvas style="--h:290px"></canvas>
+<div class="stp"></div>
+<div class="ctl"><label class="ck"><input type="checkbox" name="fs"> False sharing script (P0 writes a, P1 writes b — same line)</label></div>
+<div class="read"></div></div>
+</div></section>
+
+<section class="ch" id="b" data-nav="4b · Locks">
+<h2><span>4b</span>Synchronization: spinlocks</h2>
+<p class="sub">Mutual exclusion and shared locks · atomic RMW (test-and-set, fetch-and-Φ) · latency, waiting time, contention · six spinlock algorithms</p><div class="srcl"><a href="https://edstem.org/us/courses/47520/lessons/77086" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg>Watch L04b: Locks on Ed <span>↗</span></a><a href="https://docs.google.com/document/d/1JaIugBrkWn23MyG2pxQhn7bzfDcFKAj-gElNRf9qpfg/edit" target="_blank" rel="noopener">L04 lecture notes <span>↗</span></a></div>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>Checking a lock and then taking it is two steps, so it needs an atomic read-modify-write.</li><li>Once that exists, the question is <i>where</i> waiting processors spin and how much interconnect traffic one release causes.</li><li>The scalable answer gives each waiter a private location to watch, so a release disturbs exactly one processor.</li></ul></div>
+<h4>Primitives</h4>
+<ul>
+<li><b>Mutual exclusion lock</b> (one at a time) and <b>shared lock</b> (many readers, no writers). <b>Barrier</b>: wait until every thread reaches a point.</li>
+<li><b>Atomic RMW</b>: <code>test-and-set</code> (return old value, set to 1) and <code>fetch-and-Φ</code> in general — <code>fetch-and-increment</code>, <code>fetch-and-store</code>, <code>compare-and-swap</code>.</li>
+<li>Scalability issues: <b>latency</b> (cost to acquire when free), <b>waiting time</b> (the application's concern), <b>contention</b> (traffic while many wait, slowing the hand-off).</li>
+</ul>
+<h4>The algorithms</h4>
+<ul>
+<li><b>Spin on test-and-set</b>: every spin is an atomic op to memory — it cannot use the cache — so the bus is flooded even while the lock is held, slowing the holder.</li>
+<li><b>Spin on read</b> (test-and-test-and-set): spin on the cached copy (needs CC). Quiet while held, but a release invalidates everyone, all rush to test-and-set: <b>O(N²)</b> transactions on an invalidation machine.</li>
+<li><b>Delay</b>: after a release, wait before retrying. Static delay by processor id staggers retries (best under high contention); <b>exponential backoff</b> doubles the delay after each failure (best under low contention). Works without CC.</li>
+<li><b>Ticket lock</b>: <code>fetch-and-increment(next_ticket)</code>, wait until <code>now_serving</code> equals your ticket. Fair (FIFO), but every release updates now_serving and invalidates all waiters.</li>
+<li><b>Anderson array lock</b>: circular array of flags (<code>has-lock</code>/<code>must-wait</code>) and <code>queue_last</code>. One fetch-and-increment gives your slot; spin on it; release sets your slot to mw and the next to hl. Exactly one waiter signalled; fair; but O(N) space per lock, sized for the worst case. Pad slots to cache lines to avoid false sharing.</li>
+<li><b>MCS list lock</b>: each waiter brings a qnode <code>{got_it, next}</code>. Join with <code>fetch_and_store(L, me)</code>, link behind the old tail, spin on your own got_it. Release signals your successor. If <code>next</code> is nil, use <code>compare_and_swap(L, me, nil)</code>: if it fails, someone is mid-join, so wait for them to link in, then signal. Space ∝ actual waiters; works on CC and NCC.</li>
+</ul>
+<div class="fx">Only fetch-and-Φ gives each waiter a private place in line: <b>one atomic op per acquire</b>, <span class="t">local spinning</span>, <span class="t">a release touches one waiter</span>, fairness for free<br>Lecture advice: with fetch-and-Φ use <b>Anderson or MCS</b>; with only T&amp;S use <b>delay</b> (backoff at low contention, static at high)</div>
+<details class="qa"><summary>Check yourself: does Anderson's release always affect exactly one processor?</summary><p>It depends — on false sharing. If several slots share a cache line, the release invalidates other spinners too. Padding each slot to its own line fixes the performance problem; correctness is never affected.</p></details>
+<details class="qa"><summary>Check yourself: is it wise to have more threads than processors with these locks?</summary><p>No. The lock holder may be descheduled while the others spin uselessly; spinlocks assume short critical sections and no OS intervention.</p></details>
+</div>
+<div class="lab" id="w4b">
+<div class="bar"><span class="ttl">One lock, four processors</span><select name="alg" aria-label="Lock algorithm"><option value="ts">Spin on test-and-set</option><option value="tts">Spin on read (T&amp;T&amp;S)</option><option value="dly">Static delay</option><option value="tkt">Ticket lock</option><option value="and">Anderson array lock</option><option value="mcs" selected>MCS list lock</option></select></div>
+<canvas style="--h:320px"></canvas>
+<div class="stp"></div><div class="read"></div></div>
+</div></section>
+
+<section class="ch" id="c" data-nav="4c · Barriers">
+<h2><span>4c</span>Barrier synchronization</h2>
+<p class="sub">Counting · sense-reversing · tree · MCS tree (4-ary arrival, binary wake-up) · tournament · dissemination</p><div class="srcl"><a href="https://edstem.org/us/courses/47520/lessons/77087" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg>Watch L04c: Barriers on Ed <span>↗</span></a><a href="https://docs.google.com/document/d/1JaIugBrkWn23MyG2pxQhn7bzfDcFKAj-gElNRf9qpfg/edit" target="_blank" rel="noopener">L04 lecture notes <span>↗</span></a></div>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>A barrier holds every thread until all have arrived.</li><li>A single shared counter is simple but every processor hammers it.</li><li>The better algorithms spread arrival and wake-up over a tree or rounds, and fix each processor's spin location in advance so it can live in local memory — or even become a message on a cluster.</li></ul></div>
+<ul>
+<li><b>Counting</b>: atomically decrement count, spin until 0; the last arriver resets it to N. A fast thread can race into the next barrier before the reset, so a second spin (until count = N) is needed.</li>
+<li><b>Sense-reversing</b>: one spin on a shared <code>sense</code> flag; the last arriver resets count and flips sense. Two shared variables → limited scalability.</li>
+<li><b>Tree</b>: groups of K share a (count, locksense) pair; the last arriver at a node moves up; the root's last arriver flips sense and wake-up propagates down. Less sharing, but the spin location depends on arrival order (dynamic), so on NCC NUMA it may be remote; deep trees add contention.</li>
+<li><b>MCS tree</b>: 4-ary arrival tree with static spots in the parent's <code>ChildNotReady</code> word (packed in one word, so the parent spins on one location), binary wake-up tree via child pointers. Critical path ∝ log₄ N + log₂ N.</li>
+<li><b>Tournament</b>: binary tree with log₂ N rounds and <b>predetermined winners</b>; the loser writes the winner's flag and spins; on the way down the winner releases the loser. Static spin locations, only reads and writes (one reader, one writer), and works on clusters with messages.</li>
+<li><b>Dissemination</b>: in round k, Pi signals P((i + 2ᵏ) mod N). After ⌈log₂ N⌉ rounds everyone has heard from everyone, with no separate wake-up. N messages per round → O(N log N); static spin locations; works on NCC NUMA and clusters.</li>
+</ul>
+<table class="mini stack"><thead><tr><th>Barrier</th><th>Rounds</th><th>Messages</th><th>Needs fetch-and-Φ</th><th>Works on cluster</th></tr></thead><tbody>
+<tr><td>Counting / sense</td><td>— (O(N) serialized)</td><td>O(N)</td><td>Yes</td><td>No</td></tr>
+<tr><td>Tree</td><td>2 log<sub>K</sub> N</td><td>O(N)</td><td>Yes</td><td>No</td></tr>
+<tr><td>MCS tree</td><td>⌈log₄N⌉ + ⌈log₂N⌉</td><td>2N − 2</td><td>No</td><td>No (shared word)</td></tr>
+<tr><td>Tournament</td><td>2⌈log₂ N⌉</td><td>2N − 2</td><td>No</td><td>Yes</td></tr>
+<tr><td>Dissemination</td><td>⌈log₂ N⌉</td><td>N⌈log₂ N⌉</td><td>No</td><td>Yes</td></tr>
+</tbody></table>
+<details class="qa"><summary>Check yourself: communication complexity of the tree barrier?</summary><p>O(N) messages — log N is only the number of rounds (the critical path). Dissemination is O(N log N) because every processor sends in every round.</p></details>
+</div>
+<div class="lab" id="w4c">
+<div class="bar"><span class="ttl">Barrier, round by round</span><select name="alg" aria-label="Barrier algorithm"><option value="ctr">Sense-reversing counter</option><option value="tree">Tree (K = 2)</option><option value="mcs">MCS tree</option><option value="tour">Tournament</option><option value="dis" selected>Dissemination</option></select></div>
+<canvas style="--h:320px"></canvas>
+<div class="stp"></div>
+<div class="ctl"><label><span class="lv">Processors N <output></output></span><input type="range" name="N" min="2" max="12" value="8"></label></div>
+<div class="read"></div></div>
+</div></section>
+
+<section class="ch" id="d" data-nav="4d · LRPC">
+<h2><span>4d</span>Lightweight RPC</h2>
+<p class="sub">RPC across protection domains on one machine · four copies · binding · procedure descriptors · A-stack and E-stack · domain caching on SMPs</p><div class="srcl"><a href="https://edstem.org/us/courses/47520/lessons/77088" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg>Watch L04d: LRPC on Ed <span>↗</span></a><a href="https://docs.google.com/document/d/1JaIugBrkWn23MyG2pxQhn7bzfDcFKAj-gElNRf9qpfg/edit" target="_blank" rel="noopener">L04 lecture notes <span>↗</span></a></div>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>Client and server on the same machine still belong in different protection domains for safety, so the call must cross them.</li><li>A normal procedure call is set up at compile time; an RPC is set up at run time, on every call — that is the fundamental inefficiency.</li><li>LRPC moves all the set-up to a one-time <b>bind</b>, so each call only copies through a shared argument stack.</li></ul></div>
+<h4>Classic RPC costs</h4>
+<ul>
+<li>Two traps, two context switches, one procedure execution — and <b>four copies</b> each way: client stub serializes args from the stack into an RPC packet; kernel copies it into its buffer; kernel copies it into the server domain; server stub deserializes onto the server stack. Then four more for the results.</li>
+</ul>
+<h4>Binding (once, at the first call)</h4>
+<ol>
+<li>Server publishes entry point <code>foo</code> in a name server and tells the kernel.</li>
+<li>Client looks it up and calls; this traps into the kernel.</li>
+<li>Kernel upcalls the server: may this client call foo? Server grants permission.</li>
+<li>Server supplies procedure-descriptor info: entry-point address, A-stack size, number of simultaneous calls allowed.</li>
+<li>Kernel builds the <b>procedure descriptor</b> (kernel-only) and allocates the <b>A-stack</b>, mapped into both client and server (maybe at different addresses).</li>
+<li>Kernel returns a <b>binding object</b> — the client's capability for future calls.</li>
+</ol>
+<h4>Each call</h4>
+<ul>
+<li>Client stub copies arguments onto the A-stack (by value only — the domains cannot see each other's memory), traps with the binding object and blocks.</li>
+<li>Kernel validates the BO, allocates an <b>E-stack</b>, and <b>doctors the client's own thread</b> (program counter, address-space descriptor, stack) to run the server's entry point — no new thread.</li>
+<li>Server stub copies A-stack → E-stack, the procedure runs, results go E-stack → A-stack, server traps; the kernel re-doctors the thread back into the client, whose stub copies the results out.</li>
+<li>Copies through the kernel are gone: <b>two copies</b>, both in user space. What remains: client trap + BO validation, protection-domain switch, server trap, and the implicit loss of locality.</li>
+</ul>
+<h4>On a multiprocessor</h4>
+<p>Cache server domains on idle processors (address space loaded, caches and TLB warm, nothing else allowed to run there). On a call the kernel swaps the calling thread onto the processor idling in the server's domain — no context switch; the same on return. Popular servers can be preloaded on several CPUs.</p>
+</div>
+<div class="lab" id="w4d">
+<div class="bar"><span class="ttl">RPC on one machine</span>
+<div class="tabs" data-k="m"><button data-v="bind">Bind (once)</button><button data-v="rpc">Classic RPC call</button><button data-v="lrpc" class="on">LRPC call</button><button data-v="smp">LRPC on an SMP</button></div></div>
+<canvas style="--h:320px"></canvas>
+<div class="stp"></div><div class="read"></div></div>
+</div></section>
+
+<section class="ch" id="e" data-nav="4e · Scheduling">
+<h2><span>4e</span>Scheduling</h2>
+<p class="sub">Cache affinity · FCFS · fixed and last processor · minimum intervening (+ queue) · implementation · performance metrics · cache-aware scheduling</p><div class="srcl"><a href="https://edstem.org/us/courses/47520/lessons/77089" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg>Watch L04e: Scheduling on Ed <span>↗</span></a><a href="https://docs.google.com/document/d/1JaIugBrkWn23MyG2pxQhn7bzfDcFKAj-gElNRf9qpfg/edit" target="_blank" rel="noopener">L04 lecture notes <span>↗</span></a></div>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>The core principle: keep the caches warm.</li><li>A thread that runs again on the CPU it last used may find its working set still cached — unless other threads ran there in between.</li><li>Affinity is measured by the number of <b>intervening</b> threads: smaller is better.</li></ul></div>
+<h4>Policies</h4>
+<ul>
+<li><b>FCFS</b>: order of arrival; fair, ignores affinity; high variance (a small job stuck behind a big one).</li>
+<li><b>Fixed processor</b> (thread-centric): pick a CPU on the first run (by load), always use it.</li>
+<li><b>Last processor</b> (thread-centric): run where it last ran.</li>
+<li><b>Minimum intervening, MI</b> (processor-centric): keep each thread's affinity index for every CPU; pick the CPU (or thread) with the smallest. <b>Limited MI</b> keeps only the top few CPUs to save space.</li>
+<li><b>MI + queue</b>: minimize i + q, adding the CPU's queue length, because queued threads will intervene before this one runs.</li>
+</ul>
+<h4>Implementation and metrics</h4>
+<ul>
+<li>A global queue gets huge; use local per-processor queues ordered by <b>priority = base + age + affinity</b>; an idle CPU pulls work from others.</li>
+<li><b>Throughput</b> (system-centric), <b>response time</b> and its <b>variance</b> (user-centric).</li>
+<li>Light-to-medium load: MI variants win because warm caches still exist. Heavy load: caches are polluted anyway, so <b>fixed processor</b> may do better. No single policy is best — match the scheduler to the workload.</li>
+<li><b>Procrastination</b>: a CPU may idle briefly rather than run a thread with no affinity, waiting for a thread whose working set is warm — like locks with delay.</li>
+</ul>
+<h4>Cache-aware scheduling on multicores</h4>
+<p>With hardware multithreading, a core switches threads on long-latency events. Co-schedule <b>cache-frugal</b> and <b>cache-hungry</b> threads on a core so their combined footprint fits in the last-level cache. Profiling to classify threads costs cycles, so do it sparingly. (General scheduling is NP-complete.)</p>
+<details class="qa"><summary>Check yourself: Pu has 1 queued thread, Pv has 4; Ty's affinity is 2 on Pu and 1 on Pv. Where does MI + queue put Ty?</summary><p>Pu: 2 + 1 = 3 versus Pv: 1 + 4 = 5, so Pu — even though plain MI would pick Pv.</p></details>
+</div>
+<div class="lab" id="w4e">
+<div class="bar"><span class="ttl">Where should Ty run?</span>
+<div class="tabs" data-k="m"><button data-v="ex" class="on">Worked example</button><button data-v="tr">Policy trace</button></div><select name="pol" aria-label="Policy for the trace"><option value="fix">Fixed processor</option><option value="last">Last processor</option><option value="mi" selected>Minimum intervening</option><option value="fcfs">FCFS</option></select></div>
+<canvas style="--h:320px"></canvas>
+<div class="stp"></div><div class="read"></div></div>
+</div></section>
+
+<section class="ch" id="f" data-nav="4f · SMP OS">
+<h2><span>4f</span>Shared memory multiprocessor OS</h2>
+<p class="sub">NUMA and deep hierarchies · page-fault parallelism · Tornado clustered objects · non-hierarchical locking · Corey · Cellular Disco</p><div class="srcl"><a href="https://edstem.org/us/courses/47520/lessons/77090" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg>Watch L04f: SMP OS on Ed <span>↗</span></a><a href="https://docs.google.com/document/d/1JaIugBrkWn23MyG2pxQhn7bzfDcFKAj-gElNRf9qpfg/edit" target="_blank" rel="noopener">L04 lecture notes <span>↗</span></a></div>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>A big OS full of global data structures becomes the bottleneck on a NUMA machine with deep caches and large lines.</li><li>The rules: pay attention to locality, exploit cache affinity, and limit sharing of system data structures — replicate or partition what must be shared, so most operations touch only local state.</li></ul></div>
+<h4>Page-fault service</h4>
+<ul>
+<li>TLB and page-table lookup: thread-specific, parallel. Finding the page on disk, filling the frame and updating the page table: OS work, a bottleneck if serialized. TLB update: per-processor, parallel.</li>
+<li><b>Multi-process</b> workload: distinct page tables, no serialization. <b>Multi-threaded</b> workload: one shared address space and page table — the OS must avoid serializing faults on it.</li>
+</ul>
+<h4>Tornado</h4>
+<ul>
+<li>Every virtual and physical resource is an object. A <b>clustered object</b> has one object reference everywhere, translated per processor into a representation; the degree of clustering (one rep, per core, per CPU, per group) is the implementer's choice. Replicas are kept consistent by the object itself with <b>protected procedure calls</b> — hardware coherence cannot help because replicas live at different addresses.</li>
+<li><b>Memory objects</b>: process object (one per CPU, like the TLB) → region (per group of CPUs) → file cache manager, FCM (per group) → DRAM object (per physical memory) and cached object representation, COR (single, does page I/O).</li>
+<li><b>Translation</b>: each CPU has a translation table (object ref → rep). On a miss, the miss-handling table finds the object miss handler, which points to an existing rep or creates one and installs it. A global miss handler on every node knows the partitioning for non-local cases.</li>
+<li><b>No hierarchical locking</b>: locking process, region, FCM and COR for every fault kills concurrency. Tornado gives the process object an <b>existence guarantee</b> via a reference count and locks only the rep being changed, so faults on different regions run in parallel.</li>
+<li>Heap broken into per-node portions (scalable malloc, NUMA-friendly, avoids false sharing). IPC by PPC: same CPU uses hand-off scheduling with no context switch.</li>
+<li>Summary: object-oriented design, multiple implementations per object, optimize the common case (page faults are frequent, region destruction rare), limited sharing.</li>
+</ul>
+<h4>Corey and Cellular Disco</h4>
+<ul>
+<li><b>Corey</b> exposes structure to applications: <b>address ranges</b> (private ranges need no TLB shootdown; shared ranges share page-table parts without soft faults), <b>shares</b> (lookup tables like file descriptors whose sharing scope the app controls), and <b>dedicated kernel cores</b> (e.g. one core for the network driver).</li>
+<li><b>Cellular Disco</b>: a thin virtualization layer that reuses the host's device drivers by trap and emulate: the guest's I/O traps; the VMM wakes the dormant host IRIX, whose driver issues the real I/O; the VMM owns the interrupt vectors, lets IRIX finish completion, and posts a virtual interrupt to the guest.</li>
+</ul>
+</div>
+<div class="lab" id="w4f">
+<div class="bar"><span class="ttl">Tornado, step by step</span>
+<div class="tabs" data-k="m"><button data-v="pf" class="on">Page-fault path</button><button data-v="miss">Clustered-object miss</button><button data-v="lock">Two faults, two lockings</button></div></div>
+<canvas style="--h:320px"></canvas>
+<div class="stp"></div><div class="read"></div></div>
+</div></section>
+
+<section class="syn" id="syn"><h2>Summary</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Lock</th><th>Contention on release</th><th>Fair</th><th>Spin location</th><th>Atomic ops / CS</th><th>Space</th><th>Needs</th></tr></thead><tbody>
+<tr><td>Spin on T&amp;S</td><td>Very high, constantly</td><td>No</td><td>Shared, in memory</td><td>Unbounded</td><td>O(1)</td><td>T&amp;S</td></tr>
+<tr><td>Spin on read</td><td>O(N²) burst</td><td>No</td><td>Shared, cached</td><td>Up to N</td><td>O(1)</td><td>CC + T&amp;S</td></tr>
+<tr><td>Delay / backoff</td><td>Low</td><td>No</td><td>Shared</td><td>Low</td><td>O(1)</td><td>T&amp;S</td></tr>
+<tr><td>Ticket</td><td>All waiters re-read</td><td>Yes</td><td>Shared now_serving</td><td>1</td><td>O(1)</td><td>CC + fetch&amp;inc</td></tr>
+<tr><td>Anderson</td><td>One waiter</td><td>Yes</td><td>Private slot</td><td>1</td><td>O(N) per lock</td><td>fetch&amp;inc</td></tr>
+<tr><td>MCS</td><td>One waiter</td><td>Yes</td><td>Own qnode</td><td>1 (2 in race)</td><td>O(waiters)</td><td>fetch&amp;store + CAS</td></tr>
+</tbody></table></div></section>
+
+</main><nav class="pn" id="pn" aria-label="Previous and next subsection"></nav><footer class="foot2"><a href="overview.html">← Course overview</a><span>AOS visual notes · CS 6210</span></footer></div></div><script>const FLAT=[{"l": "l02", "num": "L02", "title": "OS Structures", "id": "a", "code": "2a", "name": "Structure"}, {"l": "l02", "num": "L02", "title": "OS Structures", "id": "b", "code": "2b", "name": "SPIN"}, {"l": "l02", "num": "L02", "title": "OS Structures", "id": "c", "code": "2c", "name": "Exokernel"}, {"l": "l02", "num": "L02", "title": "OS Structures", "id": "d", "code": "2d", "name": "L3"}, {"l": "l02", "num": "L02", "title": "OS Structures", "id": "syn", "code": "", "name": "Summary"}, {"l": "l03", "num": "L03", "title": "Virtualization", "id": "a", "code": "3a", "name": "Intro"}, {"l": "l03", "num": "L03", "title": "Virtualization", "id": "b", "code": "3b", "name": "Memory"}, {"l": "l03", "num": "L03", "title": "Virtualization", "id": "c", "code": "3c", "name": "CPU & devices"}, {"l": "l03", "num": "L03", "title": "Virtualization", "id": "syn", "code": "", "name": "Summary"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "a", "code": "4a", "name": "Shared memory"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "b", "code": "4b", "name": "Locks"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "c", "code": "4c", "name": "Barriers"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "d", "code": "4d", "name": "LRPC"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "e", "code": "4e", "name": "Scheduling"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "f", "code": "4f", "name": "SMP OS"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "syn", "code": "", "name": "Summary"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "a", "code": "5a", "name": "Ordering"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "b", "code": "5b", "name": "Lamport clocks"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "c", "code": "5c", "name": "Latency limits"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "d", "code": "5d", "name": "Active networks"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "e", "code": "5e", "name": "Components"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "syn", "code": "", "name": "Summary"}, {"l": "l06", "num": "L06", "title": "Distributed Objects & Middleware", "id": "a", "code": "6a", "name": "Spring"}, {"l": "l06", "num": "L06", "title": "Distributed Objects & Middleware", "id": "b", "code": "6b", "name": "Java RMI"}, {"l": "l06", "num": "L06", "title": "Distributed Objects & Middleware", "id": "c", "code": "6c", "name": "EJB"}, {"l": "l06", "num": "L06", "title": "Distributed Objects & Middleware", "id": "syn", "code": "", "name": "Summary"}, {"l": "l07", "num": "L07", "title": "Distributed Subsystems", "id": "a", "code": "7a", "name": "GMS"}, {"l": "l07", "num": "L07", "title": "Distributed Subsystems", "id": "b", "code": "7b", "name": "DSM"}, {"l": "l07", "num": "L07", "title": "Distributed Subsystems", "id": "c", "code": "7c", "name": "DFS"}, {"l": "l07", "num": "L07", "title": "Distributed Subsystems", "id": "syn", "code": "", "name": "Summary"}, {"l": "l08", "num": "L08", "title": "Failures & Recovery", "id": "a", "code": "8a", "name": "LRVM"}, {"l": "l08", "num": "L08", "title": "Failures & Recovery", "id": "b", "code": "8b", "name": "RioVista"}, {"l": "l08", "num": "L08", "title": "Failures & Recovery", "id": "c", "code": "8c", "name": "Quicksilver"}, {"l": "l08", "num": "L08", "title": "Failures & Recovery", "id": "syn", "code": "", "name": "Summary"}, {"l": "l09", "num": "L09", "title": "Internet-Scale Computing", "id": "a", "code": "9a", "name": "Giant-scale services"}, {"l": "l09", "num": "L09", "title": "Internet-Scale Computing", "id": "b", "code": "9b", "name": "MapReduce"}, {"l": "l09", "num": "L09", "title": "Internet-Scale Computing", "id": "c", "code": "9c", "name": "CDN"}, {"l": "l09", "num": "L09", "title": "Internet-Scale Computing", "id": "syn", "code": "", "name": "Summary"}, {"l": "l10", "num": "L10", "title": "Real-Time & Multimedia", "id": "a", "code": "10a", "name": "TS-Linux"}, {"l": "l10", "num": "L10", "title": "Real-Time & Multimedia", "id": "b", "code": "10b", "name": "PTS"}, {"l": "l10", "num": "L10", "title": "Real-Time & Multimedia", "id": "syn", "code": "", "name": "Summary"}, {"l": "l11", "num": "L11", "title": "Security", "id": "a", "code": "11a", "name": "Principles"}, {"l": "l11", "num": "L11", "title": "Security", "id": "b", "code": "11b", "name": "Andrew"}, {"l": "l11", "num": "L11", "title": "Security", "id": "syn", "code": "", "name": "Summary"}];</script><script>const SEARCH=[{"l": "l02", "num": "L02", "lt": "OS Structures", "id": "a", "code": "2a", "name": "Structure", "h": "OS structure overview", "sub": "Goals of OS structure · monolithic · DOS-like · microkernel · border-crossing costs", "k": "Goals of an OS structure Three classic structures Why border crossings are expensive Where customization pays: the page fault Intuition: Protection Performance Flexibility / extensibility Scalability Agility Responsiveness Monolithic DOS-like Microkernel Explicit cost Implicit cost Copying 2 address-space switches replacement policy"}, {"l": "l02", "num": "L02", "lt": "OS Structures", "id": "b", "code": "2b", "name": "SPIN", "h": "The SPIN approach", "sub": "Co-location with compiler-enforced protection · logical protection domains · create / resolve / combine · events and guarded handlers · core services", "k": "Earlier attempts Logical protection domains Events and handlers Core services as interfaces Intuition: Hydra Mach Capabilities are pointers Create Resolve Combine One-to-one One-to-many Many-to-one Guards Memory CPU strands procedure call"}, {"l": "l02", "num": "L02", "lt": "OS Structures", "id": "c", "code": "2c", "name": "Exokernel", "h": "The Exokernel approach", "sub": "Exposing hardware · secure bindings · encrypted keys · software TLB · time vector · revocation · downloaded code", "k": "Secure bindings Ways to implement bindings Default core services Intuition: decouples authorization from use encrypted, unforgeable key Hardware Software caching Downloading code Page fault CPU time vector Discontinuities Revocation repossession vector autosave secure multiplexer"}, {"l": "l02", "num": "L02", "lt": "OS Structures", "id": "d", "code": "2d", "name": "L3", "h": "The L3 microkernel approach", "sub": "Debunking the myths · four sources of cost · tagged TLBs and segment registers · Mach's footprint · the L3 thesis", "k": "Four alleged costs, and L3's answers Why Mach was slow L3 thesis Intuition: Kernel–user switches 123 cycles 900 Address-space switches address-space-tagged TLB segment registers Thread switches and IPC Memory effects explicit implicit"}, {"l": "l02", "num": "L02", "lt": "OS Structures", "id": "syn", "code": "", "name": "Summary", "h": "OS Structures — summary", "sub": "Summary table: Core idea, Where services run, Protection, Communication, Extending it, Main weakness, Legacy", "k": "monolithic vs microkernel SPIN Exokernel L3 microkernel border crossing costs"}, {"l": "l03", "num": "L03", "lt": "Virtualization", "id": "a", "code": "3a", "name": "Intro", "h": "Introduction to virtualization", "sub": "Hypervisors · native vs hosted · full virtualization (trap & emulate, binary translation) · para virtualization", "k": "Kinds of hypervisor Full virtualization Para virtualization What has to be virtualized Intuition: Native (bare metal) Hosted emulates trap and emulate fail silently popf binary translation hypercalls Xen unmodified guest"}, {"l": "l03", "num": "L03", "lt": "Virtualization", "id": "b", "code": "3b", "name": "Memory", "h": "Memory virtualization", "sub": "VPN → PPN → MPN · shadow page tables · Xen page-table hypercalls · ballooning · content-based sharing · allocation policies", "k": "The pieces Full virtualization: two flows Para virtualization (Xen) Giving memory where it is needed Intuition: Fast path Page fault create page table switch page table update page table Ballooning Sharing Policies dynamic idle-adjusted shares"}, {"l": "l03", "num": "L03", "lt": "Virtualization", "id": "c", "code": "3c", "name": "CPU & devices", "h": "CPU and device virtualization", "sub": "CPU shares · program discontinuities · control and data transfer · Xen asynchronous I/O rings · network rings and page flipping", "k": "CPU Devices: control and data transfer Xen I/O rings Intuition: proportional share fair share Discontinuities Full virtualization Para virtualization shared buffers swap the machine page req-prod"}, {"l": "l03", "num": "L03", "lt": "Virtualization", "id": "syn", "code": "", "name": "Summary", "h": "Virtualization — summary", "sub": "Summary table: Guest knows it's virtualized?, Privileged instructions, Who maps PPN → MPN?, Guest page table holds, Shadow page table?, How the hypervisor learns of page-table changes, Memory reclaim, Device I/O", "k": "full vs para virtualization trap and emulate shadow page tables ballooning content-based page sharing Xen I/O rings"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "a", "code": "4a", "name": "Shared memory", "h": "Shared memory machines", "sub": "Dance hall · SMP · DSM · memory consistency · sequential consistency · cache coherence (NCC, write-invalidate, write-update)", "k": "Three machine models Consistency vs coherence Scalability False sharing Intuition: Dance hall SMP DSM Sequential consistency Non-cache-coherent (NCC) Cache-coherent (CC) snoopy caches write-invalidate write-update cache line"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "b", "code": "4b", "name": "Locks", "h": "Synchronization: spinlocks", "sub": "Mutual exclusion and shared locks · atomic RMW (test-and-set, fetch-and-Φ) · latency, waiting time, contention · six spinlock algorithms", "k": "Primitives The algorithms Intuition: Mutual exclusion lock shared lock Barrier Atomic RMW test-and-set fetch-and-Φ fetch-and-increment fetch-and-store compare-and-swap latency waiting time contention Spin on test-and-set Spin on read O(N²) Delay exponential backoff Ticket lock fetch-and-increment(next_ticket) now_serving Anderson array lock has-lock must-wait queue_last MCS list lock {got_it, next} fetch_and_store(L, me) next compare_and_swap(L, me, nil) one atomic op per acquire Anderson or MCS delay"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "c", "code": "4c", "name": "Barriers", "h": "Barrier synchronization", "sub": "Counting · sense-reversing · tree · MCS tree (4-ary arrival, binary wake-up) · tournament · dissemination", "k": "Intuition: Counting Sense-reversing sense Tree MCS tree ChildNotReady Tournament predetermined winners Dissemination"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "d", "code": "4d", "name": "LRPC", "h": "Lightweight RPC", "sub": "RPC across protection domains on one machine · four copies · binding · procedure descriptors · A-stack and E-stack · domain caching on SMPs", "k": "Classic RPC costs Binding (once, at the first call) Each call On a multiprocessor Intuition: bind four copies foo procedure descriptor A-stack binding object E-stack doctors the client's own thread two copies"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "e", "code": "4e", "name": "Scheduling", "h": "Scheduling", "sub": "Cache affinity · FCFS · fixed and last processor · minimum intervening (+ queue) · implementation · performance metrics · cache-aware scheduling", "k": "Policies Implementation and metrics Cache-aware scheduling on multicores Intuition: intervening FCFS Fixed processor Last processor Minimum intervening, MI Limited MI MI + queue priority = base + age + affinity Throughput response time variance fixed processor Procrastination cache-frugal cache-hungry"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "f", "code": "4f", "name": "SMP OS", "h": "Shared memory multiprocessor OS", "sub": "NUMA and deep hierarchies · page-fault parallelism · Tornado clustered objects · non-hierarchical locking · Corey · Cellular Disco", "k": "Page-fault service Tornado Corey and Cellular Disco Intuition: Multi-process Multi-threaded clustered object protected procedure calls Memory objects Translation No hierarchical locking existence guarantee Corey address ranges shares dedicated kernel cores Cellular Disco"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "syn", "code": "", "name": "Summary", "h": "Parallel Systems — summary", "sub": "Summary table: Spin on T&S, Spin on read, Delay / backoff, Ticket, Anderson, MCS", "k": "cache coherence spinlocks MCS and Anderson locks barriers LRPC affinity scheduling Tornado clustered objects"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "a", "code": "5a", "name": "Ordering", "h": "Definitions: distributed systems and happened-before", "sub": "Nodes on a LAN/WAN · no shared memory · T m ≫ T e · program order, messages, transitivity · concurrent events", "k": "Intuition: Formal definition Beliefs a → b transitivity Concurrent partial C(a) < C(b)"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "b", "code": "5b", "name": "Lamport clocks", "h": "Lamport clocks and distributed mutual exclusion", "sub": "Logical clocks · partial and total order · ME lock with request queues · 3(N−1) messages · deferred acks · physical clocks", "k": "Logical clock conditions Distributed ME lock Physical clocks Intuition: total order Total order and 3(N−1) defer the ack 2(N−1) PC1 PC2 μ ≥ ε / (1 − k)"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "c", "code": "5c", "name": "Latency limits", "h": "Latency limits", "sub": "Latency vs throughput · the seven steps of an RPC · marshaling and copies · control transfer · protocol processing on a reliable LAN", "k": "The RPC path Copies — the biggest overhead Control transfer Protocol processing on a reliable LAN Intuition: Client call Controller Time on wire Interrupt handling Server setup Server execution Client setup marshal directly into the kernel buffer shared descriptor spin"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "d", "code": "5d", "name": "Active networks", "h": "Active networks", "sub": "Code-carrying packets · QoS · ANTS toolkit · capsules (type fingerprint, prev) · soft store · demand loading · safety", "k": "Making it practical: ANTS Capsule arrival Pros and cons Intuition: ANTS toolkit capsule active nodes ANTS header type prev soft store drop"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "e", "code": "5e", "name": "Components", "h": "Systems from components", "sub": "Component-based software · IOA specification · OCaml implementation · NuPrl optimization · Ensemble micro-protocols · common-case predicates", "k": "Design cycle Sources of optimization Intuition: Specification IOA concrete Code OCaml Ensemble Optimization NuPrl Static Dynamic common-case predicate (CCP)"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "syn", "code": "", "name": "Summary", "h": "Distributed Systems — summary", "sub": "Summary table: Happened-before, Lamport clock, Distributed ME, Physical clocks, Latency limits, Active networks, Ensemble", "k": "happened-before Lamport clocks distributed mutual exclusion latency limits active networks Ensemble components"}, {"l": "l06", "num": "L06", "lt": "Distributed Objects & Middleware", "id": "a", "code": "6a", "name": "Spring", "h": "Spring operating system", "sub": "Innovating in a commercial OS · object-based kernel · IDL · nucleus and doors · network proxies · front objects · VM and pagers · subcontracts", "k": "Structure Across the network Security, memory and dynamic relationships Intuition: IDL nucleus VM manager Domain Door door table Protected procedure call Network proxies network handle Front object ACL VM regions memory objects Pager objects Subcontract"}, {"l": "l06", "num": "L06", "lt": "Distributed Objects & Middleware", "id": "b", "code": "6b", "name": "Java RMI", "h": "Java RMI", "sub": "Distributed object model · remote objects and interfaces · reuse of local vs remote implementation · registry · RRL · transport: endpoint, transport, channel, connection", "k": "Intuition: value/result RemoteException Remote object Remote interface Failure semantics copy Reuse of local implementation Reuse of remote object class Server Client RRL Transport endpoint transport channel connection"}, {"l": "l06", "num": "L06", "lt": "Distributed Objects & Middleware", "id": "c", "code": "6c", "name": "EJB", "h": "Enterprise Java Beans", "sub": "Giant-scale N-tier apps · objects → beans → containers → service · entity, session and message-driven beans · three design alternatives", "k": "Building blocks Design alternatives Intuition: N-tier granularity Java objects → Java beans containers application service web EJB Entity bean Session bean Message-driven bean Coarse-grained session bean Data access object entity beans exposed Session façade with entity beans local interfaces"}, {"l": "l06", "num": "L06", "lt": "Distributed Objects & Middleware", "id": "syn", "code": "", "name": "Summary", "h": "Distributed Objects & Middleware — summary", "sub": "Summary table: Spring, Java RMI, EJB", "k": "Spring doors subcontracts Java RMI EJB granularity"}, {"l": "l07", "num": "L07", "lt": "Distributed Subsystems", "id": "a", "code": "7a", "name": "GMS", "h": "Global memory systems", "sub": "Cluster memory as a paging device · local and global parts · four page-fault cases · geriatrics (epochs, MinAge, weights) · OSF/1 implementation · POD, GCD, PFD", "k": "Basics Geriatrics: page-age management Implementation (DEC OSF/1) Intuition: shared private local global application's global LRU epochs initiator MinAge weight discard VM system unified buffer cache UID POD GCD PFD"}, {"l": "l07", "num": "L07", "lt": "Distributed Subsystems", "id": "b", "code": "7b", "name": "DSM", "h": "Distributed shared memory", "sub": "Cluster as a parallel machine · SC vs release vs lazy release consistency · page-based software DSM · ownership · false sharing · TreadMarks twins and diffs · scalability", "k": "Ways to program a cluster Consistency models Software DSM Intuition: DSM SC every Release consistency pushes Lazy RC acquirer pulls page false sharing Multiple writers (TreadMarks) twin diff in order library-based structured Scalability"}, {"l": "l07", "num": "L07", "lt": "Distributed Subsystems", "id": "c", "code": "7c", "name": "DFS", "h": "Distributed file systems", "sub": "NFS limits · RAID and the small-write problem · LFS and journaling · Zebra software RAID · xFS: log-based striping, stripe groups, cooperative caching, log cleaning, distributed metadata", "k": "Building blocks xFS Intuition: RAID small writes LFS log segment JFS Zebra Log-based striping stripe group Cooperative caching file block Distributed log cleaning Dynamic metadata management manager map i-map stripe group map Write"}, {"l": "l07", "num": "L07", "lt": "Distributed Subsystems", "id": "syn", "code": "", "name": "Summary", "h": "Distributed Subsystems — summary", "sub": "Summary table: What is shared, Goal, Unit, Coherence, Key mechanisms, Directories, On a miss", "k": "Global Memory System geriatrics DSM consistency lazy release consistency TreadMarks xFS log striping"}, {"l": "l08", "num": "L08", "lt": "Failures & Recovery", "id": "a", "code": "8a", "name": "LRVM", "h": "Lightweight recoverable virtual memory", "sub": "Why persistence · log segments · data segments and mapping · RVM primitives · undo vs redo records · no-restore and no-flush · crash recovery · truncation epochs", "k": "Server design Primitives Implementation Intuition: External data segments mapped runtime library initialize(options, log_len, mode) map(region, options) unmap(region) begin_transaction(tid, restore_mode) set_range(tid, addr, size) end_transaction(tid, commit_mode) abort_transaction(tid) flush() truncate() set_range undo record not commit redo record abort no_restore no_flush window of vulnerability No-undo/redo value logging Crash recovery tail Truncation truncation current new"}, {"l": "l08", "num": "L08", "lt": "Failures & Recovery", "id": "b", "code": "8b", "name": "RioVista", "h": "RioVista", "sub": "Eliminating synchronous I/O · power vs software failure · Rio battery-backed file cache · Vista: RVM on Rio · undo log only · idempotent recovery", "k": "Rio file cache Vista Intuition: file writes fsync mmap msync begin_transaction Body Commit Abort Crash recovery completely different design point"}, {"l": "l08", "num": "L08", "lt": "Failures & Recovery", "id": "c", "code": "8c", "name": "Quicksilver", "h": "Quicksilver", "sub": "Bread crumbs and orphans · recovery as a first-class citizen · service queues and IPC · transaction managers and trees · ownership delegation · commit and abort · log forces", "k": "Structure and IPC Transactions over IPC Intuition: transaction manager service queue offer transaction link owner coordinator participants delegated Termination"}, {"l": "l08", "num": "L08", "lt": "Failures & Recovery", "id": "syn", "code": "", "name": "Summary", "h": "Failures & Recovery — summary", "sub": "Summary table: LRVM, RioVista, Quicksilver", "k": "LRVM redo and undo logs log truncation RioVista Quicksilver"}, {"l": "l09", "num": "L09", "lt": "Internet-Scale Computing", "id": "a", "code": "9a", "name": "Giant-scale services", "h": "Giant-scale services", "sub": "Generic service model · computational clusters · load management at DNS or transport level · DQ principle · uptime · replication vs partitioning · graceful degradation · online evolution", "k": "The model DQ principle Online evolution Intuition: network bound load manager Round-robin DNS Layer-4 switches partitioned replicated yield harvest D × Q is constant Uptime Replicated Partitioned Graceful degradation Fast reboot Rolling (wave) upgrade Big flip DQ × n × u"}, {"l": "l09", "num": "L09", "lt": "Internet-Scale Computing", "id": "b", "code": "9b", "name": "MapReduce", "h": "MapReduce", "sub": "Embarrassingly parallel big data · map and reduce · M splits, R partitions, M × R intermediate files · master scoreboard · stragglers, failures and backup tasks", "k": "Example: counting names in documents The heavy lifting Issues the runtime handles Intuition: M × R map reduce master mapper R intermediate files R reducers remote-reads Fault tolerance Backup tasks"}, {"l": "l09", "num": "L09", "lt": "Internet-Scale Computing", "id": "c", "code": "9c", "name": "CDN", "h": "Content delivery networks", "sub": "Overlay networks · DHTs (putkey, getkey) · SHA-1 content hashes · greedy routing and tree saturation · Coral: XOR distance, half-way hops, sloppy DHT, full and loaded", "k": "DHT and overlay Coral Intuition: sloppy putkey(hash, nodeId) nodeId = getkey(hash) Greedy metadata server overload tree saturation Key-based routing XOR distance half the distance full loaded put retract get"}, {"l": "l09", "num": "L09", "lt": "Internet-Scale Computing", "id": "syn", "code": "", "name": "Summary", "h": "Internet-Scale Computing — summary", "sub": "Summary table: Giant-scale services, Online evolution, MapReduce, CDN / Coral", "k": "DQ principle uptime rolling upgrades MapReduce CDN Coral sloppy DHT"}, {"l": "l10", "num": "L10", "lt": "Real-Time & Multimedia", "id": "a", "code": "10a", "name": "TS-Linux", "h": "Time-sensitive Linux", "sub": "Soft real-time on a commodity OS · timer, preemption and scheduler latency · periodic, one-shot, soft and firm timers · APIC · lock-breaking kernel · proportional period scheduling · priority inversion", "k": "Three sources of latency Timers Preemption and scheduling Intuition: Timer latency Preemption latency Scheduler latency Periodic One-shot Soft Firm timer after overshoot Implementation APIC Lock-breaking preemptible kernel Proportional period scheduling Admission control Priority inversion assumes C1's priority"}, {"l": "l10", "num": "L10", "lt": "Real-Time & Multimedia", "id": "b", "code": "10b", "name": "PTS", "h": "Persistent temporal streams", "sub": "Situation awareness · sensing → prioritization → processing → actuation · threads and channels · put/get by timestamp · stream groups · live, interaction and backend layers", "k": "Situation awareness Programming model Persistent channel architecture Intuition: time part of the data channels time-sequenced items many-to-many put(item, timestamp) get(lower, upper) temporal causality Stream groups group get Live channel layer Interaction persistence layers pickling handler Backend layer"}, {"l": "l10", "num": "L10", "lt": "Real-Time & Multimedia", "id": "syn", "code": "", "name": "Summary", "h": "Real-Time & Multimedia — summary", "sub": "Summary table: Firm timers, Lock-breaking preemptible kernel, Proportional period scheduling, Priority-based scheduling, PTS", "k": "firm timers preemption latency proportional period scheduling priority inversion PTS channels"}, {"l": "l11", "num": "L11", "lt": "Security", "id": "a", "code": "11a", "name": "Principles", "h": "Principles of information security", "sub": "Saltzer & Schroeder (1975) · privacy vs security · authentication and protection · three concerns · levels of protection · eight design principles", "k": "Terms Levels of protection Design principles Intuition: Privacy Security authentication protection release modification denial of use Unprotected All or nothing Controlled sharing User-programmed sharing controls Strings on information dynamics of use Economy of mechanism Fail-safe defaults Complete mediation Open design Separation of privilege Least privilege Least common mechanism Psychological acceptability"}, {"l": "l11", "num": "L11", "lt": "Security", "id": "b", "code": "11b", "name": "Andrew", "h": "Security in Andrew", "sub": "AFS circa 1988 · Virtue, Venus, Vice · private vs public key · four challenges · login, bind, file-system RPCs · secret and clear tokens · session keys and sequence numbers · report card", "k": "Architecture and crypto Three classes of interaction AFS report card Intuition: Virtue Vice Venus secure RPC Private key Public key user server replay isolate Login clear token HKC secret token Bind session key sequence number File-system RPCs mutual suspicion authentication protection from the system confinement of resource usage server integrity negative rights"}, {"l": "l11", "num": "L11", "lt": "Security", "id": "syn", "code": "", "name": "Summary", "h": "Security — summary", "sub": "Summary table: Open design, Least privilege / minimal exposure, Complete mediation, Fail-safe defaults, Detect rather than only prevent", "k": "design principles levels of protection private vs public key Andrew secure RPC session keys"}];</script><script>/* AOS visual notes — tiny canvas + knob toolkit (no dependencies) */
+const K = (() => {
+  const root = document.documentElement;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const P = {};
+  const names = ['bg', 'ink', 'mute', 'line', 'card', 'panel', 'edge', 'sage', 'sageink', 'blue', 'red', 'teal', 'gold', 'violet'];
+  const labs = [];
+  function pal() {
+    const cs = getComputedStyle(root);
+    names.forEach(n => P[n] = cs.getPropertyValue('--' + n).trim());
+    labs.forEach(s => s.dirty = true);
+  }
+  pal();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', pal);
+  new MutationObserver(pal).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
+  /* light / dark toggle: saved choice wins, otherwise follow the system */
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : sysDark.matches;
+  function syncBtns() { const d = isDark(); document.querySelectorAll('[data-theme-toggle]').forEach(b => { b.setAttribute('aria-label', d ? 'Switch to light mode' : 'Switch to dark mode'); b.setAttribute('aria-pressed', d); const l = b.querySelector('.tl'); if (l) l.textContent = d ? 'Light' : 'Dark'; b.classList.toggle('dk', d); }); }
+  addEventListener('DOMContentLoaded', () => { syncBtns(); document.querySelectorAll('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark'; root.dataset.theme = next; try { localStorage.setItem('aos-theme', next); } catch (e) { } syncBtns(); })); });
+  sysDark.addEventListener('change', syncBtns);
+
+  /* search palette: navbar button or Cmd/Ctrl+K */
+  addEventListener('DOMContentLoaded', () => {
+    if (typeof SEARCH === 'undefined') return;
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    document.querySelectorAll('.sbx .mk').forEach(e => e.textContent = mac ? '⌘' : 'Ctrl ');
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const dlg = document.createElement('div'); dlg.className = 'pal'; dlg.hidden = true;
+    dlg.innerHTML = `<div class="pal-bg" data-close></div><div class="pal-box" role="dialog" aria-modal="true" aria-label="Search topics">
+      <div class="pal-in"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <input type="search" placeholder="Search topics, e.g. MCS, ballooning, Lamport" aria-label="Search topics" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pal-list"><kbd>esc</kbd></div>
+      <ul class="pal-list" id="pal-list" role="listbox"></ul><div class="pal-ft"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div></div>`;
+    document.body.appendChild(dlg);
+    const inp = dlg.querySelector('input'), list = dlg.querySelector('.pal-list');
+    const here = document.body.dataset.lesson;
+    const docs = SEARCH.map(d => ({ d, t: (d.h + ' ' + d.name).toLowerCase(), all: (d.num + ' ' + d.lt + ' ' + d.code + ' ' + d.h + ' ' + d.name + ' ' + d.sub + ' ' + d.k).toLowerCase() }));
+    let res = [], sel = 0, last = null;
+    const mark = (txt, ws) => { let h = esc(txt); ws.forEach(w => { if (w.length > 1) h = h.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>'); }); return h; };
+    function run() {
+      const q = inp.value.trim().toLowerCase(), ws = q.split(/\s+/).filter(Boolean);
+      if (!ws.length) res = docs.slice().sort((a, b) => (b.d.l === here) - (a.d.l === here));
+      else res = docs.filter(x => ws.every(w => x.all.includes(w))).map(x => ({ ...x, s: ws.reduce((s, w) => s + (x.t.includes(w) ? 10 : 0) + (x.d.k.toLowerCase().includes(w) ? 3 : 0) + (x.d.sub.toLowerCase().includes(w) ? 2 : 0), 0) + (x.d.l === here ? 1 : 0) })).sort((a, b) => b.s - a.s);
+      sel = 0;
+      list.innerHTML = res.length ? res.slice(0, 60).map((x, i) => { const d = x.d; const snip = d.sub.length > 150 ? d.sub.slice(0, 150) + '…' : d.sub;
+        return `<li role="option" id="po${i}" data-i="${i}"><a href="${d.l === here ? '' : d.l + '.html'}#${d.id}"><span class="pb">${esc(d.code || 'Σ')}</span><span class="pt"><b>${mark(d.h, ws)}</b><small>${esc(d.num)} · ${esc(d.lt)}</small>${snip ? `<span class="ps">${mark(snip, ws)}</span>` : ''}</span></a></li>`; }).join('')
+        : `<li class="pal-none">No subsection mentions “${esc(inp.value.trim())}”. Try a shorter word.</li>`;
+      hl();
+    }
+    function hl() { list.querySelectorAll('li[data-i]').forEach(li => { const on = +li.dataset.i === sel; li.classList.toggle('on', on); li.setAttribute('aria-selected', on); if (on) li.scrollIntoView({ block: 'nearest' }); }); inp.setAttribute('aria-activedescendant', res.length ? 'po' + sel : ''); }
+    function open() { if (!dlg.hidden) return; last = document.activeElement; dlg.hidden = false; document.documentElement.classList.add('pal-on'); inp.value = ''; run(); inp.focus(); setTimeout(() => inp.focus(), 0); }
+    function close() { if (dlg.hidden) return; dlg.hidden = true; document.documentElement.classList.remove('pal-on'); if (last && last.focus) last.focus(); }
+    function go() { const a = list.querySelector(`li[data-i="${sel}"] a`); if (a) { close(); a.click(); } }
+    inp.addEventListener('input', run);
+    inp.addEventListener('keydown', e => {
+      const n = Math.min(res.length, 60);
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (n) { sel = (sel + 1) % n; hl(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (n) { sel = (sel - 1 + n) % n; hl(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); go(); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+      e.stopPropagation();
+    });
+    list.addEventListener('mousemove', e => { const li = e.target.closest('li[data-i]'); if (li && +li.dataset.i !== sel) { sel = +li.dataset.i; hl(); } });
+    list.addEventListener('click', e => { if (e.target.closest('a')) close(); });
+    dlg.addEventListener('click', e => { if (e.target.hasAttribute('data-close')) close(); });
+    document.querySelectorAll('[data-search-open]').forEach(b => b.addEventListener('click', open));
+    addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); e.stopPropagation(); dlg.hidden ? open() : close(); }
+      else if (e.key === '/' && dlg.hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); open(); }
+    }, true);
+  });
+
+  /* ---------- drawing helpers ---------- */
+  function A(col, a) {
+    if (!col) return col;
+    if (col[0] === '#') {
+      let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join('');
+      const n = parseInt(h, 16);
+      return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+    }
+    return col;
+  }
+  /* motion state shared by the drawing helpers */
+  const M = { T: 0, dt: 0.016, busy: false };
+  function rgba(col) {
+    if (!col || typeof col !== 'string') return null;
+    if (col[0] === '#') { let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join(''); if (h.length !== 6) return null; const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, 1]; }
+    const m = col.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(',').map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1];
+  }
+  const css = v => `rgba(${v[0] | 0},${v[1] | 0},${v[2] | 0},${+v[3].toFixed(3)})`;
+  const memo = new WeakMap();
+  /* ease a colour toward its target, remembered per box position, so state changes fade instead of snapping */
+  function tween(c, key, target) {
+    if (reduce) return target; const tv = rgba(target); if (!tv) return target;
+    let m = memo.get(c); if (!m) { m = new Map(); memo.set(c, m); }
+    const e = m.get(key); if (!e) { m.set(key, { v: tv.slice(), g: M.gen }); return target; }
+    e.g = M.gen; const k = 1 - Math.exp(-M.dt / 0.09); let far = false;
+    for (let i = 0; i < 4; i++) { const d = tv[i] - e.v[i]; e.v[i] += d * k; if (Math.abs(d) > (i === 3 ? 0.01 : 1.5)) far = true; }
+    if (far) M.busy = true; else e.v = tv.slice();
+    return css(e.v);
+  }
+  M.gen = 0;
+  function rr(c, x, y, w, h, r = 8) {
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); else c.rect(x, y, w, h);
+  }
+  function txt(c, s, x, y, o = {}) {
+    c.font = `${o.w || 500} ${o.size || 12}px Inter,system-ui,sans-serif`;
+    c.fillStyle = o.col || P.ink; c.textAlign = o.align || 'center'; c.textBaseline = o.base || 'middle';
+    c.fillText(s, x, y);
+  }
+  function box(c, x, y, w, h, o = {}) {
+    const key = `${Math.round(x)}|${Math.round(y)}|${Math.round(w)}|${Math.round(h)}`;
+    rr(c, x, y, w, h, o.r ?? 8);
+    if (o.fill !== false) { c.fillStyle = tween(c, 'f' + key, o.fill || P.card); c.fill(); }
+    if (o.stroke !== false) { const sc = tween(c, 's' + key, o.stroke || P.line); c.strokeStyle = sc; c.lineWidth = o.lw || 1.5; c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]);
+      if (!reduce && (o.lw || 1.5) >= 2.4 && w > 24 && h > 16) { const a = 0.14 + 0.12 * Math.sin(M.T * 3.2); rr(c, x - 3.5, y - 3.5, w + 7, h + 7, (o.r ?? 8) + 3); c.strokeStyle = A(o.stroke || P.blue, a) || sc; c.lineWidth = 2; c.stroke(); M.busy = true; } }
+    if (o.label != null) txt(c, o.label, x + w / 2, y + h / 2 + (o.sub ? -7 : 0), { col: o.col || P.ink, size: o.size || 13, w: 600 });
+    if (o.sub) txt(c, o.sub, x + w / 2, y + h / 2 + 10, { col: o.subcol || P.mute, size: 11 });
+  }
+  function line(c, x1, y1, x2, y2, col, lw = 1.5, dash) {
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2);
+    c.strokeStyle = col || P.mute; c.lineWidth = lw; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]);
+  }
+  function arrow(c, x1, y1, x2, y2, col, lw = 1.5, dash) {
+    line(c, x1, y1, x2, y2, col, lw, dash);
+    const L = Math.hypot(x2 - x1, y2 - y1);
+    if (!reduce && lw >= 1.9 && L > 36) { /* a pulse keeps travelling along active arrows */
+      const ph = (M.T * 110 / Math.max(L, 60)) % 1, px = lerp(x1, x2, ph), py = lerp(y1, y2, ph), fa = Math.sin(Math.PI * ph);
+      c.save(); c.globalAlpha = 0.25 + 0.75 * fa; c.shadowColor = col || P.mute; c.shadowBlur = 8; c.beginPath(); c.arc(px, py, 1.6 + lw * 0.55, 0, Math.PI * 2); c.fillStyle = col || P.mute; c.fill(); c.restore(); M.busy = true; }
+    const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 1.5;
+    c.beginPath(); c.moveTo(x2, y2);
+    c.lineTo(x2 - s * Math.cos(a - .45), y2 - s * Math.sin(a - .45));
+    c.lineTo(x2 - s * Math.cos(a + .45), y2 - s * Math.sin(a + .45));
+    c.closePath(); c.fillStyle = col || P.mute; c.fill();
+  }
+  function dot(c, x, y, r, col, stroke) {
+    if (!reduce && r >= 5) { c.save(); c.shadowColor = col; c.shadowBlur = r * 1.8; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = col; c.fill(); c.restore(); }
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = col; c.fill();
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1.5; c.stroke(); }
+  }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+  /* position along polyline pts at t∈[0,1] */
+  function along(pts, t) {
+    let L = 0; const seg = [];
+    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+    let d = clamp(t, 0, 1) * L;
+    for (let i = 0; i < seg.length; i++) {
+      if (d <= seg[i] || i === seg.length - 1) { const u = seg[i] ? d / seg[i] : 0; return [lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)]; }
+      d -= seg[i];
+    }
+    return pts[pts.length - 1];
+  }
+  /* seeded random for reproducible sims */
+  function rng(seed = 1) { let s = seed >>> 0; return () => ((s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 >>> 0) % 1e6) / 1e6; }
+
+  /* ---------- lab: a widget with canvas + knobs ---------- */
+  function lab(id, spec) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const cv = el.querySelector('canvas'), c = cv.getContext('2d');
+    if (!cv.parentElement.classList.contains('cvw')) { const wr = document.createElement('div'); wr.className = 'cvw'; cv.before(wr); wr.appendChild(cv); }
+    const S = Object.assign({ el, c, w: 0, h: 0, t: 0, k: {}, playing: !reduce, dirty: true, vis: false, act: {} }, spec);
+    const fmt = (i) => {
+      const v = +i.value, f = i.dataset.f;
+      let s = f === '%' ? Math.round(v * 100) + '%' : f ? v.toFixed(+f) : String(v);
+      if (i.dataset.map) s = i.dataset.map.split('|')[v - (+i.min || 0)] ?? s;
+      return s + (i.dataset.u || '');
+    };
+    function read() {
+      el.querySelectorAll('input[name],select[name]').forEach(i => {
+        S.k[i.name] = i.type === 'checkbox' ? i.checked : (i.type === 'range' || i.type === 'number') ? +i.value : i.value;
+        const o = i.closest('label')?.querySelector('output'); if (o) o.textContent = fmt(i);
+      });
+      el.querySelectorAll('.tabs[data-k]').forEach(t => { S.k[t.dataset.k] = t.querySelector('.on')?.dataset.v; });
+    }
+    S.read = read;
+    S.set = (name, v) => { const i = el.querySelector(`[name="${name}"]`); if (i) { if (i.type === 'checkbox') i.checked = v; else i.value = v; read(); } };
+    el.addEventListener('input', e => { if (!e.target.name) return; read(); S.change && S.change(e.target.name); S.dirty = true; });
+    el.querySelectorAll('.tabs[data-k] button').forEach(b => b.addEventListener('click', () => {
+      b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      read(); S.change && S.change(b.parentElement.dataset.k); S.dirty = true;
+    }));
+    const pb = el.querySelector('.play');
+    const sync = () => { if (pb) pb.textContent = S.playing ? 'Pause' : 'Play'; };
+    if (pb) pb.addEventListener('click', () => { S.playing = !S.playing; sync(); });
+    S.pause = () => { S.playing = false; sync(); };
+    S.resume = () => { S.playing = true; sync(); };
+    el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { const f = S.act[b.dataset.act]; f && f.call(S, b); S.dirty = true; }));
+    let last = '';
+    const rd = el.querySelector('.read');
+    S.out = html => { if (rd && html !== last) { rd.innerHTML = html; last = html; } };
+    function fit() {
+      const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+      if (!r.width) return;
+      cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+      c.setTransform(d, 0, 0, d, 0, 0); S.w = r.width; S.h = r.height; S.dirty = true;
+      S.resize && S.resize();
+    }
+    const ro = new ResizeObserver(fit); ro.observe(cv);
+    const io = new IntersectionObserver(es => { S.vis = es[0].isIntersecting; }, { rootMargin: '120px' }); io.observe(el);
+    read(); sync(); fit();
+    S.init && S.init();
+    labs.push(S);
+    return S;
+  }
+
+
+  /* ---------- steps: a scripted, reversible animation ----------
+     spec.build(k) -> [{cap, ...state}]  (rebuilt when a knob changes)
+     spec.draw(c,w,h,F,Pv,t,i)  F = current frame, Pv = previous frame, t = 0..1 transition */
+  function steps(id, spec) {
+    const el = document.getElementById(id); if (!el) return;
+    let host = el.querySelector('.stp');
+    if (!host) { host = document.createElement('div'); host.className = 'stp'; el.querySelector('canvas').after(host); }
+    host.innerHTML = `<div class="cap" aria-live="polite"></div><div class="sc"><button data-s="first" title="First step" aria-label="First step">⏮</button><button data-s="prev" aria-label="Previous step">◀ Back</button><button data-s="next" class="pri" aria-label="Next step">Next ▶</button><button data-s="auto" aria-label="Autoplay">Autoplay</button><input type="range" min="0" value="0" aria-label="Step"><span class="pos"></span></div>`;
+    const cap = host.querySelector('.cap'), rng_ = host.querySelector('input'), pos = host.querySelector('.pos'), ab = host.querySelector('[data-s=auto]');
+    let S;
+    const go = (j, anim = true) => {
+      j = clamp(j, 0, S.frames.length - 1); S.prevI = anim ? S.i : j; S.i = j; S.tt = anim ? 0 : 1; S.acc = 0;
+      const F = S.frames[S.i]; cap.innerHTML = `<b>${S.i + 1}.</b> ${F.cap || ''}`; if (anim && !reduce) { cap.classList.remove('fx'); void cap.offsetWidth; cap.classList.add('fx'); } rng_.value = S.i; pos.textContent = `step ${S.i + 1} / ${S.frames.length}`;
+      if (S.i >= S.frames.length - 1 && S.auto) { S.auto = false; ab.textContent = 'Autoplay'; }
+      spec.stat && S.out(spec.stat.call(S, F, S.i, S.frames) || ''); S.dirty = true;
+    };
+    const rebuild = (keep) => { const old = S.i || 0; S.frames = spec.build.call(S, S.k); rng_.max = S.frames.length - 1; go(keep ? Math.min(old, S.frames.length - 1) : 0, false); };
+    S = lab(id, Object.assign({}, spec, {
+      playing: true, i: 0, prevI: 0, tt: 1, acc: 0, auto: false,
+      init() { S = this; spec.init && spec.init.call(this); rebuild(false); },
+      change(k) { spec.change && spec.change.call(this, k); if (k !== 'speed') rebuild(spec.keep && spec.keep.includes(k)); },
+      tick(dt) { if (this.tt < 1) this.tt = Math.min(1, this.tt + dt / (spec.dur || 0.8)); if (this.auto) { this.acc += dt; if (this.acc > (spec.dwell || 1.9) && this.tt >= 1) go(this.i + 1); } spec.tick && spec.tick.call(this, dt); },
+      draw(c, w, h) { const F = this.frames[this.i], Pv = this.frames[this.prevI] || F; spec.draw.call(this, c, w, h, F, Pv, ease(this.tt), this.i); if (this.tt < 1) this.dirty = true; }
+    }));
+    if (!S) return;
+    S.go = go; S.rebuild = rebuild;
+    host.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.s;
+      if (a === 'first') go(0, false); if (a === 'prev') go(S.i - 1); if (a === 'next') go(S.i + 1);
+      if (a === 'auto') { if (S.i >= S.frames.length - 1) go(0, false); S.auto = !S.auto; ab.textContent = S.auto ? 'Pause' : 'Autoplay'; } });
+    rng_.addEventListener('input', e => { e.stopPropagation(); go(+rng_.value, false); });
+    el.tabIndex = 0;
+    el.addEventListener('keydown', e => { if (e.target.closest('input,select')) return; if (e.key === 'ArrowRight') { go(S.i + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') { go(S.i - 1); e.preventDefault(); } });
+    return S;
+  }
+  /* layout helper: interpolate a point between frames */
+  const mixp = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(.05, (now - prev) / 1000); prev = now; M.T = now / 1000; M.dt = dt;
+    for (const S of labs) {
+      if (!S.vis || !S.w) continue;
+      if (S.playing) { const sp = S.k.speed ?? 1; S.t += dt * sp; S.tick && S.tick(dt * sp); S.dirty = true; }
+      if (S.dirty) {
+        S.dirty = false; const c = S.c; M.gen++; M.busy = false;
+        c.clearRect(0, 0, S.w, S.h);
+        try { S.draw && S.draw(c, S.w, S.h); } catch (e) { console.error(S.el.id, e); }
+        if (M.busy) S.dirty = true;
+        const mm = memo.get(c); if (mm && mm.size > 400) for (const [k, e] of mm) if (M.gen - e.g > 3) mm.delete(k);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* sidebar tree, one subsection at a time, progress */
+  addEventListener('DOMContentLoaded', () => {
+    const pg = document.body.dataset.lesson;
+    if (!pg) return;
+    const ld = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
+    const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+    const v = ld('aos-visited'); if (!v.includes(pg)) { v.push(pg); sv('aos-visited', v); }
+    let seen = ld('aos-seen');
+    const side = document.getElementById('side'), scrim = document.getElementById('scrim'), sbt = document.getElementById('sbt');
+    const secs = [...document.querySelectorAll('main section.ch, main section.syn')];
+    const ids = secs.map(x => x.id), all = new URLSearchParams(location.search).has('all');
+    const flat = typeof FLAT !== 'undefined' ? FLAT : [];
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const counts = () => document.querySelectorAll('.fd').forEach(f => {
+      const fls = [...f.querySelectorAll('.fl:not(.gd)')], n = fls.length, d = fls.filter(a => seen.includes(a.dataset.k)).length;
+      const ct = f.querySelector('.ct'); ct.textContent = (d || 0) + '/' + n; ct.classList.toggle('full', n > 0 && d === n);
+      fls.forEach(a => a.classList.toggle('seen', seen.includes(a.dataset.k)));
+    });
+    document.querySelectorAll('.fh').forEach(b => b.addEventListener('click', () => {
+      const f = b.parentElement, o = !f.classList.contains('open'); f.classList.toggle('open', o); b.setAttribute('aria-expanded', o);
+    }));
+    const drawer = o => { side.classList.toggle('open', o); scrim.classList.toggle('on', o); sbt.setAttribute('aria-expanded', o); };
+    sbt.addEventListener('click', () => drawer(!side.classList.contains('open')));
+    scrim.addEventListener('click', () => drawer(false));
+    addEventListener('keydown', e => { if (e.key === 'Escape') drawer(false); });
+    side.addEventListener('click', e => { if (e.target.closest('.fl')) drawer(false); });
+    const card = (x, dir) => x ? `<a class="${dir}" href="${x.l === pg ? '' : x.l + '.html'}#${x.id}"><small>${dir === 'pv' ? '← Previous' : 'Next →'}</small><b>${x.l === pg ? '' : esc(x.num) + ' · '}${esc(x.name)}</b></a>`
+      : `<a class="${dir}" href="overview.html"><small>${dir === 'pv' ? '← Back' : 'Done →'}</small><b>Course overview</b></a>`;
+    function show(id, jump) {
+      if (!ids.includes(id)) id = ids[0];
+      const cur = secs.find(x => x.id === id);
+      if (!all) secs.forEach(x => { x.hidden = x !== cur; });
+      document.querySelectorAll('.fl').forEach(a => { const on = a.dataset.k === pg + '#' + id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+      const k = pg + '#' + id; if (!seen.includes(k)) { seen.push(k); sv('aos-seen', seen); } counts();
+      const fi = flat.findIndex(x => x.l === pg && x.id === id), me = flat[fi];
+      document.getElementById('crumb').textContent = me ? (me.code ? me.code + ' · ' : '') + me.name : '';
+      document.getElementById('pn').innerHTML = all ? '' : card(flat[fi - 1], 'pv') + card(flat[fi + 1], 'nx');
+      if (me) document.title = `${me.num} ${me.name} · AOS visual notes`;
+      if (jump) scrollTo({ top: 0, behavior: 'instant' });
+    }
+    addEventListener('hashchange', () => show(location.hash.slice(1), true));
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    show(location.hash.slice(1), false); counts();
+    if (!all) { scrollTo({ top: 0, behavior: 'instant' }); addEventListener('load', () => scrollTo({ top: 0, behavior: 'instant' })); }
+    const on = side.querySelector('.fl.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  });
+
+  return { P, A, rr, txt, box, line, arrow, dot, lerp, clamp, ease, along, rng, lab, steps, mixp, reduce };
+})();
+</script><script>{
+
+const {P,A,box,txt,line,arrow,dot,lerp,clamp,ease,mixp}=K;
+const tag=(c,x,y,s,col)=>box(c,x-(s.length*6.2+12)/2,y-10,s.length*6.2+12,20,{label:s,fill:col,stroke:false,col:'#fff',size:10,r:5});
+
+/* ---------- 4a: coherence ---------- */
+K.steps('w4a',{
+  build(k){const inv=k.p==='inv', F=[]; let st=[0,0,0,0], bus=0, mem='5', vals=['','','',''];
+    const push=(cap,o)=>F.push(Object.assign({cap,st:st.slice(),bus,vals:vals.slice(),mem},o));
+    push('Memory holds the line containing X = 5. All four private caches are empty.',{});
+    if(!k.fs){
+      const rd=(p)=>{const miss=!st[p]; if(miss){bus++;st[p]=1;vals[p]=vals.find(v=>v)||mem;} push(`P${p} reads X: ${miss?'<b>miss</b> — the line is fetched over the bus into its cache':'hit in its own cache, no bus traffic'}.`,{act:p,rw:'r',miss});};
+      const wr=(p,v)=>{const others=[0,1,2,3].filter(j=>j!==p&&st[j]); st[p]=1; vals[p]=v; if(others.length){bus+=inv?1:others.length; others.forEach(j=>{if(inv){st[j]=0;vals[j]='';}else vals[j]=v;});}
+        push(`P${p} writes X = ${v}. ${others.length?(inv?`Snoopy caches see one broadcast <b>invalidation</b>: P${others.join(', P')} drop their copies.`:`The new value is <b>broadcast to</b> P${others.join(', P')} (${others.length} update${others.length>1?'s':''}).`):'No other cache has a copy, so '+(inv?'no bus traffic at all.':'— with update, still nothing to send.')}`,{act:p,rw:'w',tg:others});};
+      rd(0);rd(1);rd(2);wr(0,'6');rd(1);wr(0,'7');wr(0,'8');rd(2);
+      push(inv?'Invalidate suits a CPU that writes repeatedly (later writes are free once others are gone); readers pay with misses.':'Update keeps every reader hit, but every single write pays one message per sharer.',{});
+    } else {
+      st=[1,1,0,0]; vals=['a,b','a,b','','']; push('False sharing: P0 only ever touches <b>a</b>, P1 only <b>b</b>. Logically nothing is shared — but a and b are in the same cache line, and both caches hold it.',{});
+      for(let r=0;r<3;r++){[[0,'a'],[1,'b']].forEach(([p,v])=>{const o=1-p; if(inv){st[o]=0;vals[o]='';} if(!st[p]){bus++;st[p]=1;} vals[p]='a,b'; bus++;
+        push(`P${p} writes <b>${v}</b>. ${inv?`It needs the line exclusively: the only up-to-date copy is in P${o}'s private cache, so the line moves core-to-core and P${o}'s copy is invalidated.`:`The whole line is broadcast to P${o}, which never reads ${v}.`}`,{act:p,rw:'w',tg:[o]});});}
+      push('Every write causes coherence traffic though the threads share no data. Fix: pad a and b onto different cache lines.',{});}
+    return F;},
+  draw(c,w,h,F,Pv,t){const inv=this.k.p==='inv', cw=(w-62)/4, cy=60, busY=170;
+    for(let i=0;i<4;i++){const x=16+i*(cw+10), act=F.act===i, tg=(F.tg||[]).includes(i);
+      box(c,x,14,cw,32,{label:'CPU '+i,fill:act?A(F.rw==='w'?P.red:P.blue,.2):P.panel,stroke:act?(F.rw==='w'?P.red:P.blue):P.line});
+      box(c,x,cy,cw,64,{fill:P.panel,stroke:tg?(inv?P.red:P.teal):P.line,lw:tg?2.5:1.5}); txt(c,'cache',x+8,cy+12,{align:'left',size:10,col:P.mute});
+      if(F.st[i])box(c,x+8,cy+24,cw-16,30,{label:this.k.fs?'[ a | b ]':'X = '+F.vals[i],fill:A(P.blue,.18),stroke:false,size:12}); else txt(c,'invalid / empty',x+cw/2,cy+40,{size:11,col:P.red,w:600});
+      line(c,x+cw/2,cy+64,x+cw/2,busY,P.line,2);}
+    box(c,16,busY-6,w-32,12,{fill:A(P.ink,.12),stroke:false,r:6}); txt(c,'shared bus (snooped by every cache)',w-22,busY-16,{align:'right',size:10,col:P.mute});
+    line(c,w/2,busY+6,w/2,busY+36,P.line,2); box(c,w/2-110,busY+36,220,40,{label:'Memory',sub:this.k.fs?'line = [ a | b ]':'X = 5 (write-back caches)'});
+    if(F.act!=null){const sx=16+F.act*(cw+10)+cw/2; if(F.miss){dot(c,sx,lerp(busY+36,cy+64,t),6,P.blue);} (F.tg||[]).forEach(j=>{const tx=16+j*(cw+10)+cw/2; dot(c,lerp(sx,tx,t),busY,6,inv?P.red:P.teal);});}},
+  stat(F){return `<span class="hl"><b>${F.bus}</b>bus transactions so far</span>`;}
+});
+
+/* ---------- 4b: spinlocks ---------- */
+function lockScript(alg){const F=[], N=4; let bus=0;
+  const s=(cap,o)=>F.push(Object.assign({cap,bus,alg},o));
+  if(alg==='ts'){s('The lock is a single word in memory, initially 0 (free).',{hold:-1,w:[]});
+    bus++; s('P0 does <code>test-and-set(L)</code>: reads 0, writes 1 — it holds the lock. One atomic op.',{hold:0,w:[],ev:[[0,'L']]});
+    bus+=3; s('P1, P2 and P3 want the lock. Each spins with <code>test-and-set</code>. T&amp;S must go to memory every time — it cannot be served from a cached copy.',{hold:0,w:[1,2,3],ev:[[1,'L'],[2,'L'],[3,'L']],spin:1});
+    bus+=6; s('…and again, and again. The bus is flooded even while the lock is held, which also slows P0\'s critical section.',{hold:0,w:[1,2,3],ev:[[1,'L'],[2,'L'],[3,'L']],spin:1});
+    bus+=3; s('P0 releases (writes 0). The next T&amp;S to reach memory wins — here P2, though P1 asked first. <b>Not fair.</b>',{hold:2,w:[1,3],ev:[[2,'L']]});
+    s('Contention is unbounded: every spin iteration is an atomic bus transaction.',{hold:2,w:[1,3],spin:1});}
+  if(alg==='tts'){s('Spin on read: waiters spin on a <b>cached copy</b> of L, and only try T&amp;S when it reads 0. Needs a cache-coherent machine.',{hold:-1,w:[]});
+    bus++; s('P0 acquires with T&amp;S.',{hold:0,w:[],ev:[[0,'L']]});
+    bus+=3; s('P1–P3 each miss once, load L = 1 into their caches, and then spin <b>in their caches</b>. Quiet: no bus traffic while P0 holds the lock.',{hold:0,w:[1,2,3],cached:[1,2,3]});
+    bus+=3; s('P0 releases: the write <b>invalidates all three cached copies</b>.',{hold:-1,w:[1,2,3],ev:[['L',1],['L',2],['L',3]],cached:[]});
+    bus+=3; s('All three re-read L (misses), see 0, and all issue T&amp;S at once.',{hold:-1,w:[1,2,3],ev:[[1,'L'],[2,'L'],[3,'L']]});
+    bus+=6; s('One T&amp;S wins (P3). Each losing T&amp;S also wrote L, invalidating everyone again, so they re-read again: on an invalidation machine this burst is <b>O(N²)</b> per release.',{hold:3,w:[1,2],ev:[['L',1],['L',2]]});}
+  if(alg==='dly'){s('Static delay: each processor waits a fixed delay, set by its id, after seeing a release before retrying.',{hold:-1,w:[],dl:[0,1,2,3]});
+    bus++; s('P0 holds the lock; P1–P3 wait.',{hold:0,w:[1,2,3],dl:[0,1,2,3]});
+    s('P0 releases. P1 (delay 1) retries first…',{hold:-1,w:[1,2,3],dl:[0,1,2,3]});
+    bus++; s('…and wins with a single T&amp;S. P2 and P3, retrying later, see it taken — so retries are staggered and contention stays low.',{hold:1,w:[2,3],ev:[[1,'L']],dl:[0,1,2,3]});
+    s('Exponential backoff instead starts with a small delay and doubles it after every failure — adapts to load and is best at low contention. Neither variant is fair, and neither needs cache coherence.',{hold:1,w:[2,3],dl:[0,1,2,3]});}
+  if(alg==='tkt'){let nt=0,ns=0; const tk={};
+    s('Ticket lock: two counters, <code>next_ticket</code> and <code>now_serving</code>, both 0.',{hold:-1,w:[],nt,ns,tk:{...tk}});
+    tk[0]=nt++; bus++; s('P0 does <code>fetch-and-increment(next_ticket)</code>: ticket 0, which equals now_serving — it holds the lock.',{hold:0,w:[],nt,ns,tk:{...tk},ev:[[0,'L']]});
+    [1,2,3].forEach(p=>{tk[p]=nt++; bus++;}); s('P1, P2, P3 take tickets 1, 2, 3 (one atomic op each) and spin on their cached copy of now_serving.',{hold:0,w:[1,2,3],nt,ns,tk:{...tk}});
+    ns++; bus+=4; s('P0 releases by incrementing now_serving to 1. That write <b>invalidates every waiter\'s copy</b>; all three re-read it.',{hold:1,w:[2,3],nt,ns,tk:{...tk},ev:[['L',1],['L',2],['L',3]]});
+    s('Only P1\'s ticket matches, so P1 proceeds. <b>Fair</b> (FIFO) — but every release still disturbs all waiters.',{hold:1,w:[2,3],nt,ns,tk:{...tk}});}
+  if(alg==='and'){let fl=['hl','mw','mw','mw'], ql=0; const slot={};
+    s('Anderson lock: a circular array of flags, one per processor (slot 0 = has-lock, others must-wait), and <code>queue_last</code> = 0.',{hold:-1,w:[],fl:fl.slice(),ql,slot:{...slot}});
+    slot[0]=ql++; bus++; s('P0 does <code>fetch-and-increment(queue_last)</code>: gets slot 0, which is <b>hl</b> — it holds the lock.',{hold:0,w:[],fl:fl.slice(),ql,slot:{...slot},ev:[[0,'L']]});
+    [1,2,3].forEach(p=>{slot[p]=ql++;bus++;}); s('P1, P2, P3 each do one fetch-and-increment and get slots 1, 2, 3. Each spins on <b>its own slot</b> — a private location.',{hold:0,w:[1,2,3],fl:fl.slice(),ql,slot:{...slot}});
+    fl[0]='mw'; fl[1]='hl'; bus++; s('P0 releases: sets its own slot back to mw and the <b>next</b> slot to hl. Exactly one waiter — P1 — is signalled.',{hold:1,w:[2,3],fl:fl.slice(),ql,slot:{...slot},ev:[['L',1]]});
+    fl[1]='mw'; fl[2]='hl'; bus++; s('P1 releases the same way, signalling only P2. FIFO and one transaction per release. Cost: an array sized for every processor, per lock.',{hold:2,w:[3],fl:fl.slice(),ql,slot:{...slot},ev:[['L',2]]});}
+  if(alg==='mcs'){const q=[];
+    s('MCS lock: L points to the tail of a queue of qnodes; it starts nil. Each requester brings a node {got_it, next}.',{hold:-1,w:[],q:[]});
+    q.push(0); bus++; s('P0: <code>fetch_and_store(L, P0)</code> returns nil — no predecessor, so P0 has the lock immediately.',{hold:0,w:[],q:q.slice(),ev:[[0,'L']]});
+    q.push(1); bus++; s('P1: <code>fetch_and_store(L, P1)</code> returns P0. P1 sets <code>P0.next = P1</code> and spins on <b>its own</b> got_it.',{hold:0,w:[1],q:q.slice(),link:[0,1]});
+    q.push(2); bus++; s('P2 joins the same way behind P1. The queue grows only with actual requesters.',{hold:0,w:[1,2],q:q.slice(),link:[1,2]});
+    q.shift(); bus++; s('P0 releases: its next is P1, so it sets <code>P1.got_it = true</code>. Only P1 is touched.',{hold:1,w:[2],q:q.slice(),ev:[['L',1]]});
+    q.shift(); bus++; s('P1 releases to P2. Now P2 holds the lock and is the tail.',{hold:2,w:[],q:q.slice(),ev:[['L',2]]});
+    s('<b>The race</b>: P2 starts releasing and sees <code>P2.next == nil</code>. At the same moment P3 does fetch_and_store(L, P3) but has not yet set P2.next.',{hold:2,w:[3],q:[2,3],race:1});
+    bus++; s('If P2 just left, P3 would spin forever. So P2 does <code>compare_and_swap(L, P2, nil)</code>: it fails because L is now P3 — someone is joining.',{hold:2,w:[3],q:[2,3],race:2});
+    bus++; s('P2 waits until P3 links in (P2.next = P3), then signals it. The rare corner case costs a second atomic op.',{hold:3,w:[],q:[3],ev:[['L',3]],link:[2,3]});}
+  return F;}
+K.steps('w4b',{
+  build(k){return lockScript(k.alg);},
+  draw(c,w,h,F,Pv,t){const N=4, a=F.alg, pw=Math.min(120,(w-80)/4), px=i=>40+i*((w-80)/4)+((w-80)/4-pw)/2, py=h-100;
+    const L=[w/2,70];
+    // lock structure
+    let lab='lock word L', sub=F.hold>=0?'held by P'+F.hold:'free';
+    if(a==='tkt'){lab=`next_ticket ${F.nt} · now_serving ${F.ns}`;}
+    box(c,L[0]-130,L[1]-30,260,60,{label:lab,sub,fill:F.hold>=0?A(P.red,.1):A(P.teal,.12),stroke:F.hold>=0?P.red:P.teal});
+    if(a==='and'){const cw=46; F.fl.forEach((f,i)=>box(c,w/2-2*cw+i*cw+2,L[1]+40,cw-4,24,{label:f,fill:f==='hl'?A(P.teal,.4):P.card,stroke:false,size:11,r:4})); txt(c,'flags[ ]   queue_last = '+F.ql,w/2,L[1]+78,{size:11,col:P.mute});}
+    if(a==='mcs'){txt(c,'L → '+(F.q.length?'P'+F.q[F.q.length-1]:'nil'),w/2,L[1]+46,{size:12,w:700,col:P.violet});}
+    for(let i=0;i<N;i++){const x=px(i), hold=F.hold===i, wt=F.w.includes(i);
+      box(c,x,py,pw,54,{fill:hold?A(P.red,.18):wt?A(P.gold,.16):P.panel,stroke:hold?P.red:wt?P.gold:P.line,lw:hold||wt?2:1.5});
+      txt(c,'P'+i,x+pw/2,py+16,{size:13,w:700});
+      let info=hold?'in critical section':wt?'waiting':'idle';
+      if(a==='tkt'&&F.tk[i]!=null)info=`ticket ${F.tk[i]}${hold?' · in CS':''}`;
+      if(a==='and'&&F.slot[i]!=null&&wt)info=`spins on slot ${F.slot[i]}`;
+      if(a==='mcs'&&wt)info='spins on own got_it';
+      if(a==='tts'&&(F.cached||[]).includes(i))info='spins in cache';
+      if(a==='dly'&&wt)info='delay '+F.dl[i];
+      txt(c,info,x+pw/2,py+36,{size:10,col:P.mute});}
+    if(a==='mcs'&&F.link){const [p,q]=F.link, x1=px(p)+pw/2, x2=px(q)+pw/2, yb=py+70; line(c,x1,py+54,x1,yb,P.violet,2); line(c,x1,yb,x2,yb,P.violet,2); arrow(c,x2,yb,x2,py+56,P.violet,2); txt(c,`P${p}.next = P${q}`,(x1+x2)/2,yb+11,{size:10,col:P.violet,w:700});}
+    if(a==='mcs'&&F.race){tag(c,w/2,L[1]+68,F.race===1?'P2.next == nil ?':'CAS(L, P2, nil) fails',P.red);}
+    (F.ev||[]).forEach(([s,d])=>{const p=s==='L'?[L[0],L[1]+30]:[px(s)+pw/2,py], q=d==='L'?[L[0],L[1]+30]:[px(d)+pw/2,py]; const e=mixp(p,q,t); arrow(c,p[0],p[1],e[0],e[1],s==='L'?P.teal:P.red,2);});
+    if(F.spin)for(let i of F.w){const p=[px(i)+pw/2,py], q=[L[0],L[1]+30]; for(let k=0;k<3;k++){const u=(t+k/3)%1; dot(c,lerp(p[0],q[0],u),lerp(p[1],q[1],u),3,P.red);}}},
+  stat(F){return `<span class="hl"><b>${F.bus}</b>interconnect transactions so far</span>`;}
+});
+
+/* ---------- 4c: barriers ---------- */
+function barrierSteps(alg,N){const S=[], L=Math.ceil(Math.log2(N)), all=[...Array(N).keys()];
+  if(alg==='ctr'){let c=N; all.forEach(i=>{c--; S.push({n:`P${i} arrives: atomic decrement → count = ${c}, then spins on the shared <b>sense</b> flag.`,m:[[i,-1]],cnt:c});});
+    S.push({n:'P'+(N-1)+' made count 0: it resets count to N and <b>flips sense</b>. Every spinner sees the flip (N−1 invalidations) and leaves. Fast, but N processors hammered one variable.',m:all.slice(0,-1).map(i=>[-1,i]),wake:1,cnt:N});}
+  else if(alg==='dis'){for(let k=0;k<L;k++){const d=2**k; S.push({n:`Round ${k+1}: each P<sub>i</sub> signals P<sub>(i + ${d}) mod ${N}</sub> — ${N} messages, all in parallel.`,m:all.map(i=>[i,(i+d)%N]),k});}
+    S[S.length-1].n+=` After ⌈log₂ ${N}⌉ = ${L} rounds each processor has (transitively) heard from all others — it is free to go, no wake-up phase.`; S[S.length-1].wake=1;}
+  else if(alg==='tour'||alg==='tree'){for(let k=0;k<L;k++){const d=2**k,m=[]; for(let i=0;i<N;i++)if(i%(2*d)===d)m.push([i,i-d]);
+      S.push({n:alg==='tour'?`Round ${k+1} (arrival): in each match the <b>pre-determined loser</b> writes the winner's flag and spins on its own flag; winners advance.`:`Level ${k+1} (arrival): the last arriver at each node decrements the parent's count and moves up — which processor that is depends on timing.`,m});}
+    for(let k=L-1;k>=0;k--){const d=2**k,m=[]; for(let i=0;i<N;i++)if(i%(2*d)===d)m.push([i-d,i]);
+      S.push({n:alg==='tour'?`Wake-up round ${L-k}: each winner writes its loser's flag, releasing it.`:`Wake-up level ${L-k}: locksense flips propagate back down the tree.`,m,wake:1});}}
+  else {const dep=i=>{let d=0;while(i>0){i=Math.floor((i-1)/4);d++;}return d;}, D=Math.max(0,...all.map(dep));
+    for(let d=D;d>=1;d--)S.push({n:`Arrival, depth ${d}: each child clears its <b>statically assigned</b> byte in its parent's ChildNotReady word (up to 4 children per parent, packed in one word).`,m:all.filter(i=>i>0&&dep(i)===d).map(i=>[i,Math.floor((i-1)/4)])});
+    const bd=i=>{let d=0;while(i>0){i=Math.floor((i-1)/2);d++;}return d;}, BD=Math.max(0,...all.map(bd));
+    for(let d=1;d<=BD;d++)S.push({n:`Wake-up, depth ${d}: the binary wake-up tree — each parent writes its children's flags.`,m:all.filter(i=>i>0&&bd(i)===d).map(i=>[Math.floor((i-1)/2),i]),wake:1});}
+  return S;}
+K.steps('w4c',{
+  build(k){const S=barrierSteps(k.alg,k.N); return [{n:'All processors are computing; none has reached the barrier yet.',m:[],pre:1}].concat(S).map((s,i,arr)=>({cap:s.n,...s,idx:i,tot:arr.length}));},
+  draw(c,w,h,F,Pv,t,i){const N=this.k.N, cx=w/2, cy=h/2-6, R=Math.min(w*0.36,h*0.37), alg=this.k.alg;
+    const pos=j=>j<0?[cx,cy]:[cx+Math.cos(-Math.PI/2+j*2*Math.PI/N)*R, cy+Math.sin(-Math.PI/2+j*2*Math.PI/N)*R];
+    if(alg==='ctr')box(c,cx-48,cy-24,96,48,{label:'count '+(F.cnt??N),sub:'sense',fill:A(P.red,.1),stroke:P.red});
+    const arrived=new Set(), released=new Set(); this.frames.slice(0,i+1).forEach(f=>f.m.forEach(([a,b])=>{if(a>=0)arrived.add(a); if(f.wake){if(b>=0)released.add(b); if(a>=0)released.add(a);}}));
+    if(this.frames[i].wake&&i===this.frames.length-1)for(let j=0;j<N;j++)released.add(j);
+    F.m.forEach(([a,b])=>{const p=pos(a),q=pos(b), s0=(a<0||b<0)&&alg==='ctr'?(a<0?Math.min(0.45,52/Math.hypot(q[0]-p[0],q[1]-p[1])):0.15):0.15, s1=(b<0&&alg==='ctr')?1-Math.min(0.45,52/Math.hypot(q[0]-p[0],q[1]-p[1])):0.85, e=mixp(p,q,s0+(s1-s0)*t); arrow(c,lerp(p[0],q[0],s0),lerp(p[1],q[1],s0),e[0],e[1],F.wake?P.teal:P.blue,1.8);});
+    for(let j=0;j<N;j++){const [x,y]=pos(j), rl=released.has(j), ar=arrived.has(j)||F.pre!==1&&alg!=='ctr';
+      dot(c,x,y,15,rl?A(P.teal,.35):ar?A(P.gold,.3):P.card,rl?P.teal:ar?P.gold:P.edge); txt(c,'P'+j,x,y,{size:11,w:700});}
+    txt(c,'gold = waiting at barrier · teal = released',w/2,h-10,{size:11,col:P.mute});},
+  stat(F,i,fr){const msgs=fr.slice(0,i+1).reduce((s,f)=>s+f.m.length,0); return `<span class="hl"><b>${msgs}</b>signals so far</span><span><b>${fr.length-1}</b>steps in total</span>`;}
+});
+
+/* ---------- 4d: LRPC ---------- */
+K.steps('w4d',{
+  build(k){const m=k.m;
+    if(m==='bind')return [
+      {cap:'The server publishes its entry point <code>foo</code> in the name server (“yellow pages”) and tells the kernel it exists.',msg:['S','N','publish foo'],show:[]},
+      {cap:'The client looks up <code>s.foo</code> and makes its first call, which traps into the kernel.',msg:['C','K','call foo (trap)'],show:[]},
+      {cap:'The kernel does not know whether the server accepts this client, so it <b>upcalls</b> the server; a bona-fide client is granted permission.',msg:['K','S','may C call foo?'],show:[]},
+      {cap:'The server supplies procedure-descriptor info: entry address of foo, A-stack size, number of simultaneous calls allowed.',msg:['S','K','PD info'],show:[]},
+      {cap:'The kernel builds the <b>procedure descriptor</b> (kernel-only) and allocates the <b>A-stack</b> as shared memory, mapped into both the client\'s and the server\'s address space.',show:['PD','AS']},
+      {cap:'It returns a <b>binding object</b> to the client — its capability for all future calls. All of this is a one-time cost.',msg:['K','C','binding object'],show:['PD','AS','BO']}];
+    if(m==='rpc'){const F=[]; const c=[['C','stack','client stack'],['C','msg','RPC packet'],['K','buf','kernel buffer'],['S','msg','server packet'],['S','stack','server stack']]; let n=0;
+      F.push({cap:'Classic RPC between two domains on one machine. Arguments start on the client\'s stack.',data:0,copies:0,traps:0,path:c});
+      F.push({cap:'<b>Copy 1</b>: the client stub serializes the arguments into an RPC packet in client space.',data:1,copies:1,traps:0,path:c});
+      F.push({cap:'Trap into the kernel. <b>Copy 2</b>: the kernel validates the call and copies the packet into its own buffer.',data:2,copies:2,traps:1,path:c});
+      F.push({cap:'The kernel locates the server procedure. <b>Copy 3</b>: into the server\'s address space; then it schedules the server.',data:3,copies:3,traps:1,path:c});
+      F.push({cap:'<b>Copy 4</b>: the server stub deserializes onto the server\'s stack, and the procedure runs.',data:4,copies:4,traps:1,path:c});
+      F.push({cap:'The results come back the same way: trap, and four more copies. Total: <b>8 copies</b>, 2 traps, 2 context switches — paid at run time, on every call.',data:0,copies:8,traps:2,path:c,back:1});
+      return F;}
+    if(m==='lrpc'){const c=[['C','stack','client stack'],['A','a','A-stack (shared)'],['S','e','server E-stack']];
+      return [
+      {cap:'LRPC call after binding. Arguments start on the client\'s stack.',data:0,copies:0,traps:0,path:c,thr:'C'},
+      {cap:'<b>Copy 1</b>: the client stub copies the arguments (by value) onto the A-stack, which both domains can see.',data:1,copies:1,traps:0,path:c,thr:'C'},
+      {cap:'The client traps, presenting the <b>binding object</b>, and blocks. No kernel copy.',data:1,copies:1,traps:1,path:c,thr:'C',kmsg:'BO'},
+      {cap:'The kernel validates the BO, finds the procedure descriptor, allocates an <b>E-stack</b>, and <b>doctors the client\'s own thread</b> — PC, address-space descriptor, stack — so it executes the server\'s entry point.',data:1,copies:1,traps:1,path:c,thr:'S'},
+      {cap:'<b>Copy 2</b>: the server stub copies the arguments from the A-stack to the E-stack, and foo runs.',data:2,copies:2,traps:1,path:c,thr:'S'},
+      {cap:'Results: server stub copies E-stack → A-stack, traps; the kernel re-doctors the thread back into the client; the client stub copies the results out. Two copies each way, both in user space; remaining costs are the traps, the domain switch and lost locality.',data:0,copies:4,traps:2,path:c,thr:'C',back:1}];}
+    return [
+      {cap:'On a multiprocessor, the kernel keeps the server\'s domain loaded on idle CPU 2: its address space mapped, caches and TLB warm, nothing else allowed to run there.',cpu:['C','—','S'],copies:0},
+      {cap:'The client on CPU 0 makes an LRPC call; the kernel sees a processor idling in the server\'s domain.',cpu:['C','—','S'],copies:1,call:1},
+      {cap:'Instead of switching CPU 0\'s address space, the kernel <b>exchanges processors</b>: the call runs on CPU 2 in the warm server domain. No context switch, no loss of locality.',cpu:['idle (client domain)','—','S running foo'],copies:2,call:2},
+      {cap:'On return the same trick sends the result back to a processor in the client\'s domain.',cpu:['C','—','S'],copies:4},
+      {cap:'A popular server can be preloaded on several CPUs to serve simultaneous calls from different clients.',cpu:['C','S','S'],copies:4}];},
+  draw(c,w,h,F,Pv,t){const m=this.k.m, cw=(w-48)/3;
+    if(m==='smp'){for(let i=0;i<3;i++){const x=16+i*(cw+8), v=F.cpu[i]; box(c,x,40,cw,120,{fill:/S/.test(v)?A(P.teal,.14):v==='C'?A(P.blue,.12):P.panel,stroke:/S/.test(v)?P.teal:v==='C'?P.blue:P.line}); txt(c,'CPU '+i,x+cw/2,58,{size:13,w:700}); txt(c,v==='C'?'client domain':v==='S'?'server domain (warm)':v,x+cw/2,90,{size:11});}
+      if(F.call){const a=[16+cw/2,160],b=[16+2*(cw+8)+cw/2,160]; const e=mixp(a,b,t); arrow(c,a[0],a[1]+10,e[0],e[1]+10,P.gold,2.4); tag(c,(a[0]+b[0])/2,186,F.call===1?'call':'processor exchange',P.gold);}
+      box(c,16,h-60,w-32,40,{label:'Kernel: knows which CPUs idle in which domain',fill:A(P.violet,.1),stroke:P.violet,size:12}); return;}
+    const Z=[['C','Client domain',P.blue],['K','Kernel',P.violet],['S','Server domain',P.teal]];
+    Z.forEach(([id,n,col],i)=>{box(c,16+i*(cw+8),12,cw,h-24,{fill:A(col,.05),stroke:col}); txt(c,n,16+i*(cw+8)+cw/2,28,{size:12,w:700,col});});
+    const zx=id=>16+({C:0,K:1,S:2}[id])*(cw+8);
+    if(m==='bind'){const N=[zx('S')+10,h-70,cw-20,40]; box(c,...N,{label:'Name server',fill:P.panel,size:11});
+      if(F.show.includes('PD'))box(c,zx('K')+10,90,cw-20,40,{label:'Procedure descriptor',sub:'foo · A-stack size · max calls',fill:A(P.violet,.15),size:11});
+      if(F.show.includes('AS')){box(c,zx('C')+cw*0.5,160,cw*2+8,36,{label:'A-stack — mapped into both domains',fill:A(P.gold,.2),stroke:P.gold,size:11});}
+      if(F.show.includes('BO'))box(c,zx('C')+10,90,cw-20,34,{label:'binding object',fill:A(P.blue,.2),size:11});
+      if(F.msg){const p={C:[zx('C')+cw/2,60],K:[zx('K')+cw/2,60],S:[zx('S')+cw/2,60],N:[zx('S')+cw/2,h-70]}; const a=p[F.msg[0]],b=p[F.msg[1]]; const e=mixp(a,b,t); arrow(c,a[0],a[1],e[0],e[1],P.gold,2.2); tag(c,(a[0]+b[0])/2,(a[1]+b[1])/2-14,F.msg[2],P.gold);}
+      return;}
+    const pts=F.path.map(([z,k,l],j)=>{let x,y; if(z==='A'){x=w/2;y=150;} else {x=zx(z)+cw/2; y=k==='stack'?70:k==='msg'?150:k==='buf'?150:k==='e'?230:70;} if(z==='S'&&k==='stack')y=230; return [x,y,l,z];});
+    if(m==='lrpc')box(c,zx('C')+cw*0.5,132,cw*2+8,36,{fill:A(P.gold,.18),stroke:P.gold});
+    pts.forEach(([x,y,l,z])=>{if(z!=='A')box(c,x-cw/2+10,y-18,cw-20,36,{label:l,fill:P.panel,size:11}); else txt(c,l,x,y+26,{size:11,w:600,col:P.gold});});
+    const clipf=(p,dx,dy)=>{if(p[3]==='A')return 0; const hw=(cw-20)/2, hh=18; return Math.min(dx?hw/Math.abs(dx):1e9, dy?hh/Math.abs(dy):1e9);};
+    for(let j=1;j<pts.length;j++){const on=j<=F.data, p=pts[j-1], q=pts[j], dx=q[0]-p[0], dy=q[1]-p[1], sa=clipf(p,dx,dy), sb=clipf(q,dx,dy); arrow(c,p[0]+dx*sa,p[1]+dy*sa,q[0]-dx*(sb+0.004),q[1]-dy*(sb+0.004),on?P.red:A(P.ink,.15),on?2.4:1.4);}
+    if(F.data>0){const a=pts[F.data-1],b=pts[F.data]; const e=mixp([a[0],a[1]],[b[0],b[1]],t), lift=-22*(1-Math.sin(Math.PI*t)); dot(c,e[0],e[1]+lift,6,P.red,P.bg);}
+    if(F.thr){const x=F.thr==='C'?zx('C')+cw/2:zx('S')+cw/2; tag(c,x,h-40,'client thread',P.blue);}
+    if(F.kmsg)tag(c,zx('K')+cw/2,h-70,'validate BO',P.violet);},
+  stat(F){return F.copies!=null?`<span class="${F.copies>4?'bad':'ok'}"><b>${F.copies}</b>copies so far</span>${F.traps!=null?`<span><b>${F.traps}</b>traps</span>`:''}`:'';}
+});
+
+/* ---------- 4e: scheduling ---------- */
+K.steps('w4e',{
+  build(k){if(k.m==='ex')return [
+      {cap:'Two processors. Pu\'s run queue holds 1 thread; Pv\'s holds 4. Thread <b>Ty</b> becomes ready.',hl:[]},
+      {cap:'Ty\'s history: since it last ran on Pu, <b>2</b> other threads have run there; on Pv only <b>1</b>. Affinity is an inverse measure — smaller is warmer.',hl:['aff']},
+      {cap:'<b>Last processor</b> / <b>minimum intervening</b> look only at the cache: Pv (1 &lt; 2).',hl:['aff'],pick:'Pv'},
+      {cap:'But Ty will wait behind 4 threads on Pv, and every one of them intervenes before it runs. <b>MI + queue</b> adds the queue length: Pu = 2 + 1 = <b>3</b>, Pv = 1 + 4 = <b>5</b>.',hl:['aff','q'],sum:1},
+      {cap:'So MI + queue schedules Ty on <b>Pu</b>: its cache is a little colder now, but it will be far less polluted when Ty actually runs.',hl:['aff','q'],sum:1,pick:'Pu'},
+      {cap:'FCFS would ignore all of this (fair but high variance); fixed processor would send Ty wherever it first ran, however loaded.',hl:[],pick:null}];
+    const seq=['A','B','C','A','D','B','A','C','B','A'], hist=[[],[]], last={}, fixed={A:0,B:1,C:0,D:1}, F=[]; let tot=0, rr=0;
+    F.push({cap:'Two CPUs, four threads. Threads become ready one at a time and run one quantum. Cost of a run = cache reload, growing with the number of threads that ran on that CPU since this thread did (∞ if never).',hist:[[],[]],cost:0});
+    seq.forEach(th=>{const inter=p=>{const h=hist[p]; const i=h.lastIndexOf(th); return i<0?99:h.length-1-i;};
+      let p; if(k.pol==='fix')p=fixed[th]; else if(k.pol==='last')p=last[th]??fixed[th]; else if(k.pol==='mi')p=inter(0)<=inter(1)?0:1; else {p=rr; rr=1-rr;}
+      const I=inter(p), c=I>=99?4:Math.min(4,I); tot+=c; hist[p].push(th); last[th]=p;
+      F.push({cap:`<b>${th}</b> is ready → policy picks <b>CPU ${p}</b>. ${I>=99?'It never ran there: cold cache.':I===0?'It was the last thread there: fully warm.':`${I} thread${I>1?'s':''} ran there since: partly polluted.`} Reload cost ${c}.`,hist:hist.map(h=>h.slice()),cost:tot,now:[p,th,c]});});
+    const note={fix:'Fixed processor kept each thread on its CPU: cheap reloads, but no load balancing.',last:'Last processor behaves like fixed here, since no thread was ever moved.',mi:'Minimum intervening sent every thread to CPU 0, because affinity alone ignores load — CPU 1 sat idle. That is exactly why MI + queue adds the queue length.',fcfs:'FCFS alternated CPUs regardless of where caches were warm, so threads kept landing on cold caches.'}[k.pol];
+    F.push({cap:`Total reload cost <b>${tot}</b>. ${note}`,hist:hist.map(h=>h.slice()),cost:tot});
+    return F;},
+  draw(c,w,h,F,Pv,t){if(this.k.m==='ex'){const bw=(w-48)/2; [['Pu',1,2],['Pv',4,1]].forEach(([n,q,a],i)=>{const x=16+i*(bw+16), pk=F.pick===n;
+      box(c,x,14,bw,h-28,{fill:pk?A(P.teal,.12):P.panel,stroke:pk?P.teal:P.line,lw:pk?2.5:1.5}); txt(c,n,x+bw/2,32,{size:16,w:700});
+      txt(c,'run queue',x+14,58,{align:'left',size:11,col:P.mute}); for(let j=0;j<q;j++)box(c,x+14+j*40,68,34,26,{label:'T'+(j+1),fill:(F.hl.includes('q'))?A(P.gold,.4):A(P.ink,.12),stroke:false,size:11,r:4});
+      txt(c,'Ty\'s affinity (intervening threads)',x+14,118,{align:'left',size:11,col:P.mute}); box(c,x+14,128,bw-28,30,{label:String(a),fill:F.hl.includes('aff')?A(P.blue,.25):P.card,stroke:false,size:14,r:5});
+      if(F.sum)box(c,x+14,176,bw-28,40,{label:`${a} + ${q} = ${a+q}`,fill:A(P.violet,.15),stroke:P.violet,size:15});
+      if(pk)tag(c,x+bw/2,h-40,'Ty scheduled here',P.teal);}); return;}
+    const bw=(w-48)/2; [0,1].forEach(p=>{const x=16+p*(bw+16); box(c,x,14,bw,h-28,{fill:P.panel}); txt(c,'CPU '+p+' — history (newest right)',x+12,30,{align:'left',size:12,w:700});
+      const hs=F.hist[p], cwid=Math.min(34,(bw-24)/8-4); hs.slice(-8).forEach((th,j)=>{const isNow=F.now&&F.now[0]===p&&j===Math.min(hs.length,8)-1; box(c,x+12+j*(cwid+4),46,cwid,34,{label:th,fill:isNow?A(P.gold,.55):A(P.blue,.18),stroke:false,size:12,r:4});});
+      if(F.now&&F.now[0]===p){box(c,x+12,100,bw-24,30,{label:'reload cost '+F.now[2],fill:F.now[2]>=3?A(P.red,.25):A(P.teal,.25),stroke:false,size:13,r:5});}});},
+  stat(F){return this.k.m==='tr'?`<span class="${F.cost>15?'bad':'ok'}"><b>${F.cost}</b>total cache-reload cost so far</span>`:'';}
+});
+
+/* ---------- 4f: Tornado ---------- */
+K.steps('w4f',{
+  build(k){const m=k.m;
+    if(m==='pf')return [
+      {cap:'A thread on CPU 1 faults on a virtual page. The fault goes to the <b>process object</b> — CPU 1 has its own replica, because the TLB it updates is per CPU.',at:'proc'},
+      {cap:'The process object decides which <b>region</b> the virtual page falls in (one region rep per group of CPUs).',at:'reg'},
+      {cap:'The region contacts the <b>file cache manager</b> backing it.',at:'fcm'},
+      {cap:'The FCM asks the <b>DRAM object</b> (the page-frame manager, one per physical memory) for a frame.',at:'dram'},
+      {cap:'The FCM passes file and offset to the <b>COR</b> (single representation), which reads the data from disk into the frame.',at:'cor'},
+      {cap:'The FCM tells the region the frame is populated; the region goes back through the process object, which updates CPU 1\'s TLB.',at:'proc',done:1},
+      {cap:'Each object chose its own degree of clustering, so faults on different regions, from different CPUs, touch different representations and run in parallel.',at:null,done:1}];
+    if(m==='miss')return [
+      {cap:'Code on CPU 2 calls a method on object reference <b>#R7</b> (a region). Every CPU uses the same reference.',st:0},
+      {cap:'CPU 2 looks #R7 up in its <b>translation table</b>: miss — no representation installed here yet.',st:1},
+      {cap:'The <b>miss-handling table</b> maps #R7 to its <b>object miss handler</b>.',st:2},
+      {cap:'The miss handler decides: reuse the rep already serving this CPU group, or create a new one. Here it creates <b>rep 2</b> and installs #R7 → rep 2 in CPU 2\'s translation table.',st:3},
+      {cap:'The next call from CPU 2 hits the translation table directly — a local representation, no shared lookups.',st:4},
+      {cap:'If the miss handler is not local, the <b>global miss handler</b> (one per node, knowing the partitioning of the miss-handling table) resolves which replica to use and installs it locally.',st:5}];
+    return [
+      {cap:'Two threads of one process fault at the same time on CPU 0 and CPU 1 — on <b>different regions</b>.',t:[['ready','ready'],[]],lk:[]},
+      {cap:'<b>Hierarchical locking</b>: thread 0 locks the process object, region 1, its FCM and the COR for the whole fault.',t:[['busy','ready'],[]],lk:['proc','r1','fcm','cor']},
+      {cap:'Thread 1 must lock the process object too — it is held, so thread 1 <b>waits</b>, though its region is different. Concurrency is killed.',t:[['busy','wait'],[]],lk:['proc','r1','fcm','cor']},
+      {cap:'Tornado instead protects the process object with an <b>existence guarantee</b>: a reference count says it cannot be deleted or migrated while in use — no lock needed.',t:[['ready','ready'],[]],lk:[],rc:2},
+      {cap:'Each thread locks only the representation it changes: region 1 and region 2. Locks are encapsulated in the objects; both faults proceed in parallel.',t:[['busy','busy'],[]],lk:['r1','r2'],rc:2}];},
+  draw(c,w,h,F,Pv,t){const m=this.k.m;
+    if(m==='pf'){const N=[['proc','Process object','per CPU',4],['reg','Region','per CPU group',2],['fcm','FCM','per CPU group',2],['dram','DRAM object','per memory',1],['cor','COR','single',1]];
+      const cw=(w-32)/N.length; N.forEach(([id,n,s,r],i)=>{const x=16+i*cw, on=F.at===id; box(c,x+4,40,cw-8,70,{label:n,sub:s,fill:on?A(P.blue,.18):P.panel,stroke:on?P.blue:P.line,lw:on?2.5:1.5,size:12});
+        for(let j=0;j<r;j++)box(c,x+10+j*((cw-20)/4),122,(cw-20)/4-4,16,{fill:A(P.blue,.35),stroke:false,r:3}); });
+      txt(c,'replicas of each object',16,154,{align:'left',size:10,col:P.mute});
+      box(c,16,h-70,90,40,{label:'CPU 1',sub:F.done?'TLB updated':'faulting',fill:F.done?A(P.teal,.2):A(P.red,.15),stroke:F.done?P.teal:P.red});
+      box(c,w-110,h-70,94,40,{label:'Disk',fill:P.card});
+      const idx=N.findIndex(n=>n[0]===F.at), pidx=N.findIndex(n=>n[0]===Pv.at); if(idx>=0){const p=[16+(pidx<0?0:pidx)*cw+cw/2,40], q=[16+idx*cw+cw/2,40]; const e=mixp(p,q,t); dot(c,e[0],e[1],8,P.gold,P.bg);}
+      if(F.at==='cor')arrow(c,w-63,h-70,lerp(w-63,16+4*cw+cw/2,t),lerp(h-70,112,t),P.gold,2); return;}
+    if(m==='miss'){const s=F.st, bx=(x,y,ww,l,sub,on)=>box(c,x,y,ww,48,{label:l,sub,fill:on?A(P.blue,.18):P.panel,stroke:on?P.blue:P.line,lw:on?2.5:1.5,size:12});
+      const cw=(w-48)/3; bx(16,20,cw,'call #R7','on CPU 2',s===0||s===4); bx(16+cw+8,20,cw,'translation table','#R7 → '+(s>=3?'rep 2':'?'),s===1||s===4); bx(16+2*(cw+8),20,cw,'miss-handling table','#R7 → handler',s===2);
+      bx(16+cw+8,110,cw,'object miss handler','reuse or create rep',s===3); bx(16+2*(cw+8),110,cw,'global miss handler','per node',s===5);
+      if(s>=3)box(c,16,200,cw,48,{label:'rep 2 (on CPU 2)',fill:A(P.teal,.2),stroke:P.teal,size:12});
+      for(let j=0;j<4;j++)box(c,16+cw+8+j*(cw/4),210,cw/4-6,28,{label:'CPU '+j,fill:j===2?A(P.gold,.3):P.card,stroke:false,size:10,r:4});
+      txt(c,'each CPU has its own translation table',16+cw+8,254,{align:'left',size:10,col:P.mute});
+      if(s===1)tag(c,16+cw+8+cw/2,82,'miss',P.red); if(s===4)tag(c,16+cw+8+cw/2,82,'hit',P.teal); return;}
+    const o=[['proc','Process object',w/2-80,20],['r1','Region 1',16,110],['r2','Region 2',w-176,110],['fcm','FCM',16,190],['cor','COR',w/2-80,190]];
+    o.forEach(([id,n,x,y])=>{const lk=F.lk.includes(id); box(c,x,y,160,46,{label:n+(lk?' · locked':''),sub:id==='proc'&&F.rc?`ref count ${F.rc}`:null,fill:lk?A(P.red,.15):P.panel,stroke:lk?P.red:P.line,lw:lk?2.5:1.5,size:12});});
+    [['thread 0 · CPU 0',F.t[0][0],16],['thread 1 · CPU 1',F.t[0][1],w-176]].forEach(([n,s,x])=>box(c,x,h-50,160,36,{label:n,sub:s,fill:s==='busy'?A(P.teal,.2):s==='wait'?A(P.red,.2):P.card,stroke:s==='wait'?P.red:P.line,size:11}));},
+  stat(F){return '';}
+});
+
+}</script></body></html>

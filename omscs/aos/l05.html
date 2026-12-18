@@ -1,0 +1,895 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>L05 Distributed Systems · AOS visual notes</title><meta name="claude:search" content="Interactive visual notes for Advanced Operating Systems lesson L05, Distributed Systems. Each sub-lecture has an animated canvas with sliders and toggles that demonstrate the mechanism, plus intuition, key formulas and hangout insights. Covers happened-before, Lamport clocks, distributed mutual exclusion, latency limits, active networks, Ensemble components."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet"><script>try{var t=localStorage.getItem('aos-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><style>:root{color-scheme:light dark;--bg:#f4ebe0;--panel:#fbf7f1;--card:#efe5d6;--ink:#1d1b18;--mute:#6f6961;--line:#dccfbe;--edge:#b6ac9f;--sage:#cfe3b2;--sageink:#12240f;--blue:#3f6b2c;--teal:#2a7a70;--red:#a33a2c;--gold:#b8701f;--violet:#3f6aa8;--grid:rgba(120,92,55,.035);--grid2:rgba(120,92,55,.075);--iso:rgba(18,36,15,.05)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}}:root[data-theme=dark]{color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:-1px -1px;color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+a{color:var(--blue)}
+h1,h2,h3{font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;line-height:1.1;margin:0;letter-spacing:-.01em}
+.brand,.top nav a,button,select,.ctl label,.read,.sub,.chips a,th,.lab .ttl,.foot a{font-family:'JetBrains Mono',ui-monospace,monospace}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1.5px solid var(--edge)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:56px}
+.brand{font-weight:700;text-decoration:none;color:var(--ink);white-space:nowrap}
+.brand span{color:var(--sageink);background:var(--sage);padding:1px 6px;border-radius:4px}
+.top nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+.top nav a{flex:none;text-decoration:none;color:var(--mute);font-size:14px;padding:6px 10px;border-radius:6px}
+.top nav a:hover{color:var(--ink);background:var(--card)}.top nav a.on{color:var(--sageink);background:var(--sage)}
+@media(max-width:900px){.top{position:static}}
+
+/* hero */
+.hero{background:var(--sage);color:var(--sageink);padding:48px 0 40px;border-bottom:1.5px solid var(--ink)}
+.hero .k{font-size:15px;opacity:.85}
+.hero h1{font-size:clamp(30px,4.4vw,46px);margin:6px 0 14px;color:var(--sageink)}
+.hero p{max-width:68ch;margin:0;font-size:17px;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips a{color:var(--ink);background:var(--panel);text-decoration:none;border:1.5px solid var(--ink);border-radius:8px;padding:5px 12px;font-size:13px}
+.chips a:hover{background:var(--bg)}
+
+/* sections */
+section.ch{padding:56px 0 30px;border-bottom:1px solid var(--line)}
+section.ch h2{font-size:clamp(28px,3.6vw,40px);display:flex;gap:14px;align-items:baseline}
+section.ch h2 span{font-weight:700;font-size:.5em;color:var(--sageink);background:var(--sage);border:1.5px solid var(--ink);border-radius:8px;padding:2px 9px;flex:none}
+.sub{color:var(--mute);margin:10px 0 22px;font-size:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px;align-items:start}
+@media(max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}}
+.txt p{margin:0 0 12px}
+.txt ul{margin:0 0 14px;padding-left:20px}
+.txt li{margin:4px 0}
+.intu{border-left:3px solid var(--blue);padding:4px 0 4px 14px;margin:0 0 14px}.intu>b{display:block;margin-bottom:4px}.intu ul{margin:0;padding-left:20px}.intu li{margin:5px 0}
+.fx{background:var(--card);border-radius:10px;padding:14px 16px;margin:14px 0;font-size:15px}
+.fx b{color:var(--blue)}
+.fx .r{color:var(--red);font-weight:600}.fx .t{color:var(--teal);font-weight:600}.fx .g{color:var(--gold);font-weight:600}.fx .v{color:var(--violet);font-weight:600}
+.hang{border:1.5px dashed var(--edge);background:var(--panel);border-radius:10px;padding:12px 16px;font-size:15px;margin:14px 0;color:var(--ink)}
+.hang b:first-child{color:var(--teal)}
+.lab{margin-top:26px;border:1.5px solid var(--edge);border-radius:12px;overflow:hidden;background:var(--panel)}
+.lab .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+.lab .bar .ttl{font-weight:600;font-size:14px;margin-right:auto}
+.lab canvas{display:block;width:100%;height:var(--h,340px);touch-action:manipulation}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 22px;padding:14px 16px;border-top:1px solid var(--line)}
+.ctl label{font-size:13.5px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+.ctl label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+.ctl output{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.ctl .lv{display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--blue);height:28px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}
+select{font-size:15px;padding:6px 8px;border-radius:8px;border:1.5px solid var(--edge);background:var(--panel);color:var(--ink)}
+button{font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid var(--edge);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:36px}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button.pri{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}
+.tabs button.on{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.read{display:flex;flex-wrap:wrap;gap:8px 26px;padding:12px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.read b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums;display:block;font-weight:650}
+.read .w{flex-basis:100%;color:var(--ink);font-size:14.5px}
+.read .hl b{color:var(--blue)}.read .bad b{color:var(--red)}.read .ok b{color:var(--teal)}
+
+/* synthesis + footer */
+.syn{padding:56px 0}
+.syn h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td:first-child{font-weight:600}
+.foot{background:var(--card);border-top:1.5px solid var(--edge);padding:28px 0;margin-top:20px}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.foot a{text-decoration:none;font-weight:600}
+.done{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-top:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}}
+
+/* drafting-paper grids */
+.top{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px)}
+.hero,.ihero{position:relative;isolation:isolate}
+.hero::before,.ihero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+background-image:repeating-linear-gradient(30deg,var(--iso) 0 1px,transparent 1px 28px),repeating-linear-gradient(150deg,var(--iso) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,var(--iso) 0 1px,transparent 1px 48.5px);
+-webkit-mask-image:linear-gradient(100deg,transparent 0%,#000 45%,#000 100%);mask-image:linear-gradient(100deg,transparent 0%,#000 45%,#000 100%)}
+.lab canvas{background-image:radial-gradient(circle,var(--grid2) 1px,transparent 1.3px);background-size:16px 16px;background-position:8px 8px}
+.syn,.foot{position:relative}
+
+/* stepper */
+.stp{border-top:1px solid var(--line);background:var(--bg)}
+.stp .cap{padding:12px 16px 4px;font-size:15px;line-height:1.5;min-height:3.6em}
+.stp .cap b{font-family:'JetBrains Mono',monospace;color:var(--blue)}
+.stp .sc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 16px 12px}
+.stp .sc input{flex:1;min-width:120px}
+.stp .pos{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mute);min-width:96px;text-align:right}
+.lab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.qa{margin:14px 0}.qa summary{cursor:pointer;font-weight:600;font-size:15px;padding:6px 0}
+.qa p{margin:4px 0 10px 18px;font-size:15px;color:var(--ink)}
+.txt h4{font-family:'JetBrains Mono',monospace;font-size:14px;margin:18px 0 6px;color:var(--blue)}
+.mini{width:100%;font-size:14px;margin:10px 0 14px}.mini td,.mini th{padding:6px 8px}
+
+/* canvases keep a readable drawing width; on phones they scroll sideways inside the lab */
+.cvw{overflow-x:auto;overscroll-behavior-x:contain}
+.cvw canvas{min-width:560px}
+@media(max-width:600px){.cvw::after{content:"swipe to see the whole diagram →";display:block;font:12px Inter,sans-serif;color:var(--mute);padding:4px 12px}}
+
+/* ---------- lesson shell: folder tree on the left, one subsection at a time ---------- */
+.top .tw{display:flex;align-items:center;gap:14px;height:56px;padding:0 20px}
+.top .crumb{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.top .alll{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 10px;border-radius:6px}
+.top .alll:hover{background:var(--card)}
+.sbt{display:none;min-height:38px;padding:6px 9px}
+.shell{display:grid;grid-template-columns:318px minmax(0,1fr)}
+.side{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);overflow-y:auto;overscroll-behavior:contain;padding:22px 14px 48px 18px;border-right:1.5px solid var(--edge);font-family:'JetBrains Mono',monospace;scrollbar-width:thin}
+.side .root{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:var(--ink);text-decoration:none;padding:6px 8px;margin-bottom:10px;border-radius:8px}
+.side .root:hover{background:var(--card)}
+.side .root small{margin-left:auto;font-weight:500;color:var(--mute);font-size:12px}
+.fd .fh{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border-radius:8px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:13.5px;font-weight:600;color:var(--ink)}
+.fd .fh:hover{background:var(--card)}
+.fd .fh:focus-visible,.fl:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.fh .chev{flex:none;color:var(--mute);transition:transform .15s}.fd.open .chev{transform:rotate(90deg)}
+.fh .fic{flex:none}
+.fh .nm{flex:1;line-height:1.3}
+.fh .ct{font-size:11.5px;color:var(--mute);font-weight:500;font-variant-numeric:tabular-nums}
+.fh .ct.full{color:var(--teal);font-weight:700}
+.fd ul{list-style:none;margin:2px 0 8px 14px;padding:2px 0 2px 16px;border-left:1.5px solid var(--edge);display:none}
+.fd.open ul{display:block}
+.fd li{position:relative;margin:2px 0}
+.fd li::before{content:"";position:absolute;left:-16px;top:50%;width:11px;border-top:1.5px solid var(--edge)}
+.fl{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:7px;text-decoration:none;color:var(--ink);font-size:13.5px;line-height:1.3;border:1.5px solid transparent}
+.fl:hover{background:var(--card)}
+.fl .fi{flex:none;color:var(--mute)}.fl .fi .ck{display:none}
+.fl.seen .fi{color:var(--teal)}.fl.seen .fi .ck{display:inline}
+.fl.on{background:var(--sage);color:var(--sageink);border-color:var(--ink);font-weight:600}
+.fl.on .fi{color:var(--sageink)}
+.mainp{min-width:0;padding:30px 40px 0;container-type:inline-size}
+.mainp>*{max-width:1400px;margin-inline:auto}
+.lhead{padding-bottom:4px}
+.lhead .k{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--mute)}
+.lhead h1{font-size:clamp(28px,3.4vw,42px);margin:6px 0 10px}
+.lhead p{margin:0;color:var(--mute);font-size:16.5px;max-width:72ch}
+main section.ch{padding-top:30px}
+main section.syn{padding-top:36px;border-top:1px solid var(--line);margin-top:22px}
+section[hidden]{display:none!important}
+@container (max-width:1180px){.cols{grid-template-columns:minmax(0,1fr)}}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:30px 0 10px}
+.pn a{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1.5px solid var(--edge);border-radius:12px;background:var(--panel);text-decoration:none;color:var(--ink)}
+.pn a:hover{border-color:var(--ink)}
+.pn .nx{text-align:right}
+.pn small{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--mute)}
+.pn b{font-family:'JetBrains Mono',monospace;font-size:15px}
+.foot2{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:22px 0 30px;border-top:1px solid var(--line);margin-top:20px;font-size:14px;color:var(--mute)}
+.foot2 a{font-family:'JetBrains Mono',monospace;font-weight:600;text-decoration:none}
+.scrim{display:none}
+@media(max-width:900px){
+  .sbt{display:inline-flex;align-items:center}
+  .top .alll{display:none}
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;z-index:40;top:0;left:0;bottom:0;height:100vh;height:100dvh;width:min(330px,88vw);background:var(--bg);border-right:1.5px solid var(--ink);transform:translateX(-104%);transition:transform .2s ease;visibility:hidden}
+  .side.open{transform:none;visibility:visible}
+  .scrim{position:fixed;inset:0;z-index:39;background:rgba(20,16,12,.35)}
+  .scrim.on{display:block}
+  .mainp{padding:22px 16px 0}
+  .pn{grid-template-columns:minmax(0,1fr)}.pn .nx{text-align:left}
+}
+
+/* theme toggle */
+.thm{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:5px 11px;font-size:13px;flex:none}
+.thm .moon{display:inline}.thm .sun{display:none}
+.thm.dk .moon{display:none}.thm.dk .sun{display:inline}
+@media(max-width:600px){.thm .tl{display:none}.thm{padding:5px 9px}}
+
+/* navbar search + command palette */
+.sbx{display:inline-flex;align-items:center;gap:9px;min-height:36px;padding:5px 8px 5px 11px;min-width:250px;font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--mute);background:var(--panel);border:1.5px solid var(--edge);border-radius:9px;flex:none;cursor:text}
+.sbx:hover{border-color:var(--ink);color:var(--ink)}
+.sbx .sl{flex:1;text-align:left}
+kbd,.sbx .kb{font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:var(--mute);background:var(--bg);border:1px solid var(--edge);border-radius:5px;padding:1px 6px;line-height:1.5}
+.pal{position:fixed;inset:0;z-index:60}
+.pal[hidden]{display:none}
+.pal-bg{position:absolute;inset:0;background:rgba(20,16,12,.42)}
+.pal-box{position:relative;margin:10vh auto 0;width:min(680px,calc(100vw - 24px));max-height:72vh;display:flex;flex-direction:column;background:var(--panel);border:1.5px solid var(--ink);border-radius:14px;overflow:hidden}
+.pal-in{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);color:var(--mute)}
+.pal-in input{flex:1;font:inherit;font-size:17px;border:0;outline:0;background:transparent;color:var(--ink);min-height:30px}
+.pal-in input::-webkit-search-cancel-button{display:none}
+.pal-list{list-style:none;margin:0;padding:6px;overflow-y:auto;overscroll-behavior:contain}
+.pal-list li a{display:flex;gap:12px;align-items:flex-start;padding:10px 10px;border-radius:9px;text-decoration:none;color:var(--ink);border:1.5px solid transparent}
+.pal-list li.on a{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.pal-list .pb{flex:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;min-width:38px;text-align:center;padding:2px 6px;border:1.5px solid var(--edge);border-radius:7px;background:var(--bg);color:var(--ink)}
+.pal-list li.on .pb{border-color:var(--ink)}
+.pal-list .pt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pal-list .pt b{font-family:'JetBrains Mono',monospace;font-size:14.5px}
+.pal-list .pt small{font-size:12.5px;color:var(--mute)}.pal-list li.on .pt small{color:inherit;opacity:.8}
+.pal-list .ps{font-size:13px;color:var(--mute);line-height:1.45}.pal-list li.on .ps{color:inherit;opacity:.85}
+.pal-list mark{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.pal-none{padding:18px 12px;color:var(--mute);font-size:14.5px}
+.pal-ft{display:flex;gap:18px;padding:9px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mute)}
+.pal-ft kbd{margin-right:3px}
+html.pal-on{overflow:hidden}
+@media(max-width:1100px){.sbx{min-width:0}.sbx .sl{display:none}}
+@media(max-width:600px){.sbx .kb{display:none}.sbx{padding:5px 9px}.pal-box{margin-top:12px;max-height:calc(100dvh - 24px)}.pal-ft{display:none}}
+
+/* lecture notes link */
+.side .notes{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px 8px;border:1px solid var(--line);background:var(--panel);font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none;border-radius:8px}
+.side .notes:hover{background:var(--card)}
+.side .notes small{display:block;font-weight:500;font-size:11.5px;color:var(--mute)}
+.side .notes .ext{margin-left:auto;color:var(--mute)}
+
+.nbtn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:5px 11px;border:1.5px solid var(--edge);border-radius:9px;background:var(--panel);color:var(--ink);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;white-space:nowrap;flex:none}
+.nbtn:hover{border-color:var(--ink)}
+.nbtn .ar{color:var(--mute);font-size:12px}
+@media(max-width:1100px){.nbtn .nl,.nbtn .ar{display:none}.nbtn{padding:5px 9px}}
+.srcl{display:flex;flex-wrap:wrap;gap:8px;margin:-8px 0 20px}
+.srcl a{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border:1.5px solid var(--edge);border-radius:8px;background:var(--panel);color:var(--ink);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600}
+.srcl a:first-child{border-color:var(--blue);color:var(--blue)}
+.srcl a:hover{border-color:var(--ink);color:var(--ink)}
+.srcl a span{color:var(--mute);font-size:11px}
+.stp .cap.fx{animation:capin .35s ease-out}
+@keyframes capin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.fl.gd svg:first-child{flex:none}.fl.gd .ext{margin-left:auto;color:var(--mute)}
+</style></head><body data-lesson="l05"><header class="top"><div class="tw"><button class="sbt" id="sbt" type="button" aria-label="Show course contents" aria-controls="side"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><a class="brand" href="overview.html">AOS <span>· CS 6210</span></a><span class="crumb" id="crumb"></span><button class="sbx" type="button" data-search-open aria-label="Search topics" aria-keyshortcuts="Meta+K Control+K"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="sl">Search topics</span><kbd class="kb"><span class="mk">⌘</span>K</kbd></button><a class="nbtn" href="https://docs.google.com/document/d/1l_KjlOY9jQcNidyvVci-1__CBrDeHRO1bUhAvsirH4o/edit" target="_blank" rel="noopener" title="Open your L05 lecture notes in Google Docs"><svg width="14" height="17" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 1v5h5M4.5 10.5h7M4.5 13.5h7M4.5 16h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span class="nl">L05 notes</span><span class="ar">↗</span></a><a class="alll" href="overview.html">All lessons</a><button class="thm" type="button" data-theme-toggle aria-label="Switch to dark mode"><svg class="sun" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9L13 13M13 3l-1.1 1.1M4.1 11.9L3 13"/></g></svg><svg class="moon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A5.8 5.8 0 0 1 5.8 2.5a5.8 5.8 0 1 0 7.7 7.7z" fill="currentColor"/></svg><span class="tl">Dark</span></button></div></header><div class="shell"><aside class="side" id="side" aria-label="Course contents"><a class="root" href="overview.html"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--ink)"/></svg>Course<small>10 lessons</small></a><div class="tree"><div class="fd" data-l="l02"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold);filter:brightness(1.12)"/></svg><span class="nm">02. OS Structures</span><span class="ct" data-n="5">0/5</span></button><ul><li><a class="fl" data-k="l02#a" href="l02.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Structure</span></a></li><li><a class="fl" data-k="l02#b" href="l02.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>SPIN</span></a></li><li><a class="fl" data-k="l02#c" href="l02.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Exokernel</span></a></li><li><a class="fl" data-k="l02#d" href="l02.html#d"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>L3</span></a></li><li><a class="fl" data-k="l02#syn" href="l02.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1uds-bEVwhHs6xGjGOys1C88zd8dUcE0d5g9F7E9oPN0/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l03"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold);filter:brightness(1.12)"/></svg><span class="nm">03. Virtualization</span><span class="ct" data-n="4">0/4</span></button><ul><li><a class="fl" data-k="l03#a" href="l03.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Intro</span></a></li><li><a class="fl" data-k="l03#b" href="l03.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Memory</span></a></li><li><a class="fl" data-k="l03#c" href="l03.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>CPU &amp; devices</span></a></li><li><a class="fl" data-k="l03#syn" href="l03.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1H8yMAmxTIy4nX0UjQEBAR3-z8ctTowXTMGCoSeabKuc/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l04"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue);filter:brightness(1.12)"/></svg><span class="nm">04. Parallel Systems</span><span class="ct" data-n="7">0/7</span></button><ul><li><a class="fl" data-k="l04#a" href="l04.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Shared memory</span></a></li><li><a class="fl" data-k="l04#b" href="l04.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Locks</span></a></li><li><a class="fl" data-k="l04#c" href="l04.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Barriers</span></a></li><li><a class="fl" data-k="l04#d" href="l04.html#d"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>LRPC</span></a></li><li><a class="fl" data-k="l04#e" href="l04.html#e"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Scheduling</span></a></li><li><a class="fl" data-k="l04#f" href="l04.html#f"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>SMP OS</span></a></li><li><a class="fl" data-k="l04#syn" href="l04.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1JaIugBrkWn23MyG2pxQhn7bzfDcFKAj-gElNRf9qpfg/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd open" data-l="l05"><button class="fh" type="button" aria-expanded="true"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--violet)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--violet);filter:brightness(1.12)"/></svg><span class="nm">05. Distributed Systems</span><span class="ct" data-n="6">0/6</span></button><ul><li><a class="fl" data-k="l05#a" href="l05.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ordering</span></a></li><li><a class="fl" data-k="l05#b" href="l05.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Lamport clocks</span></a></li><li><a class="fl" data-k="l05#c" href="l05.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Latency limits</span></a></li><li><a class="fl" data-k="l05#d" href="l05.html#d"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Active networks</span></a></li><li><a class="fl" data-k="l05#e" href="l05.html#e"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Components</span></a></li><li><a class="fl" data-k="l05#syn" href="l05.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1l_KjlOY9jQcNidyvVci-1__CBrDeHRO1bUhAvsirH4o/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l06"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--violet)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--violet);filter:brightness(1.12)"/></svg><span class="nm">06. Distributed Objects &amp; Middleware</span><span class="ct" data-n="4">0/4</span></button><ul><li><a class="fl" data-k="l06#a" href="l06.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Spring</span></a></li><li><a class="fl" data-k="l06#b" href="l06.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Java RMI</span></a></li><li><a class="fl" data-k="l06#c" href="l06.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>EJB</span></a></li><li><a class="fl" data-k="l06#syn" href="l06.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1fxwAl074s8UKA68gpLXp5wO5Td_wYuMmm7-gHJfJJo8/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l07"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--teal)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--teal);filter:brightness(1.12)"/></svg><span class="nm">07. Distributed Subsystems</span><span class="ct" data-n="4">0/4</span></button><ul><li><a class="fl" data-k="l07#a" href="l07.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>GMS</span></a></li><li><a class="fl" data-k="l07#b" href="l07.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>DSM</span></a></li><li><a class="fl" data-k="l07#c" href="l07.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>DFS</span></a></li><li><a class="fl" data-k="l07#syn" href="l07.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1HukidKfE-LF7lgnsxdxZ2osRRkHZLxXDcQJqhWF4ISk/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l08"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--teal)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--teal);filter:brightness(1.12)"/></svg><span class="nm">08. Failures &amp; Recovery</span><span class="ct" data-n="4">0/4</span></button><ul><li><a class="fl" data-k="l08#a" href="l08.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>LRVM</span></a></li><li><a class="fl" data-k="l08#b" href="l08.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>RioVista</span></a></li><li><a class="fl" data-k="l08#c" href="l08.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Quicksilver</span></a></li><li><a class="fl" data-k="l08#syn" href="l08.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1yiZWHlAM8rjEd_gJW06yA_Ja17hXhlGmGIzaHSYcFF8/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l09"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red);filter:brightness(1.12)"/></svg><span class="nm">09. Internet-Scale Computing</span><span class="ct" data-n="4">0/4</span></button><ul><li><a class="fl" data-k="l09#a" href="l09.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Giant-scale services</span></a></li><li><a class="fl" data-k="l09#b" href="l09.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>MapReduce</span></a></li><li><a class="fl" data-k="l09#c" href="l09.html#c"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>CDN</span></a></li><li><a class="fl" data-k="l09#syn" href="l09.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1rD6Q5lTsjBoU0HHgsgOjwUHvmRSxBvMLsq7I6MMNlVc/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l10"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red);filter:brightness(1.12)"/></svg><span class="nm">10. Real-Time &amp; Multimedia</span><span class="ct" data-n="3">0/3</span></button><ul><li><a class="fl" data-k="l10#a" href="l10.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>TS-Linux</span></a></li><li><a class="fl" data-k="l10#b" href="l10.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>PTS</span></a></li><li><a class="fl" data-k="l10#syn" href="l10.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/17PXR_ZtwpXX1VVeO0F3V_IhvRJOnSLlDRgbDoaxGl94/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div><div class="fd" data-l="l11"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--red);filter:brightness(1.12)"/></svg><span class="nm">11. Security</span><span class="ct" data-n="3">0/3</span></button><ul><li><a class="fl" data-k="l11#a" href="l11.html#a"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Principles</span></a></li><li><a class="fl" data-k="l11#b" href="l11.html#b"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Andrew</span></a></li><li><a class="fl" data-k="l11#syn" href="l11.html#syn"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl gd" href="https://docs.google.com/document/d/1pIzkwdz4yspIKY58wDFvtZJYubEXWoJIOY_HA_j-vuc/edit" target="_blank" rel="noopener"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M2 1h8l5 5v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" style="fill:var(--violet)"/><path d="M10 1v5h5" style="fill:var(--violet);filter:brightness(1.25)"/><path d="M4 10h8M4 13h8M4 16h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Lecture notes</span><svg class="ext" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1h4v4M11 1L5.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div></div></aside><div class="scrim" id="scrim"></div><div class="mainp"><div class="lhead"><div class="k">Lesson 05 · Distributed Systems & Objects</div><h1>Distributed Systems</h1><p>With no shared clock or memory, nodes reason through messages. Ordering events, timing them, keeping messaging lean, and building protocol stacks from components.</p></div><main><section class="ch" id="a" data-nav="5a · Ordering">
+<h2><span>5a</span>Definitions: distributed systems and happened-before</h2>
+<p class="sub">Nodes on a LAN/WAN · no shared memory · T<sub>m</sub> ≫ T<sub>e</sub> · program order, messages, transitivity · concurrent events</p><div class="srcl"><a href="https://edstem.org/us/courses/47520/lessons/77092" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg>Watch L05a: Ordering on Ed <span>↗</span></a><a href="https://docs.google.com/document/d/1l_KjlOY9jQcNidyvVci-1__CBrDeHRO1bUhAvsirH4o/edit" target="_blank" rel="noopener">L05 lecture notes <span>↗</span></a></div>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>A distributed system is a set of nodes that share no memory and talk only by messages, where sending a message takes much longer than computing an event.</li><li>With no shared clock, the only order you can be sure of is causal: one event could have influenced another.</li></ul></div>
+<ul>
+<li><b>Formal definition</b>: a system is distributed if message transmission time T<sub>m</sub> is not negligible compared to the time between events in one process T<sub>e</sub>.</li>
+<li><b>Beliefs</b>: each process is sequential; a send happens before its receive.</li>
+<li><b>a → b</b> (happened before) if: a is before b in the same process; or a is a send and b the matching receive; or by <b>transitivity</b> (a → b and b → c ⇒ a → c).</li>
+<li><b>Concurrent</b> (a ∥ b): on different processes with no chain of messages linking them. Happened-before therefore gives only a <b>partial</b> order of the system's events.</li>
+</ul>
+<div class="fx">a → b ⇒ <b>C(a) &lt; C(b)</b> · but <span class="r">C(a) &lt; C(b) does not imply a → b</span> — you must know what the events are</div>
+<details class="qa"><summary>Check yourself: N1 has f then b; N2 has a then g; f is a send and a its receive. How are a and b related?</summary><p>Neither: f → b and a → g by program order, f → a by the message, but nothing links a and b. They are concurrent.</p></details>
+<details class="qa"><summary>Check yourself: could the clock increment by the process id instead of 1?</summary><p>Yes, as long as the increment is always positive (PID &gt; 0). PID = 0 would never advance the clock; negative values would break monotonicity.</p></details>
+</div>
+<div class="lab" id="w5a">
+<div class="bar"><span class="ttl">Space-time diagram — step to assign clocks, click two events to relate them</span><button data-act="shuffle">New scenario</button><button data-act="clear">Clear selection</button></div>
+<canvas style="--h:280px"></canvas>
+<div class="stp"></div>
+<div class="ctl"><label class="ck"><input type="checkbox" name="tot"> Show total order (ties broken by process id)</label></div>
+<div class="read"></div></div>
+</div></section>
+
+<section class="ch" id="b" data-nav="5b · Lamport clocks">
+<h2><span>5b</span>Lamport clocks and distributed mutual exclusion</h2>
+<p class="sub">Logical clocks · partial and total order · ME lock with request queues · 3(N−1) messages · deferred acks · physical clocks</p><div class="srcl"><a href="https://edstem.org/us/courses/47520/lessons/77093" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg>Watch L05b: Lamport clocks on Ed <span>↗</span></a><a href="https://docs.google.com/document/d/1l_KjlOY9jQcNidyvVci-1__CBrDeHRO1bUhAvsirH4o/edit" target="_blank" rel="noopener">L05 lecture notes <span>↗</span></a></div>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>Each node knows only its own events and its communication events.</li><li>Give each process a monotonically increasing counter, stamp every message, and on receipt jump past the stamp.</li><li>Causality then never runs backwards in timestamps, and a fixed tie-breaking rule turns that partial order into a <b>total order</b> every node agrees on — enough to build a lock with no shared memory.</li></ul></div>
+<h4>Logical clock conditions</h4>
+<ul>
+<li>Events a, b in process i: C<sub>i</sub>(a) &lt; C<sub>i</sub>(b).</li>
+<li>Send a on i, receive d on j: C<sub>j</sub>(d) = max(C<sub>i</sub>(a) + 1, C<sub>j</sub>), so C<sub>i</sub>(a) &lt; C<sub>j</sub>(d).</li>
+<li>Concurrent events get arbitrary timestamps → a partial order.</li>
+<li><b>Total order</b> a ⇒ b iff C(a) &lt; C(b), or C(a) = C(b) and P<sub>i</sub> ≪ P<sub>j</sub> by a well-known tie rule (here: higher process id first). Once you have the total order, the timestamps themselves are meaningless.</li>
+</ul>
+<h4>Distributed ME lock</h4>
+<ul>
+<li>Each process keeps a queue ordered by (timestamp, tie rule). To lock, send a timestamped request to all; each receiver enqueues it and acknowledges.</li>
+<li>You hold the lock when your request is at the head of your queue <b>and</b> you have heard from every other process with a later timestamp (an ack or a later request).</li>
+<li>To unlock, send a release to all; they remove your entry.</li>
+<li>Assumes in-order delivery between any two nodes, no message loss, and totally ordered queues.</li>
+<li>Messages: N−1 requests + N−1 acks + N−1 releases = <b>3(N−1)</b>. Better: if your own request precedes an incoming one, <b>defer the ack</b> — your release doubles as it: <b>2(N−1)</b>.</li>
+</ul>
+<h4>Physical clocks</h4>
+<ul>
+<li>a ⟼ b in real time needs bounds: <b>PC1</b> individual drift |dC<sub>i</sub>/dt − 1| &lt; k (k ≪ 1); <b>PC2</b> mutual drift |C<sub>i</sub>(t) − C<sub>j</sub>(t)| &lt; ε.</li>
+<li>If μ is the minimum IPC time, anomalies are avoided when <b>μ ≥ ε / (1 − k)</b>: messages must take longer than clocks can disagree.</li>
+</ul>
+<details class="qa"><summary>Check yourself: can deterministic algorithms be built on non-deterministic Lamport clocks?</summary><p>Yes, with caveats — that is what the tie-breaking rule is for. The mutual exclusion lock is Lamport's own example.</p></details>
+<details class="qa"><summary>Check yourself: deposit at one ATM, then withdraw at another. Will the withdrawal always succeed?</summary><p>It depends: if the two ATMs' clocks disagree by more than the message time allows, the withdrawal may be ordered before the deposit. That is the physical-clock anomaly.</p></details>
+</div>
+<div>
+<div class="lab" id="w5b">
+<div class="bar"><span class="ttl">Lamport's mutual exclusion, message by message</span></div>
+<canvas style="--h:340px"></canvas>
+<div class="stp"></div>
+<div class="ctl"><label class="ck"><input type="checkbox" name="opt"> Defer acks (2(N−1) optimization)</label></div>
+<div class="read"></div></div>
+<div class="lab" id="w5p">
+<div class="bar"><span class="ttl">Physical clock anomaly check</span></div>
+<canvas style="--h:190px"></canvas>
+<div class="ctl">
+<label><span class="lv">Individual drift k <output></output></span><input type="range" name="k" min="0" max="0.3" step="0.01" value="0.05" data-f="2"></label>
+<label><span class="lv">Mutual drift bound ε <output></output></span><input type="range" name="e" min="0" max="10" step="0.5" value="4" data-f="1" data-u=" ms"></label>
+<label><span class="lv">Minimum IPC time μ <output></output></span><input type="range" name="mu" min="0.5" max="12" step="0.5" value="3" data-f="1" data-u=" ms"></label>
+</div><div class="read"></div></div>
+</div>
+</div></section>
+
+<section class="ch" id="c" data-nav="5c · Latency limits">
+<h2><span>5c</span>Latency limits</h2>
+<p class="sub">Latency vs throughput · the seven steps of an RPC · marshaling and copies · control transfer · protocol processing on a reliable LAN</p><div class="srcl"><a href="https://edstem.org/us/courses/47520/lessons/77094" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg>Watch L05c: Latency limits on Ed <span>↗</span></a><a href="https://docs.google.com/document/d/1l_KjlOY9jQcNidyvVci-1__CBrDeHRO1bUhAvsirH4o/edit" target="_blank" rel="noopener">L05 lecture notes <span>↗</span></a></div>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>More bandwidth raises throughput but does not lower latency, and RPC is all about latency.</li><li>On a LAN the wire is a small part of the cost; most of it is software overhead the OS can remove — copies, context switches, and protocol work designed for an unreliable WAN.</li></ul></div>
+<h4>The RPC path</h4>
+<ol>
+<li><b>Client call</b>: set up args, trap; kernel validates, marshals into a packet, sets up the controller.</li>
+<li><b>Controller</b>: DMA the message into its buffer and onto the wire.</li>
+<li><b>Time on wire</b>: depends on bandwidth.</li>
+<li><b>Interrupt handling</b> on the server: move the packet from controller to memory.</li>
+<li><b>Server setup</b>: locate and dispatch the procedure, unmarshal.</li>
+<li><b>Server execution</b> and reply (the same path back).</li>
+<li><b>Client setup</b> to receive the results and resume.</li>
+</ol>
+<h4>Copies — the biggest overhead</h4>
+<ul>
+<li>Three copies: client stub → RPC message; kernel → its buffer; controller DMA (unavoidable hardware).</li>
+<li>Fix A: move the stub into the kernel and <b>marshal directly into the kernel buffer</b> (but user code in the kernel). Fix B: a <b>shared descriptor</b> tells the kernel where each argument sits on the stack, so it builds the packet itself — no user code in the kernel (preferred).</li>
+</ul>
+<h4>Control transfer</h4>
+<ul>
+<li>Four context switches: client switches out while blocked; server switches in on arrival; server switches out after replying; client switches back in on the reply. Only #2 and #4 are on the critical path.</li>
+<li>Overlap #1 with the network and #3 with the reply → two. If the call is short, the client can <b>spin</b> instead of switching → one (but spinning wastes cycles if the call is long).</li>
+</ul>
+<h4>Protocol processing on a reliable LAN</h4>
+<ul>
+<li>No low-level acknowledgements (the result is the ack); hardware checksums; no client-side buffering (the blocked client can resend); overlap server-side buffering with sending the result.</li>
+</ul>
+</div>
+<div class="lab" id="w5c">
+<div class="bar"><span class="ttl">Walk the RPC path and remove overhead</span><button data-act="all">Apply all fixes</button><button data-act="none">Undo all</button></div>
+<canvas style="--h:250px"></canvas>
+<div class="stp"></div>
+<div class="ctl">
+<label class="ck"><input type="checkbox" name="sd"> Shared descriptor (no stub copy)</label>
+<label class="ck"><input type="checkbox" name="ov"> Overlap context switches</label>
+<label class="ck"><input type="checkbox" name="sp"> Client spins (short calls)</label>
+<label class="ck"><input type="checkbox" name="pr"> LAN protocol: no acks, HW checksum, no client buffering</label>
+</div><div class="read"></div></div>
+</div></section>
+
+<section class="ch" id="d" data-nav="5d · Active networks">
+<h2><span>5d</span>Active networks</h2>
+<p class="sub">Code-carrying packets · QoS · ANTS toolkit · capsules (type fingerprint, prev) · soft store · demand loading · safety</p><div class="srcl"><a href="https://edstem.org/us/courses/47520/lessons/77095" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg>Watch L05d: Active networks on Ed <span>↗</span></a><a href="https://docs.google.com/document/d/1l_KjlOY9jQcNidyvVci-1__CBrDeHRO1bUhAvsirH4o/edit" target="_blank" rel="noopener">L05 lecture notes <span>↗</span></a></div>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>Routers normally do a table lookup on the destination.</li><li>Active networks make routers execute code chosen by the packet, so applications can customize how their flow is treated — multicast duplicated at the branch, congestion notification, anycast — without changing the physical network.</li></ul></div>
+<h4>Making it practical: ANTS</h4>
+<ul>
+<li>Changing every OS protocol stack and every Internet router is not feasible. The <b>ANTS toolkit</b> is an application-level package: it takes payload and QoS and builds a <b>capsule</b> (ANTS header + payload) that the normal stack wraps in an IP header.</li>
+<li>Normal routers just forward by IP header; <b>active nodes</b> (added at the network edges) process the ANTS header, e.g. demultiplex to several routes. The core IP network is unchanged.</li>
+<li><b>ANTS header</b>: <b>type</b> = cryptographic fingerprint of the code (MD5 originally) and <b>prev</b> = the upstream node that last executed it. Capsules carry a reference, not the code.</li>
+<li>APIs: routing, a <b>soft store</b> per node (cache of code and per-flow state), and node/network queries. Routing programs should be easy to write, debug and fast.</li>
+</ul>
+<h4>Capsule arrival</h4>
+<ul>
+<li>Code cached in the soft store → run it, forward.</li>
+<li>Not cached → ask the <b>prev</b> node for it; compute its fingerprint and compare with type (rejects spoofed code); run and cache it. Flow locality means only the first capsule pays.</li>
+<li>Prev no longer has it (soft store evicts) → <b>drop</b> the capsule; higher layers retransmit, as with IP.</li>
+</ul>
+<h4>Pros and cons</h4>
+<ul>
+<li>Pro: flexibility — virtual network behaviour per flow on shared infrastructure.</li>
+<li>Protection: Java sandbox for runtime safety, fingerprints against spoofing, restricted API for soft-state integrity.</li>
+<li>Resources: per node the API caps usage; across the network capsules can multiply packets — worsening, not creating, an Internet problem. Also router vendors' reluctance and software routing vs line speed.</li>
+</ul>
+</div>
+<div class="lab" id="w5d">
+<div class="bar"><span class="ttl">A flow of capsules, one hop at a time</span></div>
+<canvas style="--h:300px"></canvas>
+<div class="stp"></div>
+<div class="ctl"><label class="ck"><input type="checkbox" name="spoof"> Attacker sends bogus code on the first fetch</label></div>
+<div class="read"></div></div>
+</div></section>
+
+<section class="ch" id="e" data-nav="5e · Components">
+<h2><span>5e</span>Systems from components</h2>
+<p class="sub">Component-based software · IOA specification · OCaml implementation · NuPrl optimization · Ensemble micro-protocols · common-case predicates</p><div class="srcl"><a href="https://edstem.org/us/courses/47520/lessons/77096" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor"/></svg>Watch L05e: Components on Ed <span>↗</span></a><a href="https://docs.google.com/document/d/1l_KjlOY9jQcNidyvVci-1__CBrDeHRO1bUhAvsirH4o/edit" target="_blank" rel="noopener">L05 lecture notes <span>↗</span></a></div>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>Hardware is built from components; software can be too — easier testing, optimization and extension.</li><li>The worry is the same as with microkernels: does modularity cost performance (extra calls, lost locality, redundancy)?</li><li>Cornell's answer: build it modularly and let a theorem prover optimize it, provably correctly.</li></ul></div>
+<h4>Design cycle</h4>
+<ul>
+<li><b>Specification</b> in <b>IOA</b> (I/O automata): C-like syntax with a composition operator; lets you prove the abstract behavioural spec has the required properties. Refine it into a <b>concrete</b> behavioural spec.</li>
+<li><b>Code</b> in <b>OCaml</b>: object-oriented, efficient like C, a good complement to IOA. A TCP/IP-like stack is assembled from the <b>Ensemble</b> suite of micro-protocols.</li>
+<li><b>Optimization</b> with <b>NuPrl</b>: convert OCaml → NuPrl, optimize with the theorem prover, convert back to optimized OCaml, verified equivalent.</li>
+</ul>
+<h4>Sources of optimization</h4>
+<ul>
+<li>Explicit memory management instead of garbage collection; avoid marshaling across layers by collapsing them; overlap buffering with transmission; header compression; co-locate common code paths for locality.</li>
+<li><b>Static</b> optimization: a NuPrl expert and an OCaml expert go layer by layer (semi-automatic). <b>Dynamic</b>: derive a <b>common-case predicate (CCP)</b> from the protocol state; if it holds, run generated bypass code that skips the layers.</li>
+</ul>
+</div>
+<div class="lab" id="w5e">
+<div class="bar"><span class="ttl">From spec to optimized stack</span>
+<div class="tabs" data-k="m"><button data-v="cycle" class="on">Design cycle</button><button data-v="path">A message through the stack</button></div></div>
+<canvas style="--h:300px"></canvas>
+<div class="stp"></div>
+<div class="ctl"><label class="ck"><input type="checkbox" name="ccp" checked> Message satisfies the common-case predicate</label></div>
+<div class="read"></div></div>
+</div></section>
+
+<section class="syn" id="syn"><h2>Summary</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Topic</th><th>Core rule</th><th>Cost</th><th>Takeaway</th></tr></thead><tbody>
+<tr><td>Happened-before</td><td>Program order, send → receive, transitivity</td><td>—</td><td>Everything else is concurrent</td></tr>
+<tr><td>Lamport clock</td><td>Tick on events; receive = max(msg + 1, local)</td><td>One counter per process</td><td>Causality ⇒ timestamp order; tie rule ⇒ total order</td></tr>
+<tr><td>Distributed ME</td><td>Head of queue + heard from all</td><td>3(N−1), or 2(N−1)</td><td>A lock without shared memory</td></tr>
+<tr><td>Physical clocks</td><td>Drift bounds k and ε</td><td>μ ≥ ε / (1 − k)</td><td>IPC must outlast clock disagreement</td></tr>
+<tr><td>Latency limits</td><td>Cut copies, switches, WAN protocol work</td><td>Software dominates on a LAN</td><td>Optimize the common case</td></tr>
+<tr><td>Active networks</td><td>Capsules name code, nodes cache it</td><td>First capsule fetches code</td><td>Specialize the network per flow</td></tr>
+<tr><td>Ensemble</td><td>Components + verified bypass</td><td>Layer crossings removed</td><td>Modularity without its price</td></tr>
+</tbody></table></div></section>
+
+</main><nav class="pn" id="pn" aria-label="Previous and next subsection"></nav><footer class="foot2"><a href="overview.html">← Course overview</a><span>AOS visual notes · CS 6210</span></footer></div></div><script>const FLAT=[{"l": "l02", "num": "L02", "title": "OS Structures", "id": "a", "code": "2a", "name": "Structure"}, {"l": "l02", "num": "L02", "title": "OS Structures", "id": "b", "code": "2b", "name": "SPIN"}, {"l": "l02", "num": "L02", "title": "OS Structures", "id": "c", "code": "2c", "name": "Exokernel"}, {"l": "l02", "num": "L02", "title": "OS Structures", "id": "d", "code": "2d", "name": "L3"}, {"l": "l02", "num": "L02", "title": "OS Structures", "id": "syn", "code": "", "name": "Summary"}, {"l": "l03", "num": "L03", "title": "Virtualization", "id": "a", "code": "3a", "name": "Intro"}, {"l": "l03", "num": "L03", "title": "Virtualization", "id": "b", "code": "3b", "name": "Memory"}, {"l": "l03", "num": "L03", "title": "Virtualization", "id": "c", "code": "3c", "name": "CPU & devices"}, {"l": "l03", "num": "L03", "title": "Virtualization", "id": "syn", "code": "", "name": "Summary"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "a", "code": "4a", "name": "Shared memory"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "b", "code": "4b", "name": "Locks"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "c", "code": "4c", "name": "Barriers"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "d", "code": "4d", "name": "LRPC"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "e", "code": "4e", "name": "Scheduling"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "f", "code": "4f", "name": "SMP OS"}, {"l": "l04", "num": "L04", "title": "Parallel Systems", "id": "syn", "code": "", "name": "Summary"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "a", "code": "5a", "name": "Ordering"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "b", "code": "5b", "name": "Lamport clocks"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "c", "code": "5c", "name": "Latency limits"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "d", "code": "5d", "name": "Active networks"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "e", "code": "5e", "name": "Components"}, {"l": "l05", "num": "L05", "title": "Distributed Systems", "id": "syn", "code": "", "name": "Summary"}, {"l": "l06", "num": "L06", "title": "Distributed Objects & Middleware", "id": "a", "code": "6a", "name": "Spring"}, {"l": "l06", "num": "L06", "title": "Distributed Objects & Middleware", "id": "b", "code": "6b", "name": "Java RMI"}, {"l": "l06", "num": "L06", "title": "Distributed Objects & Middleware", "id": "c", "code": "6c", "name": "EJB"}, {"l": "l06", "num": "L06", "title": "Distributed Objects & Middleware", "id": "syn", "code": "", "name": "Summary"}, {"l": "l07", "num": "L07", "title": "Distributed Subsystems", "id": "a", "code": "7a", "name": "GMS"}, {"l": "l07", "num": "L07", "title": "Distributed Subsystems", "id": "b", "code": "7b", "name": "DSM"}, {"l": "l07", "num": "L07", "title": "Distributed Subsystems", "id": "c", "code": "7c", "name": "DFS"}, {"l": "l07", "num": "L07", "title": "Distributed Subsystems", "id": "syn", "code": "", "name": "Summary"}, {"l": "l08", "num": "L08", "title": "Failures & Recovery", "id": "a", "code": "8a", "name": "LRVM"}, {"l": "l08", "num": "L08", "title": "Failures & Recovery", "id": "b", "code": "8b", "name": "RioVista"}, {"l": "l08", "num": "L08", "title": "Failures & Recovery", "id": "c", "code": "8c", "name": "Quicksilver"}, {"l": "l08", "num": "L08", "title": "Failures & Recovery", "id": "syn", "code": "", "name": "Summary"}, {"l": "l09", "num": "L09", "title": "Internet-Scale Computing", "id": "a", "code": "9a", "name": "Giant-scale services"}, {"l": "l09", "num": "L09", "title": "Internet-Scale Computing", "id": "b", "code": "9b", "name": "MapReduce"}, {"l": "l09", "num": "L09", "title": "Internet-Scale Computing", "id": "c", "code": "9c", "name": "CDN"}, {"l": "l09", "num": "L09", "title": "Internet-Scale Computing", "id": "syn", "code": "", "name": "Summary"}, {"l": "l10", "num": "L10", "title": "Real-Time & Multimedia", "id": "a", "code": "10a", "name": "TS-Linux"}, {"l": "l10", "num": "L10", "title": "Real-Time & Multimedia", "id": "b", "code": "10b", "name": "PTS"}, {"l": "l10", "num": "L10", "title": "Real-Time & Multimedia", "id": "syn", "code": "", "name": "Summary"}, {"l": "l11", "num": "L11", "title": "Security", "id": "a", "code": "11a", "name": "Principles"}, {"l": "l11", "num": "L11", "title": "Security", "id": "b", "code": "11b", "name": "Andrew"}, {"l": "l11", "num": "L11", "title": "Security", "id": "syn", "code": "", "name": "Summary"}];</script><script>const SEARCH=[{"l": "l02", "num": "L02", "lt": "OS Structures", "id": "a", "code": "2a", "name": "Structure", "h": "OS structure overview", "sub": "Goals of OS structure · monolithic · DOS-like · microkernel · border-crossing costs", "k": "Goals of an OS structure Three classic structures Why border crossings are expensive Where customization pays: the page fault Intuition: Protection Performance Flexibility / extensibility Scalability Agility Responsiveness Monolithic DOS-like Microkernel Explicit cost Implicit cost Copying 2 address-space switches replacement policy"}, {"l": "l02", "num": "L02", "lt": "OS Structures", "id": "b", "code": "2b", "name": "SPIN", "h": "The SPIN approach", "sub": "Co-location with compiler-enforced protection · logical protection domains · create / resolve / combine · events and guarded handlers · core services", "k": "Earlier attempts Logical protection domains Events and handlers Core services as interfaces Intuition: Hydra Mach Capabilities are pointers Create Resolve Combine One-to-one One-to-many Many-to-one Guards Memory CPU strands procedure call"}, {"l": "l02", "num": "L02", "lt": "OS Structures", "id": "c", "code": "2c", "name": "Exokernel", "h": "The Exokernel approach", "sub": "Exposing hardware · secure bindings · encrypted keys · software TLB · time vector · revocation · downloaded code", "k": "Secure bindings Ways to implement bindings Default core services Intuition: decouples authorization from use encrypted, unforgeable key Hardware Software caching Downloading code Page fault CPU time vector Discontinuities Revocation repossession vector autosave secure multiplexer"}, {"l": "l02", "num": "L02", "lt": "OS Structures", "id": "d", "code": "2d", "name": "L3", "h": "The L3 microkernel approach", "sub": "Debunking the myths · four sources of cost · tagged TLBs and segment registers · Mach's footprint · the L3 thesis", "k": "Four alleged costs, and L3's answers Why Mach was slow L3 thesis Intuition: Kernel–user switches 123 cycles 900 Address-space switches address-space-tagged TLB segment registers Thread switches and IPC Memory effects explicit implicit"}, {"l": "l02", "num": "L02", "lt": "OS Structures", "id": "syn", "code": "", "name": "Summary", "h": "OS Structures — summary", "sub": "Summary table: Core idea, Where services run, Protection, Communication, Extending it, Main weakness, Legacy", "k": "monolithic vs microkernel SPIN Exokernel L3 microkernel border crossing costs"}, {"l": "l03", "num": "L03", "lt": "Virtualization", "id": "a", "code": "3a", "name": "Intro", "h": "Introduction to virtualization", "sub": "Hypervisors · native vs hosted · full virtualization (trap & emulate, binary translation) · para virtualization", "k": "Kinds of hypervisor Full virtualization Para virtualization What has to be virtualized Intuition: Native (bare metal) Hosted emulates trap and emulate fail silently popf binary translation hypercalls Xen unmodified guest"}, {"l": "l03", "num": "L03", "lt": "Virtualization", "id": "b", "code": "3b", "name": "Memory", "h": "Memory virtualization", "sub": "VPN → PPN → MPN · shadow page tables · Xen page-table hypercalls · ballooning · content-based sharing · allocation policies", "k": "The pieces Full virtualization: two flows Para virtualization (Xen) Giving memory where it is needed Intuition: Fast path Page fault create page table switch page table update page table Ballooning Sharing Policies dynamic idle-adjusted shares"}, {"l": "l03", "num": "L03", "lt": "Virtualization", "id": "c", "code": "3c", "name": "CPU & devices", "h": "CPU and device virtualization", "sub": "CPU shares · program discontinuities · control and data transfer · Xen asynchronous I/O rings · network rings and page flipping", "k": "CPU Devices: control and data transfer Xen I/O rings Intuition: proportional share fair share Discontinuities Full virtualization Para virtualization shared buffers swap the machine page req-prod"}, {"l": "l03", "num": "L03", "lt": "Virtualization", "id": "syn", "code": "", "name": "Summary", "h": "Virtualization — summary", "sub": "Summary table: Guest knows it's virtualized?, Privileged instructions, Who maps PPN → MPN?, Guest page table holds, Shadow page table?, How the hypervisor learns of page-table changes, Memory reclaim, Device I/O", "k": "full vs para virtualization trap and emulate shadow page tables ballooning content-based page sharing Xen I/O rings"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "a", "code": "4a", "name": "Shared memory", "h": "Shared memory machines", "sub": "Dance hall · SMP · DSM · memory consistency · sequential consistency · cache coherence (NCC, write-invalidate, write-update)", "k": "Three machine models Consistency vs coherence Scalability False sharing Intuition: Dance hall SMP DSM Sequential consistency Non-cache-coherent (NCC) Cache-coherent (CC) snoopy caches write-invalidate write-update cache line"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "b", "code": "4b", "name": "Locks", "h": "Synchronization: spinlocks", "sub": "Mutual exclusion and shared locks · atomic RMW (test-and-set, fetch-and-Φ) · latency, waiting time, contention · six spinlock algorithms", "k": "Primitives The algorithms Intuition: Mutual exclusion lock shared lock Barrier Atomic RMW test-and-set fetch-and-Φ fetch-and-increment fetch-and-store compare-and-swap latency waiting time contention Spin on test-and-set Spin on read O(N²) Delay exponential backoff Ticket lock fetch-and-increment(next_ticket) now_serving Anderson array lock has-lock must-wait queue_last MCS list lock {got_it, next} fetch_and_store(L, me) next compare_and_swap(L, me, nil) one atomic op per acquire Anderson or MCS delay"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "c", "code": "4c", "name": "Barriers", "h": "Barrier synchronization", "sub": "Counting · sense-reversing · tree · MCS tree (4-ary arrival, binary wake-up) · tournament · dissemination", "k": "Intuition: Counting Sense-reversing sense Tree MCS tree ChildNotReady Tournament predetermined winners Dissemination"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "d", "code": "4d", "name": "LRPC", "h": "Lightweight RPC", "sub": "RPC across protection domains on one machine · four copies · binding · procedure descriptors · A-stack and E-stack · domain caching on SMPs", "k": "Classic RPC costs Binding (once, at the first call) Each call On a multiprocessor Intuition: bind four copies foo procedure descriptor A-stack binding object E-stack doctors the client's own thread two copies"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "e", "code": "4e", "name": "Scheduling", "h": "Scheduling", "sub": "Cache affinity · FCFS · fixed and last processor · minimum intervening (+ queue) · implementation · performance metrics · cache-aware scheduling", "k": "Policies Implementation and metrics Cache-aware scheduling on multicores Intuition: intervening FCFS Fixed processor Last processor Minimum intervening, MI Limited MI MI + queue priority = base + age + affinity Throughput response time variance fixed processor Procrastination cache-frugal cache-hungry"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "f", "code": "4f", "name": "SMP OS", "h": "Shared memory multiprocessor OS", "sub": "NUMA and deep hierarchies · page-fault parallelism · Tornado clustered objects · non-hierarchical locking · Corey · Cellular Disco", "k": "Page-fault service Tornado Corey and Cellular Disco Intuition: Multi-process Multi-threaded clustered object protected procedure calls Memory objects Translation No hierarchical locking existence guarantee Corey address ranges shares dedicated kernel cores Cellular Disco"}, {"l": "l04", "num": "L04", "lt": "Parallel Systems", "id": "syn", "code": "", "name": "Summary", "h": "Parallel Systems — summary", "sub": "Summary table: Spin on T&S, Spin on read, Delay / backoff, Ticket, Anderson, MCS", "k": "cache coherence spinlocks MCS and Anderson locks barriers LRPC affinity scheduling Tornado clustered objects"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "a", "code": "5a", "name": "Ordering", "h": "Definitions: distributed systems and happened-before", "sub": "Nodes on a LAN/WAN · no shared memory · T m ≫ T e · program order, messages, transitivity · concurrent events", "k": "Intuition: Formal definition Beliefs a → b transitivity Concurrent partial C(a) < C(b)"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "b", "code": "5b", "name": "Lamport clocks", "h": "Lamport clocks and distributed mutual exclusion", "sub": "Logical clocks · partial and total order · ME lock with request queues · 3(N−1) messages · deferred acks · physical clocks", "k": "Logical clock conditions Distributed ME lock Physical clocks Intuition: total order Total order and 3(N−1) defer the ack 2(N−1) PC1 PC2 μ ≥ ε / (1 − k)"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "c", "code": "5c", "name": "Latency limits", "h": "Latency limits", "sub": "Latency vs throughput · the seven steps of an RPC · marshaling and copies · control transfer · protocol processing on a reliable LAN", "k": "The RPC path Copies — the biggest overhead Control transfer Protocol processing on a reliable LAN Intuition: Client call Controller Time on wire Interrupt handling Server setup Server execution Client setup marshal directly into the kernel buffer shared descriptor spin"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "d", "code": "5d", "name": "Active networks", "h": "Active networks", "sub": "Code-carrying packets · QoS · ANTS toolkit · capsules (type fingerprint, prev) · soft store · demand loading · safety", "k": "Making it practical: ANTS Capsule arrival Pros and cons Intuition: ANTS toolkit capsule active nodes ANTS header type prev soft store drop"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "e", "code": "5e", "name": "Components", "h": "Systems from components", "sub": "Component-based software · IOA specification · OCaml implementation · NuPrl optimization · Ensemble micro-protocols · common-case predicates", "k": "Design cycle Sources of optimization Intuition: Specification IOA concrete Code OCaml Ensemble Optimization NuPrl Static Dynamic common-case predicate (CCP)"}, {"l": "l05", "num": "L05", "lt": "Distributed Systems", "id": "syn", "code": "", "name": "Summary", "h": "Distributed Systems — summary", "sub": "Summary table: Happened-before, Lamport clock, Distributed ME, Physical clocks, Latency limits, Active networks, Ensemble", "k": "happened-before Lamport clocks distributed mutual exclusion latency limits active networks Ensemble components"}, {"l": "l06", "num": "L06", "lt": "Distributed Objects & Middleware", "id": "a", "code": "6a", "name": "Spring", "h": "Spring operating system", "sub": "Innovating in a commercial OS · object-based kernel · IDL · nucleus and doors · network proxies · front objects · VM and pagers · subcontracts", "k": "Structure Across the network Security, memory and dynamic relationships Intuition: IDL nucleus VM manager Domain Door door table Protected procedure call Network proxies network handle Front object ACL VM regions memory objects Pager objects Subcontract"}, {"l": "l06", "num": "L06", "lt": "Distributed Objects & Middleware", "id": "b", "code": "6b", "name": "Java RMI", "h": "Java RMI", "sub": "Distributed object model · remote objects and interfaces · reuse of local vs remote implementation · registry · RRL · transport: endpoint, transport, channel, connection", "k": "Intuition: value/result RemoteException Remote object Remote interface Failure semantics copy Reuse of local implementation Reuse of remote object class Server Client RRL Transport endpoint transport channel connection"}, {"l": "l06", "num": "L06", "lt": "Distributed Objects & Middleware", "id": "c", "code": "6c", "name": "EJB", "h": "Enterprise Java Beans", "sub": "Giant-scale N-tier apps · objects → beans → containers → service · entity, session and message-driven beans · three design alternatives", "k": "Building blocks Design alternatives Intuition: N-tier granularity Java objects → Java beans containers application service web EJB Entity bean Session bean Message-driven bean Coarse-grained session bean Data access object entity beans exposed Session façade with entity beans local interfaces"}, {"l": "l06", "num": "L06", "lt": "Distributed Objects & Middleware", "id": "syn", "code": "", "name": "Summary", "h": "Distributed Objects & Middleware — summary", "sub": "Summary table: Spring, Java RMI, EJB", "k": "Spring doors subcontracts Java RMI EJB granularity"}, {"l": "l07", "num": "L07", "lt": "Distributed Subsystems", "id": "a", "code": "7a", "name": "GMS", "h": "Global memory systems", "sub": "Cluster memory as a paging device · local and global parts · four page-fault cases · geriatrics (epochs, MinAge, weights) · OSF/1 implementation · POD, GCD, PFD", "k": "Basics Geriatrics: page-age management Implementation (DEC OSF/1) Intuition: shared private local global application's global LRU epochs initiator MinAge weight discard VM system unified buffer cache UID POD GCD PFD"}, {"l": "l07", "num": "L07", "lt": "Distributed Subsystems", "id": "b", "code": "7b", "name": "DSM", "h": "Distributed shared memory", "sub": "Cluster as a parallel machine · SC vs release vs lazy release consistency · page-based software DSM · ownership · false sharing · TreadMarks twins and diffs · scalability", "k": "Ways to program a cluster Consistency models Software DSM Intuition: DSM SC every Release consistency pushes Lazy RC acquirer pulls page false sharing Multiple writers (TreadMarks) twin diff in order library-based structured Scalability"}, {"l": "l07", "num": "L07", "lt": "Distributed Subsystems", "id": "c", "code": "7c", "name": "DFS", "h": "Distributed file systems", "sub": "NFS limits · RAID and the small-write problem · LFS and journaling · Zebra software RAID · xFS: log-based striping, stripe groups, cooperative caching, log cleaning, distributed metadata", "k": "Building blocks xFS Intuition: RAID small writes LFS log segment JFS Zebra Log-based striping stripe group Cooperative caching file block Distributed log cleaning Dynamic metadata management manager map i-map stripe group map Write"}, {"l": "l07", "num": "L07", "lt": "Distributed Subsystems", "id": "syn", "code": "", "name": "Summary", "h": "Distributed Subsystems — summary", "sub": "Summary table: What is shared, Goal, Unit, Coherence, Key mechanisms, Directories, On a miss", "k": "Global Memory System geriatrics DSM consistency lazy release consistency TreadMarks xFS log striping"}, {"l": "l08", "num": "L08", "lt": "Failures & Recovery", "id": "a", "code": "8a", "name": "LRVM", "h": "Lightweight recoverable virtual memory", "sub": "Why persistence · log segments · data segments and mapping · RVM primitives · undo vs redo records · no-restore and no-flush · crash recovery · truncation epochs", "k": "Server design Primitives Implementation Intuition: External data segments mapped runtime library initialize(options, log_len, mode) map(region, options) unmap(region) begin_transaction(tid, restore_mode) set_range(tid, addr, size) end_transaction(tid, commit_mode) abort_transaction(tid) flush() truncate() set_range undo record not commit redo record abort no_restore no_flush window of vulnerability No-undo/redo value logging Crash recovery tail Truncation truncation current new"}, {"l": "l08", "num": "L08", "lt": "Failures & Recovery", "id": "b", "code": "8b", "name": "RioVista", "h": "RioVista", "sub": "Eliminating synchronous I/O · power vs software failure · Rio battery-backed file cache · Vista: RVM on Rio · undo log only · idempotent recovery", "k": "Rio file cache Vista Intuition: file writes fsync mmap msync begin_transaction Body Commit Abort Crash recovery completely different design point"}, {"l": "l08", "num": "L08", "lt": "Failures & Recovery", "id": "c", "code": "8c", "name": "Quicksilver", "h": "Quicksilver", "sub": "Bread crumbs and orphans · recovery as a first-class citizen · service queues and IPC · transaction managers and trees · ownership delegation · commit and abort · log forces", "k": "Structure and IPC Transactions over IPC Intuition: transaction manager service queue offer transaction link owner coordinator participants delegated Termination"}, {"l": "l08", "num": "L08", "lt": "Failures & Recovery", "id": "syn", "code": "", "name": "Summary", "h": "Failures & Recovery — summary", "sub": "Summary table: LRVM, RioVista, Quicksilver", "k": "LRVM redo and undo logs log truncation RioVista Quicksilver"}, {"l": "l09", "num": "L09", "lt": "Internet-Scale Computing", "id": "a", "code": "9a", "name": "Giant-scale services", "h": "Giant-scale services", "sub": "Generic service model · computational clusters · load management at DNS or transport level · DQ principle · uptime · replication vs partitioning · graceful degradation · online evolution", "k": "The model DQ principle Online evolution Intuition: network bound load manager Round-robin DNS Layer-4 switches partitioned replicated yield harvest D × Q is constant Uptime Replicated Partitioned Graceful degradation Fast reboot Rolling (wave) upgrade Big flip DQ × n × u"}, {"l": "l09", "num": "L09", "lt": "Internet-Scale Computing", "id": "b", "code": "9b", "name": "MapReduce", "h": "MapReduce", "sub": "Embarrassingly parallel big data · map and reduce · M splits, R partitions, M × R intermediate files · master scoreboard · stragglers, failures and backup tasks", "k": "Example: counting names in documents The heavy lifting Issues the runtime handles Intuition: M × R map reduce master mapper R intermediate files R reducers remote-reads Fault tolerance Backup tasks"}, {"l": "l09", "num": "L09", "lt": "Internet-Scale Computing", "id": "c", "code": "9c", "name": "CDN", "h": "Content delivery networks", "sub": "Overlay networks · DHTs (putkey, getkey) · SHA-1 content hashes · greedy routing and tree saturation · Coral: XOR distance, half-way hops, sloppy DHT, full and loaded", "k": "DHT and overlay Coral Intuition: sloppy putkey(hash, nodeId) nodeId = getkey(hash) Greedy metadata server overload tree saturation Key-based routing XOR distance half the distance full loaded put retract get"}, {"l": "l09", "num": "L09", "lt": "Internet-Scale Computing", "id": "syn", "code": "", "name": "Summary", "h": "Internet-Scale Computing — summary", "sub": "Summary table: Giant-scale services, Online evolution, MapReduce, CDN / Coral", "k": "DQ principle uptime rolling upgrades MapReduce CDN Coral sloppy DHT"}, {"l": "l10", "num": "L10", "lt": "Real-Time & Multimedia", "id": "a", "code": "10a", "name": "TS-Linux", "h": "Time-sensitive Linux", "sub": "Soft real-time on a commodity OS · timer, preemption and scheduler latency · periodic, one-shot, soft and firm timers · APIC · lock-breaking kernel · proportional period scheduling · priority inversion", "k": "Three sources of latency Timers Preemption and scheduling Intuition: Timer latency Preemption latency Scheduler latency Periodic One-shot Soft Firm timer after overshoot Implementation APIC Lock-breaking preemptible kernel Proportional period scheduling Admission control Priority inversion assumes C1's priority"}, {"l": "l10", "num": "L10", "lt": "Real-Time & Multimedia", "id": "b", "code": "10b", "name": "PTS", "h": "Persistent temporal streams", "sub": "Situation awareness · sensing → prioritization → processing → actuation · threads and channels · put/get by timestamp · stream groups · live, interaction and backend layers", "k": "Situation awareness Programming model Persistent channel architecture Intuition: time part of the data channels time-sequenced items many-to-many put(item, timestamp) get(lower, upper) temporal causality Stream groups group get Live channel layer Interaction persistence layers pickling handler Backend layer"}, {"l": "l10", "num": "L10", "lt": "Real-Time & Multimedia", "id": "syn", "code": "", "name": "Summary", "h": "Real-Time & Multimedia — summary", "sub": "Summary table: Firm timers, Lock-breaking preemptible kernel, Proportional period scheduling, Priority-based scheduling, PTS", "k": "firm timers preemption latency proportional period scheduling priority inversion PTS channels"}, {"l": "l11", "num": "L11", "lt": "Security", "id": "a", "code": "11a", "name": "Principles", "h": "Principles of information security", "sub": "Saltzer & Schroeder (1975) · privacy vs security · authentication and protection · three concerns · levels of protection · eight design principles", "k": "Terms Levels of protection Design principles Intuition: Privacy Security authentication protection release modification denial of use Unprotected All or nothing Controlled sharing User-programmed sharing controls Strings on information dynamics of use Economy of mechanism Fail-safe defaults Complete mediation Open design Separation of privilege Least privilege Least common mechanism Psychological acceptability"}, {"l": "l11", "num": "L11", "lt": "Security", "id": "b", "code": "11b", "name": "Andrew", "h": "Security in Andrew", "sub": "AFS circa 1988 · Virtue, Venus, Vice · private vs public key · four challenges · login, bind, file-system RPCs · secret and clear tokens · session keys and sequence numbers · report card", "k": "Architecture and crypto Three classes of interaction AFS report card Intuition: Virtue Vice Venus secure RPC Private key Public key user server replay isolate Login clear token HKC secret token Bind session key sequence number File-system RPCs mutual suspicion authentication protection from the system confinement of resource usage server integrity negative rights"}, {"l": "l11", "num": "L11", "lt": "Security", "id": "syn", "code": "", "name": "Summary", "h": "Security — summary", "sub": "Summary table: Open design, Least privilege / minimal exposure, Complete mediation, Fail-safe defaults, Detect rather than only prevent", "k": "design principles levels of protection private vs public key Andrew secure RPC session keys"}];</script><script>/* AOS visual notes — tiny canvas + knob toolkit (no dependencies) */
+const K = (() => {
+  const root = document.documentElement;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const P = {};
+  const names = ['bg', 'ink', 'mute', 'line', 'card', 'panel', 'edge', 'sage', 'sageink', 'blue', 'red', 'teal', 'gold', 'violet'];
+  const labs = [];
+  function pal() {
+    const cs = getComputedStyle(root);
+    names.forEach(n => P[n] = cs.getPropertyValue('--' + n).trim());
+    labs.forEach(s => s.dirty = true);
+  }
+  pal();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', pal);
+  new MutationObserver(pal).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
+  /* light / dark toggle: saved choice wins, otherwise follow the system */
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : sysDark.matches;
+  function syncBtns() { const d = isDark(); document.querySelectorAll('[data-theme-toggle]').forEach(b => { b.setAttribute('aria-label', d ? 'Switch to light mode' : 'Switch to dark mode'); b.setAttribute('aria-pressed', d); const l = b.querySelector('.tl'); if (l) l.textContent = d ? 'Light' : 'Dark'; b.classList.toggle('dk', d); }); }
+  addEventListener('DOMContentLoaded', () => { syncBtns(); document.querySelectorAll('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark'; root.dataset.theme = next; try { localStorage.setItem('aos-theme', next); } catch (e) { } syncBtns(); })); });
+  sysDark.addEventListener('change', syncBtns);
+
+  /* search palette: navbar button or Cmd/Ctrl+K */
+  addEventListener('DOMContentLoaded', () => {
+    if (typeof SEARCH === 'undefined') return;
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    document.querySelectorAll('.sbx .mk').forEach(e => e.textContent = mac ? '⌘' : 'Ctrl ');
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const dlg = document.createElement('div'); dlg.className = 'pal'; dlg.hidden = true;
+    dlg.innerHTML = `<div class="pal-bg" data-close></div><div class="pal-box" role="dialog" aria-modal="true" aria-label="Search topics">
+      <div class="pal-in"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <input type="search" placeholder="Search topics, e.g. MCS, ballooning, Lamport" aria-label="Search topics" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pal-list"><kbd>esc</kbd></div>
+      <ul class="pal-list" id="pal-list" role="listbox"></ul><div class="pal-ft"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div></div>`;
+    document.body.appendChild(dlg);
+    const inp = dlg.querySelector('input'), list = dlg.querySelector('.pal-list');
+    const here = document.body.dataset.lesson;
+    const docs = SEARCH.map(d => ({ d, t: (d.h + ' ' + d.name).toLowerCase(), all: (d.num + ' ' + d.lt + ' ' + d.code + ' ' + d.h + ' ' + d.name + ' ' + d.sub + ' ' + d.k).toLowerCase() }));
+    let res = [], sel = 0, last = null;
+    const mark = (txt, ws) => { let h = esc(txt); ws.forEach(w => { if (w.length > 1) h = h.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>'); }); return h; };
+    function run() {
+      const q = inp.value.trim().toLowerCase(), ws = q.split(/\s+/).filter(Boolean);
+      if (!ws.length) res = docs.slice().sort((a, b) => (b.d.l === here) - (a.d.l === here));
+      else res = docs.filter(x => ws.every(w => x.all.includes(w))).map(x => ({ ...x, s: ws.reduce((s, w) => s + (x.t.includes(w) ? 10 : 0) + (x.d.k.toLowerCase().includes(w) ? 3 : 0) + (x.d.sub.toLowerCase().includes(w) ? 2 : 0), 0) + (x.d.l === here ? 1 : 0) })).sort((a, b) => b.s - a.s);
+      sel = 0;
+      list.innerHTML = res.length ? res.slice(0, 60).map((x, i) => { const d = x.d; const snip = d.sub.length > 150 ? d.sub.slice(0, 150) + '…' : d.sub;
+        return `<li role="option" id="po${i}" data-i="${i}"><a href="${d.l === here ? '' : d.l + '.html'}#${d.id}"><span class="pb">${esc(d.code || 'Σ')}</span><span class="pt"><b>${mark(d.h, ws)}</b><small>${esc(d.num)} · ${esc(d.lt)}</small>${snip ? `<span class="ps">${mark(snip, ws)}</span>` : ''}</span></a></li>`; }).join('')
+        : `<li class="pal-none">No subsection mentions “${esc(inp.value.trim())}”. Try a shorter word.</li>`;
+      hl();
+    }
+    function hl() { list.querySelectorAll('li[data-i]').forEach(li => { const on = +li.dataset.i === sel; li.classList.toggle('on', on); li.setAttribute('aria-selected', on); if (on) li.scrollIntoView({ block: 'nearest' }); }); inp.setAttribute('aria-activedescendant', res.length ? 'po' + sel : ''); }
+    function open() { if (!dlg.hidden) return; last = document.activeElement; dlg.hidden = false; document.documentElement.classList.add('pal-on'); inp.value = ''; run(); inp.focus(); setTimeout(() => inp.focus(), 0); }
+    function close() { if (dlg.hidden) return; dlg.hidden = true; document.documentElement.classList.remove('pal-on'); if (last && last.focus) last.focus(); }
+    function go() { const a = list.querySelector(`li[data-i="${sel}"] a`); if (a) { close(); a.click(); } }
+    inp.addEventListener('input', run);
+    inp.addEventListener('keydown', e => {
+      const n = Math.min(res.length, 60);
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (n) { sel = (sel + 1) % n; hl(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (n) { sel = (sel - 1 + n) % n; hl(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); go(); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+      e.stopPropagation();
+    });
+    list.addEventListener('mousemove', e => { const li = e.target.closest('li[data-i]'); if (li && +li.dataset.i !== sel) { sel = +li.dataset.i; hl(); } });
+    list.addEventListener('click', e => { if (e.target.closest('a')) close(); });
+    dlg.addEventListener('click', e => { if (e.target.hasAttribute('data-close')) close(); });
+    document.querySelectorAll('[data-search-open]').forEach(b => b.addEventListener('click', open));
+    addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); e.stopPropagation(); dlg.hidden ? open() : close(); }
+      else if (e.key === '/' && dlg.hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); open(); }
+    }, true);
+  });
+
+  /* ---------- drawing helpers ---------- */
+  function A(col, a) {
+    if (!col) return col;
+    if (col[0] === '#') {
+      let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join('');
+      const n = parseInt(h, 16);
+      return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+    }
+    return col;
+  }
+  /* motion state shared by the drawing helpers */
+  const M = { T: 0, dt: 0.016, busy: false };
+  function rgba(col) {
+    if (!col || typeof col !== 'string') return null;
+    if (col[0] === '#') { let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join(''); if (h.length !== 6) return null; const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, 1]; }
+    const m = col.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(',').map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1];
+  }
+  const css = v => `rgba(${v[0] | 0},${v[1] | 0},${v[2] | 0},${+v[3].toFixed(3)})`;
+  const memo = new WeakMap();
+  /* ease a colour toward its target, remembered per box position, so state changes fade instead of snapping */
+  function tween(c, key, target) {
+    if (reduce) return target; const tv = rgba(target); if (!tv) return target;
+    let m = memo.get(c); if (!m) { m = new Map(); memo.set(c, m); }
+    const e = m.get(key); if (!e) { m.set(key, { v: tv.slice(), g: M.gen }); return target; }
+    e.g = M.gen; const k = 1 - Math.exp(-M.dt / 0.09); let far = false;
+    for (let i = 0; i < 4; i++) { const d = tv[i] - e.v[i]; e.v[i] += d * k; if (Math.abs(d) > (i === 3 ? 0.01 : 1.5)) far = true; }
+    if (far) M.busy = true; else e.v = tv.slice();
+    return css(e.v);
+  }
+  M.gen = 0;
+  function rr(c, x, y, w, h, r = 8) {
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); else c.rect(x, y, w, h);
+  }
+  function txt(c, s, x, y, o = {}) {
+    c.font = `${o.w || 500} ${o.size || 12}px Inter,system-ui,sans-serif`;
+    c.fillStyle = o.col || P.ink; c.textAlign = o.align || 'center'; c.textBaseline = o.base || 'middle';
+    c.fillText(s, x, y);
+  }
+  function box(c, x, y, w, h, o = {}) {
+    const key = `${Math.round(x)}|${Math.round(y)}|${Math.round(w)}|${Math.round(h)}`;
+    rr(c, x, y, w, h, o.r ?? 8);
+    if (o.fill !== false) { c.fillStyle = tween(c, 'f' + key, o.fill || P.card); c.fill(); }
+    if (o.stroke !== false) { const sc = tween(c, 's' + key, o.stroke || P.line); c.strokeStyle = sc; c.lineWidth = o.lw || 1.5; c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]);
+      if (!reduce && (o.lw || 1.5) >= 2.4 && w > 24 && h > 16) { const a = 0.14 + 0.12 * Math.sin(M.T * 3.2); rr(c, x - 3.5, y - 3.5, w + 7, h + 7, (o.r ?? 8) + 3); c.strokeStyle = A(o.stroke || P.blue, a) || sc; c.lineWidth = 2; c.stroke(); M.busy = true; } }
+    if (o.label != null) txt(c, o.label, x + w / 2, y + h / 2 + (o.sub ? -7 : 0), { col: o.col || P.ink, size: o.size || 13, w: 600 });
+    if (o.sub) txt(c, o.sub, x + w / 2, y + h / 2 + 10, { col: o.subcol || P.mute, size: 11 });
+  }
+  function line(c, x1, y1, x2, y2, col, lw = 1.5, dash) {
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2);
+    c.strokeStyle = col || P.mute; c.lineWidth = lw; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]);
+  }
+  function arrow(c, x1, y1, x2, y2, col, lw = 1.5, dash) {
+    line(c, x1, y1, x2, y2, col, lw, dash);
+    const L = Math.hypot(x2 - x1, y2 - y1);
+    if (!reduce && lw >= 1.9 && L > 36) { /* a pulse keeps travelling along active arrows */
+      const ph = (M.T * 110 / Math.max(L, 60)) % 1, px = lerp(x1, x2, ph), py = lerp(y1, y2, ph), fa = Math.sin(Math.PI * ph);
+      c.save(); c.globalAlpha = 0.25 + 0.75 * fa; c.shadowColor = col || P.mute; c.shadowBlur = 8; c.beginPath(); c.arc(px, py, 1.6 + lw * 0.55, 0, Math.PI * 2); c.fillStyle = col || P.mute; c.fill(); c.restore(); M.busy = true; }
+    const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 1.5;
+    c.beginPath(); c.moveTo(x2, y2);
+    c.lineTo(x2 - s * Math.cos(a - .45), y2 - s * Math.sin(a - .45));
+    c.lineTo(x2 - s * Math.cos(a + .45), y2 - s * Math.sin(a + .45));
+    c.closePath(); c.fillStyle = col || P.mute; c.fill();
+  }
+  function dot(c, x, y, r, col, stroke) {
+    if (!reduce && r >= 5) { c.save(); c.shadowColor = col; c.shadowBlur = r * 1.8; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = col; c.fill(); c.restore(); }
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = col; c.fill();
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1.5; c.stroke(); }
+  }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+  /* position along polyline pts at t∈[0,1] */
+  function along(pts, t) {
+    let L = 0; const seg = [];
+    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+    let d = clamp(t, 0, 1) * L;
+    for (let i = 0; i < seg.length; i++) {
+      if (d <= seg[i] || i === seg.length - 1) { const u = seg[i] ? d / seg[i] : 0; return [lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)]; }
+      d -= seg[i];
+    }
+    return pts[pts.length - 1];
+  }
+  /* seeded random for reproducible sims */
+  function rng(seed = 1) { let s = seed >>> 0; return () => ((s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 >>> 0) % 1e6) / 1e6; }
+
+  /* ---------- lab: a widget with canvas + knobs ---------- */
+  function lab(id, spec) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const cv = el.querySelector('canvas'), c = cv.getContext('2d');
+    if (!cv.parentElement.classList.contains('cvw')) { const wr = document.createElement('div'); wr.className = 'cvw'; cv.before(wr); wr.appendChild(cv); }
+    const S = Object.assign({ el, c, w: 0, h: 0, t: 0, k: {}, playing: !reduce, dirty: true, vis: false, act: {} }, spec);
+    const fmt = (i) => {
+      const v = +i.value, f = i.dataset.f;
+      let s = f === '%' ? Math.round(v * 100) + '%' : f ? v.toFixed(+f) : String(v);
+      if (i.dataset.map) s = i.dataset.map.split('|')[v - (+i.min || 0)] ?? s;
+      return s + (i.dataset.u || '');
+    };
+    function read() {
+      el.querySelectorAll('input[name],select[name]').forEach(i => {
+        S.k[i.name] = i.type === 'checkbox' ? i.checked : (i.type === 'range' || i.type === 'number') ? +i.value : i.value;
+        const o = i.closest('label')?.querySelector('output'); if (o) o.textContent = fmt(i);
+      });
+      el.querySelectorAll('.tabs[data-k]').forEach(t => { S.k[t.dataset.k] = t.querySelector('.on')?.dataset.v; });
+    }
+    S.read = read;
+    S.set = (name, v) => { const i = el.querySelector(`[name="${name}"]`); if (i) { if (i.type === 'checkbox') i.checked = v; else i.value = v; read(); } };
+    el.addEventListener('input', e => { if (!e.target.name) return; read(); S.change && S.change(e.target.name); S.dirty = true; });
+    el.querySelectorAll('.tabs[data-k] button').forEach(b => b.addEventListener('click', () => {
+      b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      read(); S.change && S.change(b.parentElement.dataset.k); S.dirty = true;
+    }));
+    const pb = el.querySelector('.play');
+    const sync = () => { if (pb) pb.textContent = S.playing ? 'Pause' : 'Play'; };
+    if (pb) pb.addEventListener('click', () => { S.playing = !S.playing; sync(); });
+    S.pause = () => { S.playing = false; sync(); };
+    S.resume = () => { S.playing = true; sync(); };
+    el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { const f = S.act[b.dataset.act]; f && f.call(S, b); S.dirty = true; }));
+    let last = '';
+    const rd = el.querySelector('.read');
+    S.out = html => { if (rd && html !== last) { rd.innerHTML = html; last = html; } };
+    function fit() {
+      const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+      if (!r.width) return;
+      cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+      c.setTransform(d, 0, 0, d, 0, 0); S.w = r.width; S.h = r.height; S.dirty = true;
+      S.resize && S.resize();
+    }
+    const ro = new ResizeObserver(fit); ro.observe(cv);
+    const io = new IntersectionObserver(es => { S.vis = es[0].isIntersecting; }, { rootMargin: '120px' }); io.observe(el);
+    read(); sync(); fit();
+    S.init && S.init();
+    labs.push(S);
+    return S;
+  }
+
+
+  /* ---------- steps: a scripted, reversible animation ----------
+     spec.build(k) -> [{cap, ...state}]  (rebuilt when a knob changes)
+     spec.draw(c,w,h,F,Pv,t,i)  F = current frame, Pv = previous frame, t = 0..1 transition */
+  function steps(id, spec) {
+    const el = document.getElementById(id); if (!el) return;
+    let host = el.querySelector('.stp');
+    if (!host) { host = document.createElement('div'); host.className = 'stp'; el.querySelector('canvas').after(host); }
+    host.innerHTML = `<div class="cap" aria-live="polite"></div><div class="sc"><button data-s="first" title="First step" aria-label="First step">⏮</button><button data-s="prev" aria-label="Previous step">◀ Back</button><button data-s="next" class="pri" aria-label="Next step">Next ▶</button><button data-s="auto" aria-label="Autoplay">Autoplay</button><input type="range" min="0" value="0" aria-label="Step"><span class="pos"></span></div>`;
+    const cap = host.querySelector('.cap'), rng_ = host.querySelector('input'), pos = host.querySelector('.pos'), ab = host.querySelector('[data-s=auto]');
+    let S;
+    const go = (j, anim = true) => {
+      j = clamp(j, 0, S.frames.length - 1); S.prevI = anim ? S.i : j; S.i = j; S.tt = anim ? 0 : 1; S.acc = 0;
+      const F = S.frames[S.i]; cap.innerHTML = `<b>${S.i + 1}.</b> ${F.cap || ''}`; if (anim && !reduce) { cap.classList.remove('fx'); void cap.offsetWidth; cap.classList.add('fx'); } rng_.value = S.i; pos.textContent = `step ${S.i + 1} / ${S.frames.length}`;
+      if (S.i >= S.frames.length - 1 && S.auto) { S.auto = false; ab.textContent = 'Autoplay'; }
+      spec.stat && S.out(spec.stat.call(S, F, S.i, S.frames) || ''); S.dirty = true;
+    };
+    const rebuild = (keep) => { const old = S.i || 0; S.frames = spec.build.call(S, S.k); rng_.max = S.frames.length - 1; go(keep ? Math.min(old, S.frames.length - 1) : 0, false); };
+    S = lab(id, Object.assign({}, spec, {
+      playing: true, i: 0, prevI: 0, tt: 1, acc: 0, auto: false,
+      init() { S = this; spec.init && spec.init.call(this); rebuild(false); },
+      change(k) { spec.change && spec.change.call(this, k); if (k !== 'speed') rebuild(spec.keep && spec.keep.includes(k)); },
+      tick(dt) { if (this.tt < 1) this.tt = Math.min(1, this.tt + dt / (spec.dur || 0.8)); if (this.auto) { this.acc += dt; if (this.acc > (spec.dwell || 1.9) && this.tt >= 1) go(this.i + 1); } spec.tick && spec.tick.call(this, dt); },
+      draw(c, w, h) { const F = this.frames[this.i], Pv = this.frames[this.prevI] || F; spec.draw.call(this, c, w, h, F, Pv, ease(this.tt), this.i); if (this.tt < 1) this.dirty = true; }
+    }));
+    if (!S) return;
+    S.go = go; S.rebuild = rebuild;
+    host.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.s;
+      if (a === 'first') go(0, false); if (a === 'prev') go(S.i - 1); if (a === 'next') go(S.i + 1);
+      if (a === 'auto') { if (S.i >= S.frames.length - 1) go(0, false); S.auto = !S.auto; ab.textContent = S.auto ? 'Pause' : 'Autoplay'; } });
+    rng_.addEventListener('input', e => { e.stopPropagation(); go(+rng_.value, false); });
+    el.tabIndex = 0;
+    el.addEventListener('keydown', e => { if (e.target.closest('input,select')) return; if (e.key === 'ArrowRight') { go(S.i + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') { go(S.i - 1); e.preventDefault(); } });
+    return S;
+  }
+  /* layout helper: interpolate a point between frames */
+  const mixp = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(.05, (now - prev) / 1000); prev = now; M.T = now / 1000; M.dt = dt;
+    for (const S of labs) {
+      if (!S.vis || !S.w) continue;
+      if (S.playing) { const sp = S.k.speed ?? 1; S.t += dt * sp; S.tick && S.tick(dt * sp); S.dirty = true; }
+      if (S.dirty) {
+        S.dirty = false; const c = S.c; M.gen++; M.busy = false;
+        c.clearRect(0, 0, S.w, S.h);
+        try { S.draw && S.draw(c, S.w, S.h); } catch (e) { console.error(S.el.id, e); }
+        if (M.busy) S.dirty = true;
+        const mm = memo.get(c); if (mm && mm.size > 400) for (const [k, e] of mm) if (M.gen - e.g > 3) mm.delete(k);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* sidebar tree, one subsection at a time, progress */
+  addEventListener('DOMContentLoaded', () => {
+    const pg = document.body.dataset.lesson;
+    if (!pg) return;
+    const ld = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
+    const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+    const v = ld('aos-visited'); if (!v.includes(pg)) { v.push(pg); sv('aos-visited', v); }
+    let seen = ld('aos-seen');
+    const side = document.getElementById('side'), scrim = document.getElementById('scrim'), sbt = document.getElementById('sbt');
+    const secs = [...document.querySelectorAll('main section.ch, main section.syn')];
+    const ids = secs.map(x => x.id), all = new URLSearchParams(location.search).has('all');
+    const flat = typeof FLAT !== 'undefined' ? FLAT : [];
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const counts = () => document.querySelectorAll('.fd').forEach(f => {
+      const fls = [...f.querySelectorAll('.fl:not(.gd)')], n = fls.length, d = fls.filter(a => seen.includes(a.dataset.k)).length;
+      const ct = f.querySelector('.ct'); ct.textContent = (d || 0) + '/' + n; ct.classList.toggle('full', n > 0 && d === n);
+      fls.forEach(a => a.classList.toggle('seen', seen.includes(a.dataset.k)));
+    });
+    document.querySelectorAll('.fh').forEach(b => b.addEventListener('click', () => {
+      const f = b.parentElement, o = !f.classList.contains('open'); f.classList.toggle('open', o); b.setAttribute('aria-expanded', o);
+    }));
+    const drawer = o => { side.classList.toggle('open', o); scrim.classList.toggle('on', o); sbt.setAttribute('aria-expanded', o); };
+    sbt.addEventListener('click', () => drawer(!side.classList.contains('open')));
+    scrim.addEventListener('click', () => drawer(false));
+    addEventListener('keydown', e => { if (e.key === 'Escape') drawer(false); });
+    side.addEventListener('click', e => { if (e.target.closest('.fl')) drawer(false); });
+    const card = (x, dir) => x ? `<a class="${dir}" href="${x.l === pg ? '' : x.l + '.html'}#${x.id}"><small>${dir === 'pv' ? '← Previous' : 'Next →'}</small><b>${x.l === pg ? '' : esc(x.num) + ' · '}${esc(x.name)}</b></a>`
+      : `<a class="${dir}" href="overview.html"><small>${dir === 'pv' ? '← Back' : 'Done →'}</small><b>Course overview</b></a>`;
+    function show(id, jump) {
+      if (!ids.includes(id)) id = ids[0];
+      const cur = secs.find(x => x.id === id);
+      if (!all) secs.forEach(x => { x.hidden = x !== cur; });
+      document.querySelectorAll('.fl').forEach(a => { const on = a.dataset.k === pg + '#' + id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+      const k = pg + '#' + id; if (!seen.includes(k)) { seen.push(k); sv('aos-seen', seen); } counts();
+      const fi = flat.findIndex(x => x.l === pg && x.id === id), me = flat[fi];
+      document.getElementById('crumb').textContent = me ? (me.code ? me.code + ' · ' : '') + me.name : '';
+      document.getElementById('pn').innerHTML = all ? '' : card(flat[fi - 1], 'pv') + card(flat[fi + 1], 'nx');
+      if (me) document.title = `${me.num} ${me.name} · AOS visual notes`;
+      if (jump) scrollTo({ top: 0, behavior: 'instant' });
+    }
+    addEventListener('hashchange', () => show(location.hash.slice(1), true));
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    show(location.hash.slice(1), false); counts();
+    if (!all) { scrollTo({ top: 0, behavior: 'instant' }); addEventListener('load', () => scrollTo({ top: 0, behavior: 'instant' })); }
+    const on = side.querySelector('.fl.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  });
+
+  return { P, A, rr, txt, box, line, arrow, dot, lerp, clamp, ease, along, rng, lab, steps, mixp, reduce };
+})();
+</script><script>{
+
+const {P,A,box,txt,line,arrow,dot,lerp,clamp,ease,mixp}=K;
+const tag=(c,x,y,s,col)=>box(c,x-(s.length*6.2+12)/2,y-10,s.length*6.2+12,20,{label:s,fill:col,stroke:false,col:'#fff',size:10,r:5});
+
+/* ---------- 5a ---------- */
+K.steps('w5a',{
+  init(){this.seed=3;this.sel=[];
+    this.c.canvas.addEventListener('click',e=>{const r=this.c.canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+      let best=-1,bd=20; (this.pos||[]).forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y); if(d<bd){bd=d;best=i;}});
+      if(best<0)return; if(this.sel.length>=2)this.sel=[]; if(!this.sel.includes(best))this.sel.push(best); this.sel.length===2&&this.go(this.frames.length-1,false); this.dirty=true; this.out(this.relmsg());});},
+  act:{shuffle(){this.seed++;this.sel=[];this.rebuild(false);},clear(){this.sel=[];this.out(this.relmsg());}},
+  build(k){const r=K.rng(this.seed||3), NP=3, ev=[]; const add=(p,t,type,peer)=>{ev.push({p,t,type,peer});return ev.length-1;};
+    const used=[[],[],[]]; const slot=(p,lo,hi)=>{for(let k2=0;k2<60;k2++){const t=lo+r()*(hi-lo); if(used[p].every(u=>Math.abs(u-t)>0.07)){used[p].push(t);return t;}} return null;};
+    for(let p=0;p<NP;p++)for(let i=0;i<2;i++){const t=slot(p,0.05,0.95); if(t!=null)add(p,t,'local');}
+    this.msgs=[]; for(let m=0;m<4;m++){const a=Math.floor(r()*NP),b=(a+1+Math.floor(r()*(NP-1)))%NP; const ts=slot(a,0.05,0.72); if(ts==null)continue; const tr=slot(b,ts+0.08,Math.min(0.97,ts+0.32)); if(tr==null){used[a].pop();continue;} const s=add(a,ts,'send'),q=add(b,tr,'recv'); ev[s].peer=q; ev[q].peer=s; this.msgs.push([s,q]);}
+    const idx=ev.map((e,i)=>i).sort((x,y)=>ev[x].t-ev[y].t), clk=[0,0,0], vc=[[0,0,0],[0,0,0],[0,0,0]];
+    const F=[{cap:'Three processes, all clocks at 0. Step forward to process events in real-time order (an all-seeing observer\'s view).',done:[]}];
+    idx.forEach((i,n)=>{const e=ev[i]; let why;
+      if(e.type==='recv'){const s=ev[e.peer].C; const old=clk[e.p]; clk[e.p]=Math.max(clk[e.p],s)+1; why=`<b>Receive</b> on P${e.p}: message stamped ${s}; local clock was ${old}; C = max(${s}, ${old}) + 1 = <b>${clk[e.p]}</b>.`;}
+      else {clk[e.p]++; why=`${e.type==='send'?'<b>Send</b>':'Local event'} on P${e.p}: tick the counter → <b>${clk[e.p]}</b>.${e.type==='send'?' The message carries this timestamp.':''}`;}
+      e.C=clk[e.p]; const v=vc[e.p]; if(e.type==='recv'){const sv=ev[e.peer].V; for(let k2=0;k2<3;k2++)v[k2]=Math.max(v[k2],sv[k2]);} v[e.p]++; e.V=v.slice();
+      F.push({cap:why,done:idx.slice(0,n+1),cur:i});});
+    const tot=ev.map((e,i)=>i).sort((x,y)=>ev[x].C-ev[y].C||ev[y].p-ev[x].p); tot.forEach((i,rk)=>ev[i].rank=rk+1);
+    F.push({cap:'All clocks assigned. Click any two events to see whether one happened before the other.',done:idx.slice(),fin:1});
+    this.ev=ev; return F;},
+  hb(a,b){const x=this.ev[a].V,y=this.ev[b].V; return x.every((v,k)=>v<=y[k])&&x.some((v,k)=>v<y[k]);},
+  relmsg(){const s=this.sel; if(s.length<2)return `<span class="w">${s.length?'Pick a second event. Teal = happened before it, violet = after it, unmarked = concurrent.':'Click two events to relate them.'}</span>`;
+    const [a,b]=s, n=i=>`P${this.ev[i].p}·${this.ev[i].C}`;
+    return `<span class="w">${this.hb(a,b)?`${n(a)} → ${n(b)}: a chain of program order and messages connects them (and C ${this.ev[a].C} &lt; ${this.ev[b].C}).`:this.hb(b,a)?`${n(b)} → ${n(a)}: causally ordered.`:`${n(a)} ∥ ${n(b)}: <b>concurrent</b>. Their timestamps (${this.ev[a].C} vs ${this.ev[b].C}) say nothing about real order.`}</span>`;},
+  stat(){return this.relmsg();},
+  draw(c,w,h,F){const x0=60,x1=w-20, ys=[0,1,2].map(p=>36+p*((h-60)/2)), X=t=>lerp(x0,x1,t), done=new Set(F.done);
+    ys.forEach((y,p)=>{line(c,x0-10,y,x1,y,P.ink,2); txt(c,'P'+p,22,y,{size:13,w:700});});
+    this.msgs.forEach(([s,q])=>{const a=this.ev[s],b=this.ev[q], on=done.has(q); arrow(c,X(a.t),ys[a.p],X(b.t),ys[b.p],on?A(P.blue,.7):A(P.blue,.2),1.6);});
+    this.pos=this.ev.map(e=>[X(e.t),ys[e.p]]);
+    this.ev.forEach((e,i)=>{const [x,y]=this.pos[i], on=this.sel.includes(i), d=done.has(i), cur=F.cur===i;
+      let col=e.type==='local'?P.mute:P.blue; if(this.sel.length===1&&!on&&F.fin){if(this.hb(i,this.sel[0]))col=P.teal; else if(this.hb(this.sel[0],i))col=P.violet;}
+      dot(c,x,y,on||cur?9:6,on?P.gold:cur?P.red:d?col:A(col,.35),on?P.ink:P.bg);
+      if(d)txt(c,String(e.C),x,y-16,{size:11,w:700}); if(this.k.tot&&F.fin)txt(c,'#'+e.rank,x,y+17,{size:10,col:P.violet,w:600});});}
+});
+
+/* ---------- 5b: Lamport ME ---------- */
+K.steps('w5b',{
+  build(k){const opt=k.opt, F=[]; let sent=0;
+    const st=()=>({clk:[0,0,0],q:[[],[],[]],acks:[[],[],[]],hold:-1});
+    let S=st(); const snap=(cap,msgs,extra)=>F.push(Object.assign({cap,msgs:msgs||[],sent,S:JSON.parse(JSON.stringify(S))},extra||{}));
+    const ord=(a,b)=>a[0]-b[0]||b[1]-a[1]; // ties: higher id first
+    const enq=(p,r)=>{S.q[p].push(r);S.q[p].sort(ord);};
+    snap('Three processes; every clock is 0 and every request queue is empty. Ties will be broken by giving priority to the higher process id.');
+    S.clk[0]=1; enq(0,[1,0]); sent+=2; snap('P0 wants the lock: clock → 1, it queues its own request (1, P0) and sends <b>REQ(1, P0)</b> to P1 and P2.',[[0,1,'REQ 1'],[0,2,'REQ 1']]);
+    S.clk[2]=1; enq(2,[1,2]); sent+=2; snap('Concurrently P2 also wants it: clock → 1, queues (1, P2), sends <b>REQ(1, P2)</b>. Same timestamp as P0!',[[2,0,'REQ 1'],[2,1,'REQ 1']]);
+    S.clk[1]=2; enq(1,[1,0]); enq(1,[1,2]); S.clk[1]=3; sent+=2; S.acks[0].push(1); S.acks[2].push(1);
+    snap('P1 receives both requests (clock = max(1, 0) + 1, …). Its queue orders the tie by process id: <b>(1, P2)</b> ahead of (1, P0). P1 acknowledges both.',[[1,0,'ACK 3'],[1,2,'ACK 3']]);
+    S.clk[0]=2; enq(0,[1,2]); S.clk[2]=2; enq(2,[1,0]);
+    if(!opt){S.clk[0]=3; S.clk[2]=3; sent+=2; S.acks[2].push(0); S.acks[0].push(2); snap('P0 receives REQ(1, P2) and P2 receives REQ(1, P0). Both now have the same queue, [(1, P2), (1, P0)]. Each <b>acks</b> the other.',[[0,2,'ACK 3'],[2,0,'ACK 3']]);}
+    else {S.clk[0]=3; sent+=1; S.acks[2].push(0); snap('P0 acks P2. But P2 sees that its <b>own request precedes</b> P0\'s in the queue, so it <b>defers</b> its ack to P0.',[[0,2,'ACK 3']]);}
+    S.hold=2; snap('P2 checks: its request is at the <b>head</b> of its queue and it has heard from everyone else with later timestamps (acks from P0 and P1). <b>P2 holds the lock.</b> P0\'s head is P2\'s request, so P0 waits.',[]);
+    S.hold=-1; S.clk[2]=4; S.q=S.q.map(q=>q.filter(r=>r[1]!==2)); sent+=2; S.acks[0].push(2);
+    snap(`P2 finishes and sends <b>REL</b> to P0 and P1, which remove (1, P2) from their queues.${opt?' For P0, this release also serves as P2\'s deferred acknowledgement.':''}`,[[2,0,'REL 4'],[2,1,'REL 4']]);
+    S.hold=0; snap('P0\'s own request is now at the head and it has heard from P1 and P2 with later timestamps. <b>P0 holds the lock.</b>',[]);
+    S.hold=-1; S.q=S.q.map(q=>q.filter(r=>r[1]!==0)); sent+=2; snap(`P0 releases. Two lock acquisitions cost <b>${sent}</b> messages: ${opt?'2(N−1) = 4 for P2\'s lock (its ack to P0 was folded into the release)… the saving shows up whenever a request is deferred':'3(N−1) = 6 per lock with N = 3'}.`,[[0,1,'REL 5'],[0,2,'REL 5']]);
+    return F;},
+  draw(c,w,h,F,Pv,t){const S=F.S, bw=Math.min(190,w*0.3), pos=[[w/2,46],[16+bw/2,h-90],[w-16-bw/2,h-90]];
+    for(let p=0;p<3;p++){const [x,y]=pos[p], hold=S.hold===p; box(c,x-bw/2,y-36,bw,104,{fill:hold?A(P.red,.14):P.panel,stroke:hold?P.red:P.line,lw:hold?2.5:1.5});
+      txt(c,`P${p}  ·  clock ${S.clk[p]}${hold?'  ·  HOLDS LOCK':''}`,x,y-22,{size:12,w:700,col:hold?P.red:P.ink});
+      txt(c,'queue:',x-bw/2+10,y-2,{align:'left',size:10,col:P.mute});
+      S.q[p].forEach((r,j)=>box(c,x-bw/2+56+j*62,y-12,58,20,{label:`(${r[0]}, P${r[1]})`,fill:j===0?A(P.gold,.4):P.card,stroke:false,size:10,r:4}));
+      txt(c,'heard from: '+(S.acks[p].length?S.acks[p].map(a=>'P'+a).join(', '):'—'),x-bw/2+10,y+26,{align:'left',size:10,col:P.mute});}
+    F.msgs.forEach(([a,b,l],j)=>{const p=pos[a],q=pos[b], col=/REQ/.test(l)?P.blue:/ACK/.test(l)?P.teal:P.gold; const lo=pos[Math.min(a,b)], hi=pos[Math.max(a,b)], dx=hi[0]-lo[0], dy=hi[1]-lo[1], L=Math.hypot(dx,dy)||1, side=a<b?1:-1, ox=-dy/L*12*side, oy=dx/L*12*side;
+      const s0=[lerp(p[0],q[0],.3)+ox,lerp(p[1],q[1],.3)+oy], s1=[lerp(p[0],q[0],.7)+ox,lerp(p[1],q[1],.7)+oy], e=mixp(s0,s1,t); arrow(c,s0[0],s0[1],e[0],e[1],col,2); tag(c,(s0[0]+s1[0])/2+ox*1.6,(s0[1]+s1[1])/2+oy*1.6,l,col);});},
+  stat(F){return `<span class="hl"><b>${F.sent}</b>messages so far</span><span><b>6</b>3(N−1) per lock</span><span class="ok"><b>4</b>2(N−1) per lock</span>`;}
+});
+
+/* ---------- 5b(ii): physical clocks ---------- */
+K.lab('w5p',{ playing:false,
+  draw(c,w,h){const {k,e,mu}=this.k, need=e/(1-k), ok=mu>=need-1e-9, x0=90, x1=w-20, sc=(x1-x0)/30, y1=44, y2=h-50, send=8;
+    txt(c,'Pi clock',16,y1,{align:'left',size:12,w:700}); txt(c,'Pj clock',16,y2,{align:'left',size:12,w:700}); line(c,x0,y1,x1,y1,P.ink,2); line(c,x0,y2,x1,y2,P.ink,2);
+    for(let t=0;t<=30;t+=5){txt(c,String(t),x0+t*sc,y1-14,{size:10,col:P.mute}); txt(c,String(t),x0+t*sc,y2+16,{size:10,col:P.mute});}
+    const rr=send-e+mu*(1-k), sx=x0+send*sc, rx=clamp(x0+rr*sc,x0,x1); arrow(c,sx,y1,rx,y2,ok?P.teal:P.red,2.5); dot(c,sx,y1,6,P.blue); dot(c,rx,y2,6,ok?P.teal:P.red);
+    txt(c,'send at 8',sx,y1+16,{size:11,w:600,col:P.blue}); txt(c,`Pj reads ${rr.toFixed(2)}`,clamp(rx,x0+40,x1-40),y2-16,{size:11,w:600,col:ok?P.teal:P.red});
+    this.out(`<span class="${ok?'ok':'bad'}"><b>${ok?'No anomaly':'Anomaly'}</b>receive ${ok?'after':'before'} send in clock time</span><span><b>${need.toFixed(2)} ms</b>needed: ε / (1 − k)</span><span><b>${mu.toFixed(1)} ms</b>actual μ</span><span class="w">Worst case: Pj's clock lags Pi's by ε and runs slow by k; the message must take long enough for Pj's clock to pass the send time.</span>`);}
+});
+
+/* ---------- 5c: RPC latency walk ---------- */
+K.steps('w5c',{
+  keep:['sd','ov','sp','pr'],
+  act:{all(){['sd','ov','sp','pr'].forEach(n=>this.set(n,true)); this.rebuild(true);},none(){['sd','ov','sp','pr'].forEach(n=>this.set(n,false)); this.rebuild(true);}},
+  build(k){const sd=k.sd, ov=k.ov, sp=k.sp, pr=k.pr; const S=[
+      ['Client call',`Set up args and trap. ${sd?'The kernel reads a <b>shared descriptor</b> and builds the packet straight from the client stack — no stub copy.':'The client stub marshals args into an RPC message (copy 1), and the kernel copies it into its buffer (copy 2).'} ${sp?'The call is short, so the client will <b>spin</b> rather than switch out.':ov?'Context switch #1 (client out) is overlapped with sending.':'Context switch #1: the kernel switches the blocked client out.'}`,(sd?6:14)+(sp?0:ov?2:8),sd?0:2,sp?0:1],
+      ['Controller',`The controller DMAs the packet into its buffer and puts it on the wire (the unavoidable hardware copy).${pr?' A hardware checksum is computed on the way.':' A software checksum was computed first.'}`,pr?4:9,1,0],
+      ['Time on wire','Propagation and transmission; depends on bandwidth — often the smaller part of the total on a LAN.',10,0,0],
+      ['Interrupt handling',`The packet arrives as an interrupt; the OS moves it from the controller buffer to memory. Context switch #2 into the server${ov?', overlapped with interrupt handling':''}.`,ov?6:10,1,1],
+      ['Server setup','Locate and dispatch the server procedure and unmarshal the arguments.',sd?5:8,sd?0:1,0],
+      ['Server execution','The procedure runs.',12,0,0],
+      ['Reply',`Results go back the same way. ${pr?'No low-level ack (the result is the ack); server buffering overlapped with sending.':'The server buffers the reply for retransmission and waits for low-level acks.'} ${ov?'Switch #3 overlapped.':'Context switch #3: server switches out.'}`,(pr?14:26)+(ov?0:6),sd?1:2,ov?0:1],
+      ['Client resumes',`${sp?'The spinning client picks the result up immediately — no switch.':'Context switch #4 back into the client, which unmarshals the result.'}`,sp?3:9,sd?0:1,sp?0:1]];
+    let tot=0,cp=0,cs=0; const F=[{cap:'An RPC on a LAN, step by step. Toggle the fixes below and step again to see which costs disappear.',tot,cp,cs,S,i:-1}];
+    S.forEach(([n,cap,cost,c1,c2],i)=>{tot+=cost;cp+=c1;cs+=c2; F.push({cap:`<b>${n}</b> (+${cost} µs): ${cap}`,tot,cp,cs,S,i});});
+    F.push({cap:`Round trip ≈ <b>${tot} µs</b> with ${cp} software copies and ${cs} context switches. The wire was only 10 µs of it.`,tot,cp,cs,S,i:S.length});
+    return F;},
+  draw(c,w,h,F,Pv,t){const S=F.S, tot=S.reduce((s,x)=>s+x[2],0), sc=(w-32)/Math.max(140,tot), cols=[P.red,P.gold,P.blue,P.violet,P.red,P.teal,P.gold,P.violet];
+    let x=16; S.forEach(([n,,cost],i)=>{const ww=cost*sc, on=i<=F.i; box(c,x,40,Math.max(1,ww-2),46,{fill:on?cols[i]:A(cols[i],.15),stroke:i===F.i?P.ink:false,lw:2,r:4}); if(ww>40)txt(c,String(cost),x+ww/2,63,{size:11,w:700,col:on?'#fff':P.mute}); x+=ww;});
+    txt(c,'cost of each step (µs) — highlighted as you step',16,24,{align:'left',size:11,col:P.mute});
+    S.forEach(([n],i)=>{const cw=(w-32)/4, X=16+(i%4)*cw, Y=110+Math.floor(i/4)*26; box(c,X,Y-7,12,12,{fill:cols[i],stroke:false,r:2}); txt(c,n,X+18,Y,{align:'left',size:11,w:i===F.i?700:500});});
+    txt(c,`${F.tot} µs so far`,16,h-20,{align:'left',size:18,w:700});},
+  stat(F){return `<span class="hl"><b>${F.tot} µs</b>latency so far</span><span><b>${F.cp}</b>software copies</span><span><b>${F.cs}</b>context switches on the path</span>`;}
+});
+
+/* ---------- 5d: active network ---------- */
+K.steps('w5d',{
+  build(k){const sp=k.spoof; const F=[];
+    F.push({cap:'An application hands its payload and QoS to the <b>ANTS toolkit</b>, which builds a capsule: ANTS header (<b>type</b> = fingerprint of the multicast code, <b>prev</b> = sender) + payload. The normal stack adds an IP header.',at:'S',cache:{S:1},cap2:1});
+    F.push({cap:'R1 is an ordinary router: it ignores the ANTS header and forwards by IP destination — the core network is unchanged.',at:'R1',cache:{S:1}});
+    F.push({cap:'A1 is an <b>active node</b> that has never seen this type. It asks the <b>prev</b> node (S) for the code.',at:'A1',cache:{S:1},fetch:['A1','S']});
+    if(sp){F.push({cap:'Bogus code comes back. A1 computes its fingerprint: it does <b>not</b> match the capsule\'s type field, so the code is rejected and the capsule dropped. Code spoofing defeated.',at:'A1',cache:{S:1},bad:1});
+      F.push({cap:'Higher layers (transport) retransmit, exactly as with a lost IP packet. The retransmitted capsule triggers a fresh fetch from S.',at:'S',cache:{S:1}});
+      F.push({cap:'This time the genuine code arrives, its fingerprint matches, A1 runs it in the Java sandbox and stores it in its <b>soft store</b>.',at:'A1',cache:{S:1,A1:1},fetch:['S','A1']});}
+    else F.push({cap:'S sends the code. A1 computes its fingerprint, it matches the type field, so A1 runs it (in a Java sandbox) and caches it in its <b>soft store</b>.',at:'A1',cache:{S:1,A1:1},fetch:['S','A1']});
+    F.push({cap:'The code demultiplexes: A1 is the branch point, so it sends one copy toward each receiver group. prev is now A1.',at:'A1',cache:{S:1,A1:1},fan:1});
+    F.push({cap:'A2 and A3 (also active, first time) each fetch the code from <b>A1</b>, verify, run and cache it, then deliver to their receivers.',at:'A23',cache:{S:1,A1:1,A2:1,A3:1},fetch2:1});
+    F.push({cap:'The next capsule of the flow finds the code in every soft store — no fetches. Flow locality: only the first capsule pays.',at:'all',cache:{S:1,A1:1,A2:1,A3:1},fast:1});
+    F.push({cap:'Much later A2\'s soft store has evicted the code and A1\'s too. A new capsule at A2 asks prev, which no longer has it: the capsule is <b>dropped</b>, and end-to-end recovery takes over.',at:'A2',cache:{S:1,A3:1},drop:1});
+    return F;},
+  draw(c,w,h,F,Pv,t){const N={S:[0.06,0.5],R1:[0.25,0.5],A1:[0.45,0.5],A2:[0.66,0.25],A3:[0.66,0.75],D1:[0.9,0.12],D2:[0.9,0.38],D3:[0.9,0.62],D4:[0.9,0.88]}, X=([x,y])=>[16+x*(w-32),16+y*(h-46)];
+    const E=[['S','R1'],['R1','A1'],['A1','A2'],['A1','A3'],['A2','D1'],['A2','D2'],['A3','D3'],['A3','D4']];
+    E.forEach(([a,b])=>line(c,...X(N[a]),...X(N[b]),P.line,2.5));
+    Object.entries(N).forEach(([id,p])=>{const [x,y]=X(p), act=/^A/.test(id), d=/^D/.test(id), has=F.cache[id];
+      if(d){box(c,x-18,y-12,36,24,{label:id,fill:A(P.blue,.12),stroke:P.blue,size:10,r:5});return;}
+      dot(c,x,y,20,id==='S'?A(P.gold,.3):act?A(P.teal,has?.35:.1):P.card,id==='S'?P.gold:act?P.teal:P.edge); txt(c,id,x,y,{size:11,w:700});
+      if(act||id==='S')txt(c,has?'code cached':'no code',x,y+30,{size:9,col:has?P.teal:P.mute,w:600});});
+    const mv=(a,b,col)=>{const p=X(N[a]),q=X(N[b]),e=mixp(p,q,t); arrow(c,p[0],p[1],e[0],e[1],col,2.2);};
+    if(F.fetch){mv(F.fetch[0],F.fetch[1],F.fetch[1]==='S'?P.gold:P.violet); tag(c,(X(N[F.fetch[0]])[0]+X(N[F.fetch[1]])[0])/2,X(N.A1)[1]-30,F.fetch[1]==='S'?'need code (prev = S)':'code',P.violet);}
+    if(F.bad)tag(c,X(N.A1)[0],X(N.A1)[1]-34,'fingerprint mismatch → drop',P.red);
+    if(F.drop)tag(c,X(N.A2)[0],X(N.A2)[1]-34,'prev lacks code → drop',P.red);
+    if(F.fan){mv('A1','A2',P.blue); mv('A1','A3',P.blue);}
+    if(F.fetch2){mv('A2','D1',P.blue);mv('A2','D2',P.blue);mv('A3','D3',P.blue);mv('A3','D4',P.blue);}
+    if(F.fast){E.forEach(([a,b])=>mv(a,b,P.teal));}
+    if(F.at==='S'||F.at==='R1'){const p=X(N[F.at]), bx=clamp(p[0]-70,8,w-148); box(c,bx,p[1]-54,140,22,{label:'IP | type, prev | data',fill:P.blue,stroke:false,col:'#fff',size:10,r:5});}},
+  stat(){return '';}
+});
+
+/* ---------- 5e: Ensemble ---------- */
+K.steps('w5e',{
+  build(k){if(k.m==='cycle'){const L=['IOA abstract spec','IOA concrete spec','OCaml with Ensemble','NuPrl (unoptimized)','NuPrl (optimized)','OCaml (optimized)'];
+      const C=['Write the <b>abstract behavioural specification</b> of each component in IOA and prove it has the required properties (IOA has a composition operator).',
+        'Refine it into a <b>concrete behavioural specification</b> — still provable, now closer to code.',
+        'Implement it in <b>OCaml</b> by assembling Ensemble\'s micro-protocols into a stack. Modular, but unoptimized: layer crossings, marshaling between layers, GC.',
+        'Mechanically convert the OCaml code into <b>NuPrl</b> code.',
+        'The NuPrl <b>theorem prover</b> optimizes it: collapse layers, compress headers, explicit memory management, and derive common-case predicates with bypass code — each step proven equivalent.',
+        'Convert back to <b>optimized OCaml</b>, ready to deploy: modular design, near-monolithic performance.'];
+      return L.map((l,i)=>({cap:C[i],i,L}));}
+    const lay=['Membership','Total order','Reliable delivery','Flow control','Fragmentation'], F=[];
+    F.push({cap:'An outgoing message arrives at the composed stack.',lay,at:-1});
+    if(k.ccp){F.push({cap:'The generated code first evaluates the <b>common-case predicate</b> (e.g. no membership change pending, in-order, fits in one fragment). It holds.',lay,at:'ccp'});
+      F.push({cap:'So the message takes the <b>fused bypass</b>: one compressed header and straight-line code for all five layers, no layer boundaries.',lay,at:'bypass'});
+      F.push({cap:'Sent. Cost ≈ CCP check + fused path — a fraction of the full stack.',lay,at:'net',cost:12});}
+    else {F.push({cap:'The common-case predicate is <b>false</b> (say, a membership change is pending), so the message must run the full verified stack.',lay,at:'ccp'});
+      lay.forEach((l,i)=>F.push({cap:`<b>${l}</b> layer: its own header and processing, plus a boundary crossing.`,lay,at:i}));
+      F.push({cap:'Sent the slow, general way. Correctness is the same either way; only the rare case pays full price.',lay,at:'net',cost:48});}
+    return F;},
+  draw(c,w,h,F,Pv,t){if(this.k.m==='cycle'){const n=F.L.length, bw=(w-32)/n; F.L.forEach((l,i)=>{const x=16+i*bw, on=i===F.i, done=i<F.i; box(c,x+4,60,bw-8,90,{fill:on?A(P.blue,.2):done?A(P.teal,.12):P.panel,stroke:on?P.blue:done?P.teal:P.line,lw:on?2.5:1.5});
+        const words=l.split(' '); words.forEach((wd,j)=>txt(c,wd,x+bw/2,84+j*15,{size:11,w:on?700:500})); if(i<n-1)arrow(c,x+bw-4,105,x+bw+4,105,P.mute,1.5);});
+      ['Specify','Implement','Optimize'].forEach((s,i)=>{const x=16+[0,2,3][i]*bw, ww=[2,1,3][i]*bw; box(c,x+4,170,ww-8,26,{label:s,fill:P.card,size:11});});
+      txt(c,['IOA','IOA','OCaml','NuPrl','NuPrl','OCaml'][F.i],w/2,230,{size:20,w:700,col:P.blue}); return;}
+    const lay=F.lay, sx=Math.min(220,w*0.42), lh=34;
+    box(c,16,12,sx,26,{label:'Application',fill:A(P.blue,.12),stroke:P.blue,size:12});
+    lay.forEach((l,i)=>box(c,16,46+i*(lh+4),sx,lh,{label:l,fill:F.at===i?A(P.red,.2):P.panel,stroke:F.at===i?P.red:P.line,size:12}));
+    const by=46+lay.length*(lh+4); box(c,16,by,sx,26,{label:'Network',fill:F.at==='net'?A(P.teal,.2):P.card,size:12});
+    const bx=16+sx+24, bw=Math.min(180,w-bx-16); box(c,bx,46,bw,34,{label:'CCP check',fill:F.at==='ccp'?A(P.gold,.3):P.panel,stroke:P.gold,size:12});
+    box(c,bx,96,bw,lay.length*(lh+4)-56,{label:'fused bypass',sub:'one header, no boundaries',fill:F.at==='bypass'?A(P.teal,.2):P.panel,stroke:P.teal});
+    if(F.cost)txt(c,F.cost+' µs',bx+bw/2,by+12,{size:18,w:700,col:F.cost>20?P.red:P.teal});},
+  stat(){return '';}
+});
+
+}</script></body></html>
