@@ -459,7 +459,7 @@ section.ch h2,.syn h2,.ch h2.pph{font-size:clamp(22px,2.4vw,28px)}
 <div class="lab" id="w2b">
 <div class="bar"><span class="ttl">Inside SPIN</span>
 <div class="tabs" data-k="m"><button data-v="ev" class="on">Events &amp; handlers</button><button data-v="dom">Create · resolve · combine</button></div></div>
-<canvas style="--h:420px"></canvas>
+<canvas style="--h:470px"></canvas>
 <div class="stp"></div>
 <div class="ctl"><label class="ck"><input type="checkbox" name="guard" checked> Handlers have guards (packet is TCP)</label></div>
 <div class="read"></div></div>
@@ -1092,7 +1092,7 @@ K.steps('w2b',{
       {cap:'The IP handler finishes and raises its own event, “IP packet arrived”.',on:['ip','ipev'],e:[['ip','ipev']]},
       {cap:g?'Three handlers are registered for it (<b>one-to-many</b>), but each has a guard. The packet is TCP, so only the TCP guard is satisfied.':'Three handlers are registered (<b>one-to-many</b>). With no guards the dispatcher runs all of them, in an order SPIN chooses, so designers cannot rely on it.',on:g?['ipev','tcp']:['ipev','udp','tcp','icmp'],e:g?[['ipev','tcp']]:[['ipev','icmp'],['ipev','udp'],['ipev','tcp']],x:g?['udp','icmp']:[]},
       {cap:'A later packet is ICMP: its handler raises “ICMP packet arrived”, which has exactly one client, the ping program: <b>one-to-one</b>.',on:['icmp','icmpev','ping'],e:[['icmp','icmpev'],['icmpev','ping']]},
-      {cap:'Every arrow above was a dispatch by SPIN: a procedure call inside one hardware address space. Extensibility without the microkernel\'s crossing cost.',on:['eth','atm','ip','ipev','udp','tcp','icmp','icmpev','ping'],e:[]}];
+      {cap:'Every arrow above was a dispatch by SPIN: a procedure call inside one hardware address space. Extensibility without the microkernel\'s crossing cost.',on:['eth','atm','ip','ipev','udp','tcp','icmp','icmpev','ping','udpev','tcpev','rpc','http'],e:[]}];
     return [
       {cap:'An extension writer codes a memory manager in Modula-3 with well-defined entry points: <code>alloc</code>, <code>dealloc</code>, <code>reclaim</code>.',show:['obj']},
       {cap:'<b>Create</b>: SPIN initializes the object file as a logical protection domain and exports its entry-point names.',show:['obj','mm']},
@@ -1101,26 +1101,44 @@ K.steps('w2b',{
       {cap:'<b>Combine</b>: the translation domain and the page allocator are merged into one aggregate “virtual memory” domain that exports the union of their entry points.',show:['obj','mm','vm','tr','agg']},
       {cap:'Different apps can bind to different implementations: P1 uses memory manager 1, P2 a custom one, while both share one network stack. Each stack is its own “mound” on the same hardware.',show:['obj','mm','vm','tr','agg','p1','p2','net']}];},
   draw(c,w,h,F,Pv,t){
-    if(this.k.m==='ev'){/* the lecture's protocol graph, bottom-up: events are ovals, handlers are boxes */
-      const cx=w/2, dx=Math.min(200,w*0.24), y0=h-34, gy=(h-60)/6;
-      const N={eth:[cx-dx*0.8,y0,'Ethernet packet','ev'],atm:[cx+dx*0.8,y0,'ATM packet','ev'],ip:[cx,y0-gy,'IP handler','h'],ipev:[cx,y0-2*gy,'IP packet arrived','ev'],
-        icmp:[cx-dx,y0-3*gy,'ICMP handler','h'],udp:[cx,y0-3*gy,'UDP handler','h'],tcp:[cx+dx,y0-3*gy,'TCP handler','h'],icmpev:[cx-dx,y0-4*gy,'ICMP packet arrived','ev'],ping:[cx-dx,y0-5*gy,'ping program','h']};
-      const gd={udp:'guard: UDP?',tcp:'guard: TCP?',icmp:'guard: ICMP?'}, bw=Math.min(150,dx*0.8), bh=34;
-      txt(c,'one hardware address space · every arrow is a SPIN dispatch (a procedure call)',w/2,14,{size:10.5,col:P.teal});
-      Object.entries(N).forEach(([id,[x,y,l,kd]])=>{const on=F.on.includes(id), xx=(F.x||[]).includes(id), st=on?P.blue:xx?P.red:P.line, fl=on?A(P.blue,.16):xx?A(P.red,.08):P.panel;
-        if(kd==='ev'){c.beginPath(); c.ellipse(x,y,bw/2+6,15,0,0,Math.PI*2); c.fillStyle=fl; c.fill(); c.strokeStyle=st; c.lineWidth=on?2:1.5; c.stroke(); txt(c,l,x,y,{size:11,w:600});}
-        else box(c,x-bw/2,y-bh/2,bw,bh,{label:l,sub:this.k.guard&&gd[id]?(xx?'✕ '+gd[id].replace('?',' false'):gd[id]):null,subcol:xx?P.red:P.mute,fill:fl,stroke:st,lw:on?2:1.5,size:11});});
-      const ed=(id,up)=>{const [x,y,,kd]=N[id]; return [x,y+(up?-1:1)*(kd==='ev'?15:bh/2)];};
-      const all=[['eth','ip'],['atm','ip'],['ip','ipev'],['ipev','icmp'],['ipev','udp'],['ipev','tcp'],['icmp','icmpev'],['icmpev','ping']];
-      all.forEach(([a,b])=>{const p=ed(a,true),q=ed(b,false); line(c,p[0],p[1],q[0],q[1],A(P.ink,.14),1.2);});
-      (F.e||[]).forEach(([a,b])=>{const p=ed(a,true),q=ed(b,false); send(c,[p,q],Pv===F?1:t,P.blue,null,{lw:2.2});});
-    } else {const L={obj:[16,20,'memmgr.o','Modula-3 object file'],mm:[16,110,'Memory manager','logical domain'],vm:[w*0.38,110,'Video VM ext.','target domain'],tr:[w*0.38,200,'Translation','logical domain'],
-        agg:[w*0.36-8,96,'',''],p1:[w-150,30,'P1 → mem mgr 1',''],p2:[w-150,90,'P2 → custom mgr',''],net:[w-150,170,'Shared net stack','used by both']};
-      if(F.show.includes('agg')){box(c,w*0.38-10,98,160,160,{fill:A(P.gold,.06),stroke:P.gold,dash:[5,4]}); txt(c,'combined: virtual memory',w*0.38+70,90,{size:10,col:P.gold,w:700});}
-      ['obj','mm','vm','tr','p1','p2','net'].forEach(id=>{if(!F.show.includes(id))return; const [x,y,l,s]=L[id], hot=(F.hot||[]).includes(id), nu=!Pv.show.includes(id);
-        c.globalAlpha=nu?t:1; box(c,x,y,140,48,{label:l,sub:s||null,fill:hot?A(P.teal,.2):id==='obj'?P.card:A(P.blue,.1),stroke:hot?P.teal:id==='obj'?P.edge:P.blue,size:12}); c.globalAlpha=1;});
-      if(F.show.includes('mm')&&!F.show.includes('vm'))arrow(c,86,68,86,108,P.mute,1.5);
-      (F.e||[]).forEach(([a,b,l])=>{const [x1,y1]=L[a],[x2,y2]=L[b]; const sx=x1, sy=y1+24, ex=x2+140, ey=y2+24; arrow(c,sx,sy,lerp(sx,ex,t),ey,l==='call'?P.teal:P.gold,2); txt(c,l,(sx+ex)/2,sy-10,{size:11,w:700,col:l==='call'?P.teal:P.gold});});
+    if(this.k.m==='ev'){/* the lecture's SPIN protocol graph, bottom-up: events are ovals, handlers are boxes */
+      const tt=Pv===F?1:t, top=40, gy=(h-top-30)/6, Y=r=>h-26-r*gy, X=f=>w*f, bw=Math.min(160,w*0.2), bh=34, ry=16;
+      const N={eth:[.36,0,'Ethernet packet arrived','ev'],atm:[.64,0,'ATM packet arrived','ev'],ip:[.5,1,'IP handler','h'],ipev:[.5,2,'IP packet arrived','ev'],
+        icmp:[.2,3,'ICMP handler','h'],udp:[.5,3,'UDP handler','h'],tcp:[.8,3,'TCP handler','h'],
+        icmpev:[.2,4,'ICMP packet arrived','ev'],udpev:[.5,4,'UDP packet arrived','ev'],tcpev:[.8,4,'TCP packet arrived','ev'],
+        ping:[.2,5,'ping','h'],rpc:[.5,5,'RPC','h'],http:[.8,5,'HTTP','h']};
+      const gd={udp:'guard: UDP?',tcp:'guard: TCP?',icmp:'guard: ICMP?'};
+      const ed=[['eth','ip'],['atm','ip'],['ip','ipev'],['ipev','icmp'],['ipev','udp'],['ipev','tcp'],['icmp','icmpev'],['udp','udpev'],['tcp','tcpev'],['icmpev','ping'],['udpev','rpc'],['tcpev','http']];
+      const half=id=>N[id][3]==='ev'?ry:bh/2, P0=id=>[X(N[id][0]),Y(N[id][1])];
+      const path=(a,b)=>{const [x1,y1]=P0(a),[x2,y2]=P0(b), ya=y1-half(a), yb=y2+half(b), ym=(ya+yb)/2; return Math.abs(x1-x2)<2?[[x1,ya],[x2,yb]]:[[x1,ya],[x1,ym],[x2,ym],[x2,yb]];};
+      const poly=(pts,col,lw)=>{c.beginPath(); pts.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.strokeStyle=col; c.lineWidth=lw; c.stroke();};
+      txt(c,'Every arrow is the SPIN dispatcher calling a handler: a procedure call inside one hardware address space',w/2,16,{size:11,col:P.teal});
+      ed.forEach(([a,b])=>poly(path(a,b),A(P.ink,.16),1.3));
+      (F.e||[]).forEach(([a,b])=>send(c,path(a,b),tt,P.blue,'dispatch',{lw:2.4,at:.5,dx:34,dy:0}));
+      Object.entries(N).forEach(([id,[fx,r,l,kd]])=>{const x=X(fx), y=Y(r), on=F.on.includes(id), xx=(F.x||[]).includes(id), st=on?P.blue:xx?P.red:P.line, fl=on?A(P.blue,.16):xx?A(P.red,.08):P.panel;
+        if(kd==='ev'){c.beginPath(); c.ellipse(x,y,bw/2+8,ry,0,0,Math.PI*2); c.fillStyle=fl; c.fill(); c.strokeStyle=st; c.lineWidth=on?2:1.4; c.stroke(); txt(c,l,x,y,{size:11,w:600,col:on?P.ink:P.mute});}
+        else box(c,x-bw/2,y-bh/2,bw,bh,{label:l,sub:this.k.guard&&gd[id]?(xx?'✕ '+gd[id].replace('?',' false'):gd[id]):null,subcol:xx?P.red:P.mute,fill:fl,stroke:st,lw:on?2:1.4,size:11.5,col:on?P.ink:P.mute});});
+    } else {/* build an extension (left) and the customized OS it yields (right), like the lecture's “mounds” picture */
+      const tt=Pv===F?1:t, sh=id=>F.show.includes(id), nu=id=>!Pv.show.includes(id), bw=Math.min(170,w*0.2), bh=48;
+      const L={obj:[w*0.15,h*0.17],mm:[w*0.15,h*0.47],vm:[w*0.45,h*0.47],tr:[w*0.45,h*0.74]};
+      const nb=(id,l,sub,o={})=>{const [x,y]=L[id]; c.globalAlpha=nu(id)?tt:1; box(c,x-bw/2,y-bh/2,bw,bh,{label:l,sub,fill:o.fill||A(P.blue,.1),stroke:o.stroke||P.blue,size:12}); c.globalAlpha=1;};
+      txt(c,'Building an extension',w*0.3,18,{size:11,w:700,col:P.mute});
+      if(sh('agg')){c.globalAlpha=nu('agg')?tt:1; box(c,L.vm[0]-bw/2-12,L.vm[1]-bh/2-26,bw+24,L.tr[1]-L.vm[1]+bh+38,{fill:A(P.gold,.06),stroke:P.gold,dash:[5,4]}); txt(c,'combined: virtual memory',L.vm[0],L.vm[1]-bh/2-14,{size:10.5,w:700,col:P.gold}); c.globalAlpha=1;}
+      if(sh('obj'))nb('obj','memmgr.o','Modula-3 object file',{fill:P.card,stroke:P.edge});
+      if(sh('mm')){nb('mm','Memory manager','logical protection domain',(F.hot||[]).includes('mm')?{fill:A(P.teal,.2),stroke:P.teal}:{}); const a=[L.obj[0],L.obj[1]+bh/2],b=[L.mm[0],L.mm[1]-bh/2]; if(nu('mm'))send(c,[a,b],tt,P.mute,'create',{dx:40,dy:0}); else {arrow(c,a[0],a[1],b[0],b[1],P.mute,1.5); txt(c,'create',a[0]+36,(a[1]+b[1])/2,{size:10.5,w:700,col:P.mute});}}
+      if(sh('vm'))nb('vm','Video VM extension','target domain',(F.hot||[]).includes('vm')?{fill:A(P.teal,.2),stroke:P.teal}:{});
+      if(sh('tr'))nb('tr','Translation','logical protection domain');
+      (F.e||[]).forEach(([a,b,l])=>{const p=[L[a][0]-bw/2,L[a][1]],q=[L[b][0]+bw/2,L[b][1]], col=l==='call'?P.teal:P.gold; send(c,[p,q],tt,col,l==='call'?'call = pointer dereference':'resolve names',{dy:-38});});
+      /* right: the customized OS */
+      const rx=w*0.62, rw=w-16-rx, cx=rx+rw/2;
+      if(sh('p1')){c.globalAlpha=nu('p1')?tt:1;
+        txt(c,'The customized OS',cx,18,{size:11,w:700,col:P.mute});
+        const e=(x,y,rx_,l,col)=>{c.beginPath(); c.ellipse(x,y,rx_,17,0,0,Math.PI*2); c.fillStyle=A(col,.12); c.fill(); c.strokeStyle=col; c.lineWidth=1.6; c.stroke(); txt(c,l,x,y,{size:11,w:600});};
+        e(rx+rw*0.25,h*0.13,rw*0.2,'P1',P.blue); e(rx+rw*0.75,h*0.13,rw*0.2,'P2',P.blue);
+        e(rx+rw*0.25,h*0.33,rw*0.22,'mem mgr 1',P.violet); e(rx+rw*0.75,h*0.33,rw*0.22,'custom mem mgr',P.violet); e(cx,h*0.53,rw*0.3,'shared network stack',P.teal);
+        line(c,rx+rw*0.25,h*0.13+17,rx+rw*0.25,h*0.33-17,P.mute,1.4); line(c,rx+rw*0.75,h*0.13+17,rx+rw*0.75,h*0.33-17,P.mute,1.4); line(c,rx+rw*0.25,h*0.33+17,cx-20,h*0.53-17,P.mute,1.4); line(c,rx+rw*0.75,h*0.33+17,cx+20,h*0.53-17,P.mute,1.4);
+        box(c,rx,h*0.68,rw,36,{label:'SPIN',fill:A(P.violet,.12),stroke:P.violet,size:12}); box(c,rx,h*0.68+48,rw,36,{label:'Hardware',fill:A(P.teal,.08),stroke:P.teal,size:12,col:P.teal});
+        c.globalAlpha=1;}
     }},
   stat(F){return `<span class="ok"><b>0</b>border crossings</span><span><b>procedure call</b>cost of each hop</span>`;}
 });
