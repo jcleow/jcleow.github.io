@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AOS visual notes</title><meta name="claude:search" content="A visual study guide for Advanced Operating Systems (CS 6210), lesson by lesson from OS structure to security. An interactive curriculum graph links ten lesson pages, each full of animated canvases with adjustable sliders for locks, barriers, clocks, paging, RPC, recovery and more. Filter by module, search topics and track which lessons you have opened."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet"><script>try{var t=localStorage.getItem('aos-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><style>:root{color-scheme:light dark;--bg:#f4ebe0;--panel:#fbf7f1;--card:#efe5d6;--ink:#1d1b18;--mute:#6f6961;--line:#dccfbe;--edge:#b6ac9f;--sage:#cfe3b2;--sageink:#12240f;--blue:#3f6b2c;--teal:#2a7a70;--red:#a33a2c;--gold:#b8701f;--violet:#3f6aa8;--grid:rgba(120,92,55,.035);--grid2:rgba(120,92,55,.075);--iso:rgba(18,36,15,.05)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}}:root[data-theme=dark]{color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}:root[data-theme=light]{color-scheme:light}
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AOS visual notes</title><meta name="claude:search" content="A visual study guide for Advanced Operating Systems (CS 6210), lesson by lesson from OS structure to security. An interactive curriculum graph links ten lesson pages, each full of animated canvases with adjustable sliders for locks, barriers, clocks, paging, RPC, recovery and more. Filter by module and search topics."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet"><script>try{var t=localStorage.getItem('aos-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><style>:root{color-scheme:light dark;--bg:#f4ebe0;--panel:#fbf7f1;--card:#efe5d6;--ink:#1d1b18;--mute:#6f6961;--line:#dccfbe;--edge:#b6ac9f;--sage:#cfe3b2;--sageink:#12240f;--blue:#3f6b2c;--teal:#2a7a70;--red:#a33a2c;--gold:#b8701f;--violet:#3f6aa8;--grid:rgba(120,92,55,.035);--grid2:rgba(120,92,55,.075);--iso:rgba(18,36,15,.05)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}}:root[data-theme=dark]{color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px;scroll-behavior:smooth}
 body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:-1px -1px;color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -125,7 +125,7 @@ background-image:repeating-linear-gradient(30deg,var(--iso) 0 1px,transparent 1p
 .fh .chev{flex:none;color:var(--mute);transition:transform .15s}.fd.open .chev{transform:rotate(90deg)}
 .fh .fic{flex:none}
 .fh .nm{flex:1;line-height:1.3}
-.fh .ct{font-size:11.5px;color:var(--mute);font-weight:500;font-variant-numeric:tabular-nums}
+
 .fh .ct.full{color:var(--teal);font-weight:700}
 .fd ul{list-style:none;margin:2px 0 8px 14px;padding:2px 0 2px 16px;border-left:1.5px solid var(--edge);display:none}
 .fd.open ul{display:block}
@@ -356,14 +356,14 @@ details.labx>summary b.fno{font-family:'JetBrains Mono',monospace;color:var(--mu
 .card .tp span{font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:3px 10px}
 .empty{color:var(--mute);padding:20px 0}
 </style>
-<header class="top ix-top"><div class="wrap"><a class="brand" href="overview.html">Advanced Operating Systems</a><span class="ixr"><button class="sbx" type="button" data-search-open aria-label="Search topics" aria-keyshortcuts="Meta+K Control+K"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="sl">Search topics</span><kbd class="kb"><span class="mk">⌘</span>K</kbd></button><span class="prog">Opened <b id="pc">0</b>/10 lessons</span><button class="thm" type="button" data-theme-toggle aria-label="Switch to dark mode"><svg class="sun" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9L13 13M13 3l-1.1 1.1M4.1 11.9L3 13"/></g></svg><svg class="moon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A5.8 5.8 0 0 1 5.8 2.5a5.8 5.8 0 1 0 7.7 7.7z" fill="currentColor"/></svg><span class="tl">Dark</span></button></span></div></header>
+<header class="top ix-top"><div class="wrap"><a class="brand" href="overview.html">Advanced Operating Systems</a><span class="ixr"><button class="sbx" type="button" data-search-open aria-label="Search topics" aria-keyshortcuts="Meta+K Control+K"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="sl">Search topics</span><kbd class="kb"><span class="mk">⌘</span>K</kbd></button><button class="thm" type="button" data-theme-toggle aria-label="Switch to dark mode"><svg class="sun" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9L13 13M13 3l-1.1 1.1M4.1 11.9L3 13"/></g></svg><svg class="moon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A5.8 5.8 0 0 1 5.8 2.5a5.8 5.8 0 1 0 7.7 7.7z" fill="currentColor"/></svg><span class="tl">Dark</span></button></span></div></header>
 <div class="ihero"><div class="wrap g">
 <div>
 <div style="font-size:15px;opacity:.85">Georgia Tech OMSCS · CS 6210 Advanced Operating Systems</div>
 <h1>A visual summary of AOS</h1>
 <p>Short notes and step-through animations for every lecture, from OS structure to security.</p>
 <div class="stats"><div><b>10</b>lessons</div><div><b>44</b>chapters</div><div><b id="nl">—</b>animations</div><div><b>5</b>modules</div></div>
-<div class="cta"><a href="l02.html">Start with L02</a><a class="ghost" id="cont" href="l02.html">Continue next</a><button class="ghost" id="rst" type="button">Reset progress</button></div>
+<div class="cta"><a href="l02.html">Start with L02</a></div>
 </div>
 <div class="graph"><div class="gw"><svg id="cg" role="img" aria-label="Curriculum graph of the ten lessons"></svg></div><div class="cap" id="cgc" style="color:var(--mute)">Hover a lesson to preview it; click to open it. Arrows show which ideas build on which.</div></div>
 </div></div>
@@ -771,18 +771,11 @@ const K = (() => {
     if (!pg) return;
     const ld = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
     const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
-    const v = ld('aos-visited'); if (!v.includes(pg)) { v.push(pg); sv('aos-visited', v); }
-    let seen = ld('aos-seen');
     const side = document.getElementById('side'), scrim = document.getElementById('scrim'), sbt = document.getElementById('sbt');
     const secs = [...document.querySelectorAll('main section.ch, main section.syn')];
     const ids = secs.map(x => x.id), all = new URLSearchParams(location.search).has('all');
     const flat = typeof FLAT !== 'undefined' ? FLAT : [];
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const counts = () => document.querySelectorAll('.fd').forEach(f => {
-      const fls = [...f.querySelectorAll('.fl:not(.gd)')], n = fls.length, d = fls.filter(a => seen.includes(a.dataset.k)).length;
-      const ct = f.querySelector('.ct'); if (!ct) return; ct.textContent = (d || 0) + '/' + n; ct.classList.toggle('full', n > 0 && d === n);
-      fls.forEach(a => a.classList.toggle('seen', seen.includes(a.dataset.k)));
-    });
     document.querySelectorAll('.fh').forEach(b => b.addEventListener('click', () => {
       const f = b.parentElement, o = !f.classList.contains('open'); f.classList.toggle('open', o); b.setAttribute('aria-expanded', o);
     }));
@@ -799,7 +792,6 @@ const K = (() => {
       const cur = secs.find(x => x.id === id);
       if (!all) secs.forEach(x => { x.hidden = x !== cur; });
       document.querySelectorAll('.fl').forEach(a => { const on = a.dataset.k === pg + '#' + id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-      const k = pg + '#' + id; if (!seen.includes(k)) { seen.push(k); sv('aos-seen', seen); } counts();
       const fi = flat.findIndex(x => x.l === pg && x.id === id), me = flat[fi];
       document.getElementById('crumb').textContent = me ? (me.code ? me.code + ' · ' : '') + me.name : '';
       document.getElementById('pn').innerHTML = all ? '' : card(flat[fi - 1], 'pv') + card(flat[fi + 1], 'nx');
@@ -808,7 +800,7 @@ const K = (() => {
     }
     addEventListener('hashchange', () => show(location.hash.slice(1), true));
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    show(location.hash.slice(1), false); counts();
+    show(location.hash.slice(1), false);
     if (!all) { scrollTo({ top: 0, behavior: 'instant' }); addEventListener('load', () => scrollTo({ top: 0, behavior: 'instant' })); }
     const on = side.querySelector('.fl.on'); if (on) on.scrollIntoView({ block: 'nearest' });
   });
@@ -820,11 +812,6 @@ const LESSONS=[{"id": "l02", "num": "L02", "mod": 0, "title": "OS Structures", "
 
 const LABS={l02:4,l03:4,l04:6,l05:6,l06:3,l07:3,l08:3,l09:3,l10:3,l11:3};
 document.getElementById('nl').textContent=Object.values(LABS).reduce((a,b)=>a+b,0);
-let visited=[]; try{visited=JSON.parse(localStorage.getItem('aos-visited')||'[]');}catch(e){}
-const pc=document.getElementById('pc'), cont=document.getElementById('cont');
-function prog(){pc.textContent=visited.length; const nx=LESSONS.find(L=>!visited.includes(L.id)); cont.href=(nx||LESSONS[0]).id+'.html'; cont.textContent=nx?'Continue: '+nx.num:'Review from L02';}
-prog();
-document.getElementById('rst').addEventListener('click',()=>{visited=[];try{localStorage.removeItem('aos-visited');}catch(e){} prog(); render(); draw();});
 let mod=-1;
 const tabs=document.getElementById('tabs');
 tabs.innerHTML=[`<button data-m="-1" class="on">All lessons (${LESSONS.length})</button>`].concat(MODULES.map((m,i)=>`<button data-m="${i}">${m}</button>`)).join('');
@@ -852,7 +839,7 @@ function draw(){const W=svg.clientWidth||600, H=340; svg.setAttribute('viewBox',
     if(col[a]===col[b]) d=`M${x1},${y1+50} L${x2},${y2-27}`;
     else {const sx=x1+24, ex=x2-27, mx=(sx+ex)/2; d=`M${sx},${y1} C${mx},${y1} ${mx},${y2} ${ex},${y2}`;}
     s+=`<path class="eg" data-a="${a}" data-b="${b}" d="${d}" fill="none" style="stroke:var(--edge)" stroke-width="1.6" marker-end="url(#ah)"/>`;});
-  LESSONS.forEach(l=>{const [x,y]=pos[l.id], v=visited.includes(l.id); s+=`<g class="nd" data-id="${l.id}" style="cursor:pointer" tabindex="0"><circle cx="${x}" cy="${y}" r="22" style="fill:var(${v?'--sage':'--panel'});stroke:var(--ink)" stroke-width="1.5"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--ink)" font-family="JetBrains Mono,monospace">${l.num}</text><text x="${x}" y="${y+40}" text-anchor="middle" font-size="11" style="fill:var(--mute)" font-family="JetBrains Mono,monospace">${SHORT[l.id]}</text></g>`;});
+  LESSONS.forEach(l=>{const [x,y]=pos[l.id], v=false; s+=`<g class="nd" data-id="${l.id}" style="cursor:pointer" tabindex="0"><circle cx="${x}" cy="${y}" r="22" style="fill:var(${v?'--sage':'--panel'});stroke:var(--ink)" stroke-width="1.5"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" font-weight="700" style="fill:var(--ink)" font-family="JetBrains Mono,monospace">${l.num}</text><text x="${x}" y="${y+40}" text-anchor="middle" font-size="11" style="fill:var(--mute)" font-family="JetBrains Mono,monospace">${SHORT[l.id]}</text></g>`;});
   svg.innerHTML=s;
   svg.querySelectorAll('.nd').forEach(g=>{const l=LESSONS.find(x=>x.id===g.dataset.id);
     const show=()=>{svg.querySelectorAll('.eg').forEach(p=>{const on=p.dataset.a===l.id||p.dataset.b===l.id; p.style.stroke=on?'var(--ink)':'var(--edge)'; p.style.opacity=on?1:.35; p.setAttribute('stroke-width',on?2.2:1.6); p.setAttribute('marker-end',on?'url(#ah2)':'url(#ah)');}); cap.innerHTML=`<b>${l.num} · ${esc(l.title)}</b> — ${esc(l.topics.join(', '))}`; document.querySelectorAll('.card').forEach(c=>c.classList.toggle('hi',c.id==='card-'+l.id));};
