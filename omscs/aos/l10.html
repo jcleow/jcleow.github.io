@@ -359,8 +359,8 @@ details.labx>summary b.fno{font-family:'JetBrains Mono',monospace;color:var(--mu
 <div>
 <div class="lab" id="w10a">
 <div class="bar"><span class="ttl">When each timer event gets handled</span>
-<div class="tabs" data-k="m"><button data-v="per">Periodic</button><button data-v="one">One-shot</button><button data-v="soft">Soft</button><button data-v="firm" class="on">Firm</button></div><button data-act="reseed">New events</button></div>
-<canvas style="--h:290px"></canvas>
+<div class="tabs" data-k="m"><button data-v="per">Periodic</button><button data-v="one">One-shot</button><button data-v="soft">Soft</button><button data-v="firm" class="on">Firm: design</button><button data-v="impl">Firm: implementation</button></div><button data-act="reseed">New events</button></div>
+<canvas style="--h:340px"></canvas>
 <div class="stp"></div>
 <div class="ctl">
 <label><span class="lv">Periodic tick <output></output></span><input type="range" name="T" min="2" max="20" value="10" data-u=" ms"></label>
@@ -907,15 +907,20 @@ K.steps('w10a',{
     this.D=D; this.ev=ev; this.ke=ke;
     if(m==='firm'){const T1=2, T2=8, se=T1+os*0.45; this.fz={T1,T2,os,se,S:T2+os+2};
       return [
-        {cap:'Two timers sit in the kernel’s <b>Timer-Q</b>, sorted by expiry: event A due at T1 and event B due at T2.',s:0,now:0},
-        {cap:`Instead of programming the APIC one-shot timer for exactly T1, TS-Linux programs it a little later, for <b>T1 + overshoot</b> (${os.toFixed(1)} ms). The gap is the <b>overshoot window</b>.`,s:1,now:0},
-        {cap:'Time reaches T1. Event A has expired, but no interrupt has fired yet.',s:2,now:T1},
-        {cap:'Inside the overshoot window, a <b>system call</b> happens to enter the kernel anyway.',s:3,now:se},
-        {cap:'While it is in the kernel, it checks the Timer-Q and <b>dispatches A right away</b>. A was handled only a little late, and with no timer interrupt.',s:4,now:se},
-        {cap:'It then <b>reprograms</b> the one-shot timer for B (T2 + overshoot). The interrupt that was set for A never fires.',s:5,now:se},
-        {cap:'Time reaches T2 and B expires. This time nothing enters the kernel during B’s overshoot window.',s:6,now:T2+os*0.9},
-        {cap:'So the one-shot timer <b>fires</b> as usual at T2 + overshoot, and its interrupt handler dispatches B. The latency is at most the overshoot.',s:7,now:T2+os},
-        {cap:'Result: one-shot accuracy (each event is handled within the overshoot), but a timer interrupt is fielded only when no kernel entry arrives in time. Two events cost <b>one</b> interrupt instead of two.',s:8,now:T2+os}];}
+        {cap:'The goal is <b>accurate timing with low overhead</b>, by combining the one-shot timer (exact) with soft timers (no interrupt). A task’s timer expires at T1.',s:0},
+        {cap:`Instead of programming the one-shot interrupt for exactly T1, the kernel programs it for <b>T1 + overshoot</b> (${os.toFixed(1)} ms). The overshoot is the knob between a hard timer (0) and a soft timer (unbounded).`,s:1},
+        {cap:'Inside the overshoot window a <b>system call</b> enters the kernel anyway.',s:2},
+        {cap:'While in the kernel it <b>dispatches the expired timers</b> (T1’s task runs, slightly late) and <b>reprograms the one-shot</b> for the next timer.',s:3},
+        {cap:'So the one-shot programmed for T1 + overshoot <b>does not cause an interrupt</b>.',s:4},
+        {cap:'The next timer expires at T2 and no kernel entry arrives within its overshoot window …',s:5},
+        {cap:'… so the programmed one-shot <b>fires</b> at T2 + overshoot and its handler dispatches T2. The latency is never more than the overshoot, and an interrupt is fielded only when no kernel entry came in time.',s:6}];}
+    if(m==='impl'){this.fz={os};
+      return [
+        {cap:'The <b>Timer-Q</b> holds each task’s next expiry, a linked list <b>sorted by expiry time</b>: T1 at 10, T2 at 12, T3 at 15.',s:0},
+        {cap:'The <b>APIC timer hardware</b> is programmed for the head of the queue. Reprogramming it takes only a few cycles, so it can be reset on every dispatch.',s:1},
+        {cap:'<b>Soft timers</b>: if a system call or interrupt enters the kernel first, the expired timers are dispatched then, eliminating the need to field the one-shot interrupt.',s:2},
+        {cap:'When the next expiry is a <b>long one-shot distance</b> away, the kernel does not program a one-shot for it. The <b>periodic</b> tick (P) is already coming at regular intervals.',s:3},
+        {cap:'At the <b>periodic tick preceding</b> the expiry, the kernel dispatches what is due and programs a short one-shot (o) for the small remainder, so the timer still fires on time.',s:4}];}
     const F=[{cap:`Six timer events are due (green dots). The blue ticks are moments the kernel is entered anyway: system calls and device interrupts. They are irregular on purpose, because they happen whenever a program or device needs the kernel, not on a schedule. Policy: <b>${({per:'periodic',one:'one-shot',soft:'soft',firm:'firm'})[m]}</b>.`,done:[],lat:0,irq:0}];
     let lat=0, irq=0; const done=[];
     ev.forEach((e,i)=>{let d,via='irq',why;
@@ -928,7 +933,7 @@ K.steps('w10a',{
     const tot=m==='per'?Math.floor(D/T):irq;
     F.push({cap:`Average latency ${(lat/ev.length).toFixed(2)} ms with ${tot} timer interrupts in ${D} ms. ${m==='per'?'Periodic interrupts fire even when nothing is due.':m==='firm'?'Firm timers get close to one-shot accuracy with a fraction of the interrupts.':''}`,done:done.slice(),lat,irq:tot,fin:1});
     return F;},
-  draw(c,w,h,F,Pv,t){if(this.k.m==='firm')return this.firm(c,w,h,F,Pv,t);
+  draw(c,w,h,F,Pv,t){if(this.k.m==='firm'||this.k.m==='impl')return this.firm(c,w,h,F,Pv,t);
 const D=this.D, X=v=>20+v/D*(w-40), m=this.k.m, ky=44, ey=104, dy=164;
     txt(c,'kernel entries (syscalls and device interrupts: irregular, whenever a program or device needs the kernel)',w/2,ky-16,{size:11,col:P.mute}); line(c,20,ky,w-20,ky,P.line,1.5); this.ke.forEach(v=>{if(v<D)line(c,X(v),ky-6,X(v),ky+6,P.violet,1.5);});
     if(m==='per')for(let v=this.k.T;v<D;v+=this.k.T)line(c,X(v),ky-12,X(v),dy+8,A(P.gold,.35),1,[3,3]);
@@ -946,34 +951,39 @@ const D=this.D, X=v=>20+v/D*(w-40), m=this.k.m, ky=44, ey=104, dy=164;
       if(cur){const lx0=X(e), lx1=X(d); line(c,lx0,dy+14,lx1,dy+14,col,1.5); line(c,lx0,dy+10,lx0,dy+18,col,1.5); line(c,lx1,dy+10,lx1,dy+18,col,1.5); txt(c,'latency '+(d-e).toFixed(1)+' ms',(lx0+lx1)/2,dy+28,{size:10,w:700,col});}});
     for(let v=0;v<=D;v+=10)txt(c,v+' ms',X(v),h-12,{size:10,col:P.mute});
     txt(c,'red = by timer interrupt · teal = at a kernel entry (no interrupt)',w-20,h-30,{align:'right',size:10,col:P.mute});},
-  firm(c,w,h,F,Pv,t){const {T1,T2,os,se,S}=this.fz, tt=Pv===F?1:t, X=v=>70+v/S*(w-110), st=F.s;
-    const qy=60, ay=140, ky=220, now=lerp(Pv&&Pv.now!=null?Pv.now:F.now,F.now,tt);
-    const row=(y,l,sub)=>{line(c,70,y,w-40,y,P.line,1.5); txt(c,l,16,y-6,{align:'left',size:11,w:700,col:P.ink}); txt(c,sub,16,y+9,{align:'left',size:9.5,col:P.mute});};
-    row(qy,'Timer-Q','expiry times'); row(ay,'APIC','one-shot timer'); row(ky,'Kernel','entries');
-    /* the overshoot windows */
-    const win=(T,on,l)=>{box(c,X(T),qy-12,X(T+os)-X(T),ky-qy+24,{fill:A(P.gold,on?.13:.05),stroke:on?A(P.gold,.8):false,dash:[4,3],r:4}); if(on)txt(c,l,(X(T)+X(T+os))/2,ky+26,{size:10,w:700,col:P.gold});};
-    if(st>=1)win(T1,st>=1&&st<=5,'overshoot window for A'); if(st>=6)win(T2,st>=6,'overshoot window for B');
-    /* events in the Timer-Q */
-    const ev=(T,l,expired,handled)=>{dot(c,X(T),qy,7,handled?P.teal:expired?P.red:P.blue); txt(c,l,X(T),qy-18,{size:11,w:700,col:P.ink});};
-    ev(T1,'A due (T1)',st>=2,st>=4); ev(T2,'B due (T2)',st>=6,st>=7);
-    /* the one-shot timer setting */
-    const pin=(T,state,lab)=>{const x=X(T), col=state==='dead'?A(P.mute,.6):state==='fire'?P.red:P.violet; c.beginPath(); c.moveTo(x,ay-10); c.lineTo(x+8,ay); c.lineTo(x,ay+10); c.lineTo(x-8,ay); c.closePath(); c.fillStyle=A(col,.35); c.fill(); c.strokeStyle=col; c.lineWidth=1.8; c.stroke();
-      if(state==='dead'){line(c,x-9,ay-9,x+9,ay+9,P.mute,1.8); line(c,x+9,ay-9,x-9,ay+9,P.mute,1.8);} const rt=x>w-230; txt(c,lab,rt?x-12:x+12,ay+18,{align:rt?'right':'left',size:10,w:700,col});};
-    if(st>=1){pin(T1+os,st>=5?'dead':'set',st>=5?'never fires':'set for T1 + overshoot'); if(st===1&&Pv!==F)send(c,[[X(T1),qy+8],[X(T1+os),ay-11]],t,P.violet,'program one-shot',{at:.5,dx:58}); else path(c,[[X(T1),qy+8],[X(T1+os),ay-11]],st===1?P.violet:A(P.violet,.4),st===1?2.2:1.4);}
-    if(st>=5){pin(T2+os,st>=7?'fire':'set',st>=7?'fires: interrupt':'reprogrammed for T2 + overshoot');}
-    /* kernel entries: the system call inside A's window */
-    if(st>=3){const x=X(se); line(c,x,ky-10,x,ky+10,P.blue,2.4); txt(c,'system call',x,ky+40,{size:10.5,w:700,col:P.blue});}
-    const cur=(k,pts,col,l,o)=>{if(st<k)return; if(st===k&&Pv!==F)send(c,pts,t,col,l,{lw:2.4,...o}); else {path(c,pts,st===k?col:A(col,.45),st===k?2.4:1.5); if(st===k){} } };
-    cur(4,[[X(se),ky-12],[X(se),qy+20],[X(T1)+9,qy+4]],P.teal,'dispatch A',{at:.45,dx:-70});
-    cur(5,[[X(se)+6,ky-14],[X(T2+os)-10,ay+4]],P.violet,'reprogram for B',{at:.55,dy:16});
-    cur(7,[[X(T2+os),ay-12],[X(T2+os),qy+20],[X(T2)+9,qy+4]],P.red,'interrupt → dispatch B',{at:.4,dx:76});
-    /* latency brackets once handled */
-    const brk=(a,b,col,l)=>{const y=qy+26; line(c,X(a),y,X(b),y,col,1.5); line(c,X(a),y-4,X(a),y+4,col,1.5); line(c,X(b),y-4,X(b),y+4,col,1.5); txt(c,l,(X(a)+X(b))/2,y+12,{size:9.5,w:700,col});};
-    if(st>=4)brk(T1,se,P.teal,'late by '+(se-T1).toFixed(1)+' ms'); if(st>=7)brk(T2,T2+os,P.red,'late by '+os.toFixed(1)+' ms');
-    /* the clock */
-    if(st>=2){const x=X(now); line(c,x,qy-30,x,ky+12,A(P.ink,.55),1.2,[2,3]); txt(c,'now',x,qy-38,{size:9.5,w:700,col:P.mute});}
-    txt(c,`interrupts fielded: ${st>=7?1:0}`,w-40,h-10,{align:'right',size:11,w:700,col:st>=7?P.red:P.teal});},
-  stat(F){if(!F.done){const k=F.s>=7?1:0; return `<span class="${k?'bad':'ok'}"><b>${k}</b>timer interrupts</span><span><b>2</b>events handled: ${F.s>=7?'2':F.s>=4?'1':'0'}</span>`;} const n=F.done.length||1; return `<span class="hl"><b>${(F.lat/n).toFixed(2)} ms</b>average latency so far</span><span class="${F.irq>6?'bad':''}"><b>${F.irq}</b>timer interrupts</span>`;}
+  firm(c,w,h,F,Pv,t){const tt=Pv===F?1:t, st=F.s, m=this.k.m;
+    if(m==='impl')return this.impl(c,w,h,F,Pv,t);
+    const {T1,T2,os,se}=this.fz, ay=h-120, POS={[T1]:0.16,[T1+os]:0.44,[se]:0.30,[T2]:0.66,[T2+os]:0.88}, X=v=>w*(POS[v]!=null?POS[v]:0.5); /* spaced for reading, not to scale */
+    /* one time axis, like the lecture */
+    path(c,[[40,ay],[w-30,ay]],P.ink,1.6); txt(c,'time',w-34,ay-12,{align:'right',size:11,w:700,col:P.mute});
+    const up=(x,col,l1,l2,cur,lw)=>{const pts=[[x,ay+54],[x,ay+4]]; if(cur&&Pv!==F)send(c,pts,t,col,null,{lw:lw||2}); else path(c,pts,cur?col:A(col,.6),lw||1.8); txt(c,l1,x,ay+68,{size:10.5,w:700,col}); if(l2)txt(c,l2,x,ay+82,{size:10.5,w:700,col});};
+    up(X(T1),P.blue,'one-shot timer','expired (T1)',st===0);
+    if(st>=1){up(X(T1+os),P.violet,'programmed','one-shot int.',st===1);
+      const y=ay-26; line(c,X(T1),y,X(T1+os),y,P.gold,1.8); path(c,[[X(T1)+20,y],[X(T1),y]],P.gold,1.8); path(c,[[X(T1+os)-20,y],[X(T1+os),y]],P.gold,1.8); txt(c,'overshoot',(X(T1)+X(T1+os))/2,y-12,{size:12,w:800,col:P.gold});
+      if(st===1)txt(c,'knob between hard (0) and soft (∞) timers',(X(T1)+X(T1+os))/2,y-30,{size:10,col:P.gold});}
+    if(st>=2){const x=X(se); up(x,P.red,'syscall','',st===2,2.2);}
+    if(st>=3){const x=X(se), lx=x-10, ly=ay-110; txt(c,'dispatch expired timers',lx,ly-14,{align:'right',size:11,w:700,col:P.teal}); txt(c,'reprogram one-shot',lx,ly,{align:'right',size:11,w:700,col:P.teal}); const pts=[[lx-40,ly+8],[x-2,ay-6]]; if(st===3&&Pv!==F)send(c,pts,t,P.teal,null,{lw:2}); else path(c,pts,st===3?P.teal:A(P.teal,.6),1.8);}
+    if(st>=4){const x=X(T1+os), lx=x+40, ly=ay-70; txt(c,'does not cause int.',lx,ly,{align:'left',size:11.5,w:800,col:P.red}); const pts=[[lx-4,ly+6],[x+4,ay-6]]; if(st===4&&Pv!==F)send(c,pts,t,P.red,null,{lw:2}); else path(c,pts,st===4?P.red:A(P.red,.6),1.8); line(c,x-7,ay+26,x+7,ay+40,P.red,2); line(c,x+7,ay+26,x-7,ay+40,P.red,2);}
+    if(st>=5){up(X(T2),P.blue,'expired (T2)','',st===5); const y=ay-26; line(c,X(T2),y,X(T2+os),y,A(P.gold,.7),1.5,[4,3]); txt(c,'no kernel entry',(X(T2)+X(T2+os))/2,y-12,{size:10,w:700,col:P.gold});}
+    if(st>=6){up(X(T2+os),P.red,'one-shot fires:','interrupt',st===6,2.4); const x=X(T2+os); txt(c,'⚡',x+14,ay-10,{size:16,col:P.red});}
+    txt(c,`timer interrupts fielded: ${st>=6?1:0} for ${st>=5?2:1} timers`,w-30,18,{align:'right',size:11,w:700,col:st>=6?P.red:P.teal});},
+  impl(c,w,h,F,Pv,t){const st=F.s, tt=Pv===F?1:t;
+    /* Timer-Q: a linked list sorted by expiry time */
+    txt(c,'Timer-Q',20,36,{align:'left',size:13,w:800,col:P.blue}); const nx=i=>150+i*150; path(c,[[100,34],[nx(0)-4,34]],P.blue,1.8);
+    [['T1',10],['T2',12],['T3',15]].forEach(([n,e],i)=>{const x=nx(i); box(c,x,18,44,32,{label:n,fill:A(P.blue,.15),stroke:P.blue,r:3,size:12}); box(c,x+44,18,44,32,{label:String(e),fill:A(P.blue,.08),stroke:P.blue,r:3,size:12}); if(i<2)path(c,[[x+88,34],[nx(i+1)-4,34]],P.blue,1.6);});
+    txt(c,'← sorted by expiry time',nx(2)+100,34,{align:'left',size:11,w:700,col:P.teal});
+    if(st>=1){box(c,60,92,220,44,{label:'APIC timer hardware',sub:'reprogramming: a few cycles',fill:A(P.violet,.12),stroke:P.violet,size:11.5}); const pts=[[nx(0)+22,50],[nx(0)+22,90]]; if(st===1&&Pv!==F)send(c,pts,t,P.violet,null,{lw:2}); else path(c,pts,st===1?P.violet:A(P.violet,.5),1.6); txt(c,'program for the head',nx(0)+32,72,{align:'left',size:10,w:700,col:st===1?P.violet:A(P.violet,.7)});}
+    if(st>=2){box(c,w-230,92,210,44,{label:'Soft timers',sub:'kernel entry dispatches first: no one-shot int.',fill:A(P.teal,.12),stroke:P.teal,size:11.5,subsize:9.5});}
+    /* long one-shot distance: periodic ticks, dispatch at the preceding tick */
+    const ay=h-70, x0=110, x1=w-60, Px=k=>x0+20+k*((x1-x0-60)/4);
+    path(c,[[40,ay],[w-30,ay]],P.ink,1.6); txt(c,'time',w-34,ay-12,{align:'right',size:11,w:700,col:P.mute});
+    if(st>=3){for(let k=0;k<5;k++){const x=Px(k); path(c,[[x,ay+30],[x,ay+3]],P.violet,1.6); txt(c,'P',x,ay+42,{size:12,w:800,col:P.violet});}
+      txt(c,'periodic ticks',40,ay+42,{align:'left',size:10,w:700,col:P.violet});
+      const a=Px(0)+16, b=Px(4)+16, y=ay-40; path(c,[[a,ay],[a,ay-60]],P.blue,1.8); path(c,[[b,ay],[b,ay-60]],P.blue,1.8); txt(c,'expiry',a,ay-68,{size:10,w:700,col:P.blue}); txt(c,'next expiry',b,ay-68,{size:10,w:700,col:P.blue});
+      line(c,a,y,b,y,P.gold,1.8); path(c,[[a+20,y],[a,y]],P.gold,1.8); path(c,[[b-20,y],[b,y]],P.gold,1.8); txt(c,'long one-shot distance → use periodic',(a+b)/2,y-12,{size:11.5,w:800,col:P.gold});}
+    if(st>=4){const p=Px(4), b=Px(4)+16; c.beginPath(); c.arc(b,ay-20,6,0,Math.PI*2); c.strokeStyle=P.red; c.lineWidth=2; c.stroke(); const pts=[[p,ay-4],[b-5,ay-16]]; if(st===4&&Pv!==F)send(c,pts,t,P.red,null,{lw:2}); else path(c,pts,P.red,1.8);
+      txt(c,'dispatch @ preceding periodic tick, then one-shot (o) for the rest',w/2,ay-96,{size:11,w:700,col:P.teal});}},
+  stat(F){if(!F.done){if(this.k.m==='impl')return ''; const k=F.s>=6?1:0; return `<span class="${k?'bad':'ok'}"><b>${k}</b>timer interrupts</span><span><b>${F.s>=6?2:F.s>=3?1:0}</b>timers dispatched</span>`;} const n=F.done.length||1; return `<span class="hl"><b>${(F.lat/n).toFixed(2)} ms</b>average latency so far</span><span class="${F.irq>6?'bad':''}"><b>${F.irq}</b>timer interrupts</span>`;}
 });
 
 /* ---------- 10b: scheduling ---------- */
