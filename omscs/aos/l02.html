@@ -1085,13 +1085,15 @@ K.steps('w2a',{
 K.steps('w2b',{
   build(k){const g=k.guard;
     if(k.m==='ev')return [
-      {cap:'An <b>Ethernet</b> packet arrives. The device driver raises the event “Ethernet packet arrived”.',on:['eth'],e:[]},
+      {cap:'An <b>Ethernet</b> packet arrives. The device driver raises the event “Ethernet packet arrived”.',on:['eth'],e:[],np:1},
       {cap:'The SPIN dispatcher invokes the handler registered for that event: the <b>IP handler</b>. Cost: a procedure call, no border crossing.',on:['eth','ip'],e:[['eth','ip']]},
-      {cap:'An <b>ATM</b> packet arrives: a different event, “ATM packet arrived”.',on:['atm'],e:[]},
+      {cap:'An <b>ATM</b> packet arrives: a different event, “ATM packet arrived”.',on:['atm'],e:[],np:1},
       {cap:'It maps to the <b>same</b> IP handler. Two events, one handler: <b>many-to-one</b>.',on:['atm','ip'],e:[['atm','ip']]},
       {cap:'The IP handler finishes and raises its own event, “IP packet arrived”.',on:['ip','ipev'],e:[['ip','ipev']]},
       {cap:g?'Three handlers are registered for it (<b>one-to-many</b>), but each has a guard. The packet is TCP, so only the TCP guard is satisfied.':'Three handlers are registered (<b>one-to-many</b>). With no guards the dispatcher runs all of them, in an order SPIN chooses, so designers cannot rely on it.',on:g?['ipev','tcp']:['ipev','udp','tcp','icmp'],e:g?[['ipev','tcp']]:[['ipev','icmp'],['ipev','udp'],['ipev','tcp']],x:g?['udp','icmp']:[]},
-      {cap:'A later packet is ICMP: its handler raises “ICMP packet arrived”, which has exactly one client, the ping program: <b>one-to-one</b>.',on:['icmp','icmpev','ping'],e:[['icmp','icmpev'],['icmpev','ping']]},
+      {cap:'A later packet is <b>ICMP</b>. It arrives the same way and the IP handler raises “IP packet arrived” again'+(g?'; this time only the ICMP guard is satisfied.':', and the dispatcher calls the ICMP handler.'),on:['ipev','icmp'],e:[['ipev','icmp']],x:g?['udp','tcp']:[],np:1},
+      {cap:'The ICMP handler raises its own event, “ICMP packet arrived”.',on:['icmp','icmpev'],e:[['icmp','icmpev']]},
+      {cap:'That event has exactly one handler, the ping program: <b>one-to-one</b>.',on:['icmpev','ping'],e:[['icmpev','ping']]},
       {cap:'Every arrow above was a dispatch by SPIN: a procedure call inside one hardware address space. Extensibility without the microkernel\'s crossing cost.',on:['eth','atm','ip','ipev','udp','tcp','icmp','icmpev','ping','udpev','tcpev','rpc','http'],e:[]}];
     return [
       {cap:'An extension writer codes a memory manager in Modula-3 with well-defined entry points: <code>alloc</code>, <code>dealloc</code>, <code>reclaim</code>.',show:['obj']},
@@ -1114,8 +1116,10 @@ K.steps('w2b',{
       const poly=(pts,col,lw)=>{c.beginPath(); pts.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.strokeStyle=col; c.lineWidth=lw; c.stroke();};
       txt(c,'Every arrow is the SPIN dispatcher calling a handler: a procedure call inside one hardware address space',w/2,16,{size:11,col:P.teal});
       ed.forEach(([a,b])=>poly(path(a,b),A(P.ink,.16),1.3));
+      const fi=this.frames.indexOf(F); let st=fi; while(st>0&&!this.frames[st].np)st--; const trail=new Set();
+      for(let k=st;k<fi;k++)(this.frames[k].e||[]).forEach(([a,b])=>{trail.add(a); trail.add(b); const pp=path(a,b), q=pp[pp.length-1], r=pp[pp.length-2]; poly(pp,A(P.blue,.5),1.8); arrow(c,r[0],r[1],q[0],q[1],A(P.blue,.5),1.8);});
       (F.e||[]).forEach(([a,b])=>send(c,path(a,b),tt,P.blue,'dispatch',{lw:2.4,at:.5,dx:34,dy:0}));
-      Object.entries(N).forEach(([id,[fx,r,l,kd]])=>{const x=X(fx), y=Y(r), on=F.on.includes(id), xx=(F.x||[]).includes(id), st=on?P.blue:xx?P.red:P.line, fl=on?A(P.blue,.16):xx?A(P.red,.08):P.panel;
+      Object.entries(N).forEach(([id,[fx,r,l,kd]])=>{const x=X(fx), y=Y(r), on=F.on.includes(id), tr=trail.has(id)&&!on, xx=(F.x||[]).includes(id), st=on?P.blue:xx?P.red:tr?A(P.blue,.5):P.line, fl=on?A(P.blue,.16):xx?A(P.red,.08):tr?A(P.blue,.07):P.panel;
         if(kd==='ev'){c.beginPath(); c.ellipse(x,y,bw/2+8,ry,0,0,Math.PI*2); c.fillStyle=fl; c.fill(); c.strokeStyle=st; c.lineWidth=on?2:1.4; c.stroke(); txt(c,l,x,y,{size:11,w:600,col:on?P.ink:P.mute});}
         else box(c,x-bw/2,y-bh/2,bw,bh,{label:l,sub:this.k.guard&&gd[id]?(xx?'✕ '+gd[id].replace('?',' false'):gd[id]):null,subcol:xx?P.red:P.mute,fill:fl,stroke:st,lw:on?2:1.4,size:11.5,col:on?P.ink:P.mute});});
     } else {/* build an extension (left) and the customized OS it yields (right), like the lecture's “mounds” picture */
@@ -1150,10 +1154,10 @@ K.steps('w2c',{
     const fr=(o)=>Object.assign({},base,o);
     if(k.m==='bind')return [
       fr({cap:'Library OS A needs a physical page frame. It asks the exokernel.',msg:['A','X','request frame'],hl:['A']}),
-      fr({cap:'The exokernel validates the request and creates a <b>secure binding</b>: frame 42 now belongs to A. This is the expensive, one-time step.',hl:['X','M'],own:['42→A']}),
+      fr({cap:'The exokernel validates the request and creates a <b>secure binding</b>: frame 42 now belongs to A. This is the expensive, one-time step.',hl:['X','M'],own:['42→A'],msg:['X','M','bind frame 42 to A']}),
       fr({cap:'It returns an <b>encrypted, unforgeable key</b> for frame 42 to A. The key cannot be passed to another library OS.',msg:['X','A','key₄₂'],keyA:true,own:['42→A']}),
       fr({cap:'A decides the mapping itself (its policy): virtual page 7 → frame 42. It presents the mapping plus the key with “insert TLB entry”.',msg:['A','X','VPN7→42 + key'],keyA:true,own:['42→A']}),
-      fr({cap:'The exokernel checks the key is valid and that A is its owner, then installs the entry in the hardware TLB — a privileged operation.',hl:['X','T'],tlb:['A:7→42'],keyA:true,own:['42→A']}),
+      fr({cap:'The exokernel checks the key is valid and that A is its owner, then installs the entry in the hardware TLB — a privileged operation.',hl:['X','T'],msg:['X','T','key ok · insert 7→42'],tlb:['A:7→42'],keyA:true,own:['42→A']}),
       fr({cap:'Processes in A now use that TLB entry over and over at hardware speed — the exokernel is not involved. Authorization was decoupled from use.',hl:['A','T'],tlb:['A:7→42'],keyA:true,own:['42→A'],use:1}),
       fr({cap:'Library OS B tries to present A\'s key. The exokernel sees B is not the owner and refuses: keys cannot be passed around.',msg:['B','X','key₄₂ ?'],bad:1,tlb:['A:7→42'],keyA:true,own:['42→A']})];
     if(k.m==='fault')return [
@@ -1161,21 +1165,21 @@ K.steps('w2c',{
       fr({cap:'The exokernel knows A owns the CPU, so it <b>upcalls A\'s registered page-fault handler</b> (an entry point in A\'s PE data structure).',msg:['X','A','upcall'],tlb:['A:7→42']}),
       fr({cap:'A has no free frame, so it asks for one; the exokernel binds frame 51 to A and returns a key.',msg:['X','A','key₅₁'],own:['42→A','51→A'],tlb:['A:7→42']}),
       fr({cap:'A reads the page from its backing store into frame 51 and presents “VPN 9 → 51” with the key.',msg:['A','X','VPN9→51 + key'],own:['42→A','51→A'],tlb:['A:7→42']}),
-      fr({cap:'The exokernel validates the key and installs the entry in the TLB.',hl:['X','T'],own:['42→A','51→A'],tlb:['A:7→42','A:9→51']}),
+      fr({cap:'The exokernel validates the key and installs the entry in the TLB.',hl:['X','T'],msg:['X','T','key ok · insert 9→51'],own:['42→A','51→A'],tlb:['A:7→42','A:9→51']}),
       fr({cap:'The thread resumes and its access now hits in the TLB.',hl:['A','T'],own:['42→A','51→A'],tlb:['A:7→42','A:9→51'],use:1})];
     if(k.m==='stlb'){const ta=['A:1','A:2','A:3','A:4'], tb=['B:1','B:2','B:3'];
       return [
       fr({cap:'Library OS A is running in its slot of the <b>time vector</b>; the TLB holds A\'s mappings.',tlb:ta,stB:S?tb:[],run:'A'}),
       fr({cap:'A\'s time quantum ends. The two library OSes have separate address spaces, so A\'s entries are useless to B.',tlb:ta,stB:S?tb:[],run:'A',hl:['X']}),
-      fr(S?{cap:'With a software TLB, the exokernel <b>dumps</b> A\'s entries into A\'s STLB before switching…',tlb:[],stA:ta,stB:tb,run:'—',hl:['X']}:{cap:'Without a software TLB the exokernel simply <b>flushes</b> the TLB.',tlb:[],run:'—',hl:['X']}),
-      fr(S?{cap:'…and <b>preloads</b> the TLB from B\'s STLB (B\'s guaranteed mappings).',tlb:tb,stA:ta,stB:tb,run:'B',hl:['X','T']}:{cap:'B starts with an empty TLB.',tlb:[],run:'B'}),
+      fr(S?{cap:'With a software TLB, the exokernel <b>dumps</b> A\'s entries into A\'s STLB before switching…',tlb:[],stA:ta,stB:tb,run:'—',hl:['X'],msg:['T','X','dump A\'s entries']}:{cap:'Without a software TLB the exokernel simply <b>flushes</b> the TLB.',tlb:[],run:'—',hl:['X'],msg:['X','T','flush']}),
+      fr(S?{cap:'…and <b>preloads</b> the TLB from B\'s STLB (B\'s guaranteed mappings).',tlb:tb,stA:ta,stB:tb,run:'B',hl:['X','T'],msg:['X','T','preload B\'s entries']}:{cap:'B starts with an empty TLB.',tlb:[],run:'B'}),
       fr(S?{cap:'B runs and immediately hits on its preloaded entries — locality is preserved across the switch. Anything not preloaded goes through the normal page-fault path.',tlb:tb,stA:ta,stB:tb,run:'B',use:1}:{cap:'B misses on every first access; each miss goes through the fault path to rebuild its working set. That is the locality loss STLBs avoid.',tlb:['B:1'],run:'B',bad:1}),
       fr({cap:'If B overran its slot, the exokernel would take the excess from its next quantum — a penalty rather than interruption mid-quantum.',tlb:S?tb:['B:1'],stA:S?ta:[],stB:S?tb:[],run:'B'})];}
     return [
       fr({cap:'The exokernel keeps track of which resources it granted: frames 42 and 51 to A.',own:['42→A','51→A'],hl:['X']}),
       fr({cap:'Memory is short, so the exokernel sends A a <b>repossession vector</b> naming frame 51.',msg:['X','A','repossess [51]'],own:['42→A','51→A']}),
       fr({cap:'A takes corrective action — writes page 9 back to its own disk, removes the mapping — and returns frame 51.',msg:['A','X','released 51'],own:['42→A']}),
-      fr({cap:'Alternatively, A could have <b>seeded</b> the exokernel in advance (“autosave frame 51 to disk block 17”), so the exokernel can reclaim it without waiting.',hl:['X','M'],own:['42→A']}),
+      fr({cap:'Alternatively, A could have <b>seeded</b> the exokernel in advance (“autosave frame 51 to disk block 17”), so the exokernel can reclaim it without waiting.',hl:['X','M'],msg:['X','M','autosave 51 → block 17'],own:['42→A']}),
       fr({cap:'The exokernel maintains boundaries between itself and every library OS, and between library OSes, while still letting them download small, bounded code such as packet filters.',own:['42→A']})];},
   draw(c,w,h,F,Pv,t){const bw=Math.min(190,w*0.3), L={A:[w*0.27-bw/2,14],B:[w*0.73-bw/2,14],X:[w/2-bw/2,112],T:[w*0.22-bw/2,h-88],M:[w*0.78-bw/2,h-88]};
     line(c,16,92,w-16,92,P.red,2); txt(c,'protection boundary',w-90,82,{size:10.5,col:P.red});
