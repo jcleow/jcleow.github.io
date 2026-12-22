@@ -1,0 +1,1092 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>M1 Introduction to RAG · RAG visual notes</title><meta name="claude:search" content="Interactive visual notes for Retrieval Augmented Generation, module 1, Introduction to RAG. Step-through animations, figures and checkpoint questions. Covers RAG architecture, applications, how LLMs generate, hallucination, information retrieval."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet"><script>try{var t=localStorage.getItem('rag-vn-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><style>:root{color-scheme:light dark;--bg:#f4ebe0;--panel:#fbf7f1;--card:#efe5d6;--ink:#1d1b18;--mute:#6f6961;--line:#dccfbe;--edge:#b6ac9f;--sage:#cfe3b2;--sageink:#12240f;--blue:#3f6b2c;--teal:#2a7a70;--red:#a33a2c;--gold:#b8701f;--violet:#3f6aa8;--grid:rgba(120,92,55,.035);--grid2:rgba(120,92,55,.075);--iso:rgba(18,36,15,.05)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}}:root[data-theme=dark]{color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:-1px -1px;color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+a{color:var(--blue)}
+h1,h2,h3{font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;line-height:1.1;margin:0;letter-spacing:-.01em}
+.brand,.top nav a,button,select,.ctl label,.read,.sub,.chips a,th,.lab .ttl,.foot a{font-family:'JetBrains Mono',ui-monospace,monospace}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1.5px solid var(--edge)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:56px}
+.brand{font-weight:700;text-decoration:none;color:var(--ink);white-space:nowrap}
+.brand span{color:var(--sageink);background:var(--sage);padding:1px 6px;border-radius:4px}
+.top nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+.top nav a{flex:none;text-decoration:none;color:var(--mute);font-size:14px;padding:6px 10px;border-radius:6px}
+.top nav a:hover{color:var(--ink);background:var(--card)}.top nav a.on{color:var(--sageink);background:var(--sage)}
+@media(max-width:900px){.top{position:static}}
+
+/* hero */
+.hero{background:var(--sage);color:var(--sageink);padding:48px 0 40px;border-bottom:1.5px solid var(--ink)}
+.hero .k{font-size:15px;opacity:.85}
+.hero h1{font-size:clamp(30px,4.4vw,46px);margin:6px 0 14px;color:var(--sageink)}
+.hero p{max-width:68ch;margin:0;font-size:17px;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips a{color:var(--ink);background:var(--panel);text-decoration:none;border:1.5px solid var(--ink);border-radius:8px;padding:5px 12px;font-size:13px}
+.chips a:hover{background:var(--bg)}
+
+/* sections */
+section.ch{padding:56px 0 30px;border-bottom:1px solid var(--line)}
+section.ch h2{font-size:clamp(28px,3.6vw,40px);display:flex;gap:14px;align-items:baseline}
+section.ch h2 span{font-weight:700;font-size:.5em;color:var(--sageink);background:var(--sage);border:1.5px solid var(--ink);border-radius:8px;padding:2px 9px;flex:none}
+.sub{color:var(--mute);margin:10px 0 22px;font-size:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px;align-items:start}
+@media(max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}}
+.txt p{margin:0 0 12px}
+.txt ul{margin:0 0 14px;padding-left:20px}
+.txt li{margin:4px 0}
+.intu{border-left:3px solid var(--blue);padding:4px 0 4px 14px;margin:0 0 14px}.intu>b{display:block;margin-bottom:4px}.intu ul{margin:0;padding-left:20px}.intu li{margin:5px 0}
+.fx{background:var(--card);border-radius:10px;padding:14px 16px;margin:14px 0;font-size:15px}
+.fx b{color:var(--blue)}
+.fx .r{color:var(--red);font-weight:600}.fx .t{color:var(--teal);font-weight:600}.fx .g{color:var(--gold);font-weight:600}.fx .v{color:var(--violet);font-weight:600}
+.hang{border:1.5px dashed var(--edge);background:var(--panel);border-radius:10px;padding:12px 16px;font-size:15px;margin:14px 0;color:var(--ink)}
+.hang b:first-child{color:var(--teal)}
+.lab{margin-top:26px;border:1.5px solid var(--edge);border-radius:12px;overflow:hidden;background:var(--panel)}
+.lab .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+.lab .bar .ttl{font-weight:600;font-size:14px;margin-right:auto}
+.lab canvas{display:block;width:100%;height:var(--h,340px);touch-action:manipulation}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 22px;padding:14px 16px;border-top:1px solid var(--line)}
+.ctl label{font-size:13.5px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+.ctl label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+.ctl output{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.ctl .lv{display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--blue);height:28px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}
+select{font-size:15px;padding:6px 8px;border-radius:8px;border:1.5px solid var(--edge);background:var(--panel);color:var(--ink)}
+button{font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid var(--edge);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:36px}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button.pri{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}
+.tabs button.on{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.read{display:flex;flex-wrap:wrap;gap:8px 26px;padding:12px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.read b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums;display:block;font-weight:650}
+.read .w{flex-basis:100%;color:var(--ink);font-size:14.5px}
+.read .hl b{color:var(--blue)}.read .bad b{color:var(--red)}.read .ok b{color:var(--teal)}
+
+/* synthesis + footer */
+.syn{padding:56px 0}
+.syn h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td:first-child{font-weight:600}
+.foot{background:var(--card);border-top:1.5px solid var(--edge);padding:28px 0;margin-top:20px}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.foot a{text-decoration:none;font-weight:600}
+.done{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-top:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}}
+
+/* drafting-paper grids */
+.top{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px)}
+.hero,.ihero{position:relative;isolation:isolate}
+.hero::before,.ihero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+background-image:repeating-linear-gradient(30deg,var(--iso) 0 1px,transparent 1px 28px),repeating-linear-gradient(150deg,var(--iso) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,var(--iso) 0 1px,transparent 1px 48.5px);
+-webkit-mask-image:linear-gradient(100deg,transparent 0%,#000 45%,#000 100%);mask-image:linear-gradient(100deg,transparent 0%,#000 45%,#000 100%)}
+.lab canvas{background-image:radial-gradient(circle,var(--grid2) 1px,transparent 1.3px);background-size:16px 16px;background-position:8px 8px}
+.syn,.foot{position:relative}
+
+/* stepper */
+.stp{border-top:1px solid var(--line);background:var(--bg)}
+.stp .cap{padding:12px 16px 4px;font-size:15px;line-height:1.5;min-height:3.6em}
+.stp .cap b{font-family:'JetBrains Mono',monospace;color:var(--blue)}
+.stp .sc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 16px 12px}
+.stp .sc input{flex:1;min-width:120px}
+.stp .pos{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mute);min-width:96px;text-align:right}
+.lab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.qa{margin:14px 0}.qa summary{cursor:pointer;font-weight:600;font-size:15px;padding:6px 0}
+.qa p{margin:4px 0 10px 18px;font-size:15px;color:var(--ink)}
+.txt h4{font-family:'JetBrains Mono',monospace;font-size:14px;margin:18px 0 6px;color:var(--blue)}
+.mini{width:100%;font-size:14px;margin:10px 0 14px}.mini td,.mini th{padding:6px 8px}
+
+/* canvases keep a readable drawing width; on phones they scroll sideways inside the lab */
+.cvw{overflow-x:auto;overscroll-behavior-x:contain}
+.cvw canvas{min-width:560px}
+@media(max-width:600px){.cvw::after{content:"swipe to see the whole diagram →";display:block;font:12px Inter,sans-serif;color:var(--mute);padding:4px 12px}}
+
+/* ---------- lesson shell: folder tree on the left, one subsection at a time ---------- */
+.top .tw{display:flex;align-items:center;gap:14px;height:56px;padding:0 20px}
+.top .crumb{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.top .alll{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 10px;border-radius:6px}
+.top .alll:hover{background:var(--card)}
+.sbt{display:none;min-height:38px;padding:6px 9px}
+.shell{display:grid;grid-template-columns:318px minmax(0,1fr)}
+.side{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);overflow-y:auto;overscroll-behavior:contain;padding:22px 14px 48px 18px;border-right:1.5px solid var(--edge);font-family:'JetBrains Mono',monospace;scrollbar-width:thin}
+.side .root{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:var(--ink);text-decoration:none;padding:6px 8px;margin-bottom:10px;border-radius:8px}
+.side .root:hover{background:var(--card)}
+.side .root small{margin-left:auto;font-weight:500;color:var(--mute);font-size:12px}
+.fd .fh{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border-radius:8px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:13.5px;font-weight:600;color:var(--ink)}
+.fd .fh:hover{background:var(--card)}
+.fd .fh:focus-visible,.fl:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.fh .chev{flex:none;color:var(--mute);transition:transform .15s}.fd.open .chev{transform:rotate(90deg)}
+.fh .fic{flex:none}
+.fh .nm{flex:1;line-height:1.3}
+
+.fh .ct.full{color:var(--teal);font-weight:700}
+.fd ul{list-style:none;margin:2px 0 8px 14px;padding:2px 0 2px 16px;border-left:1.5px solid var(--edge);display:none}
+.fd.open ul{display:block}
+.fd li{position:relative;margin:2px 0}
+.fd li::before{content:"";position:absolute;left:-16px;top:50%;width:11px;border-top:1.5px solid var(--edge)}
+.fl{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:7px;text-decoration:none;color:var(--ink);font-size:13.5px;line-height:1.3;border:1.5px solid transparent}
+.fl:hover{background:var(--card)}
+.fl .fi{flex:none;color:var(--mute)}.fl .fi .ck{display:none}
+.fl.seen .fi{color:var(--teal)}.fl.seen .fi .ck{display:inline}
+.fl.on{background:var(--sage);color:var(--sageink);border-color:var(--ink);font-weight:600}
+.fl.on .fi{color:var(--sageink)}
+.mainp{min-width:0;padding:30px 40px 0;container-type:inline-size}
+.mainp>*{max-width:1400px;margin-inline:auto}
+.lhead{padding-bottom:4px}
+.lhead .k{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--mute)}
+.lhead h1{font-size:clamp(28px,3.4vw,42px);margin:6px 0 10px}
+.lhead p{margin:0;color:var(--mute);font-size:16.5px;max-width:72ch}
+main section.ch{padding-top:30px}
+main section.syn{padding-top:36px;border-top:1px solid var(--line);margin-top:22px}
+section[hidden]{display:none!important}
+@container (max-width:1180px){.cols{grid-template-columns:minmax(0,1fr)}}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:30px auto 10px}
+.pn a{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1.5px solid var(--edge);border-radius:12px;background:var(--panel);text-decoration:none;color:var(--ink)}
+.pn a:hover{border-color:var(--ink)}
+.pn .nx{text-align:right}
+.pn small{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--mute)}
+.pn b{font-family:'JetBrains Mono',monospace;font-size:15px}
+.foot2{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:22px 0 30px;border-top:1px solid var(--line);margin-top:20px;font-size:14px;color:var(--mute)}
+.foot2 a{font-family:'JetBrains Mono',monospace;font-weight:600;text-decoration:none}
+.scrim{display:none}
+@media(max-width:900px){
+  .sbt{display:inline-flex;align-items:center}
+  .top .alll{display:none}
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;z-index:40;top:0;left:0;bottom:0;height:100vh;height:100dvh;width:min(330px,88vw);background:var(--bg);border-right:1.5px solid var(--ink);transform:translateX(-104%);transition:transform .2s ease;visibility:hidden}
+  .side.open{transform:none;visibility:visible}
+  .scrim{position:fixed;inset:0;z-index:39;background:rgba(20,16,12,.35)}
+  .scrim.on{display:block}
+  .mainp{padding:22px 16px 0}
+  .pn{grid-template-columns:minmax(0,1fr)}.pn .nx{text-align:left}
+}
+
+/* theme toggle */
+.thm{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:5px 11px;font-size:13px;flex:none}
+.thm .moon{display:inline}.thm .sun{display:none}
+.thm.dk .moon{display:none}.thm.dk .sun{display:inline}
+@media(max-width:600px){.thm .tl{display:none}.thm{padding:5px 9px}}
+
+/* navbar search + command palette */
+.sbx{display:inline-flex;align-items:center;gap:9px;min-height:36px;padding:5px 8px 5px 11px;min-width:250px;font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--mute);background:var(--panel);border:1.5px solid var(--edge);border-radius:9px;flex:none;cursor:text}
+.sbx:hover{border-color:var(--ink);color:var(--ink)}
+.sbx .sl{flex:1;text-align:left}
+kbd,.sbx .kb{font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:var(--mute);background:var(--bg);border:1px solid var(--edge);border-radius:5px;padding:1px 6px;line-height:1.5}
+.pal{position:fixed;inset:0;z-index:60}
+.pal[hidden]{display:none}
+.pal-bg{position:absolute;inset:0;background:rgba(20,16,12,.42)}
+.pal-box{position:relative;margin:10vh auto 0;width:min(680px,calc(100vw - 24px));max-height:72vh;display:flex;flex-direction:column;background:var(--panel);border:1.5px solid var(--ink);border-radius:14px;overflow:hidden}
+.pal-in{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);color:var(--mute)}
+.pal-in input{flex:1;font:inherit;font-size:17px;border:0;outline:0;background:transparent;color:var(--ink);min-height:30px}
+.pal-in input::-webkit-search-cancel-button{display:none}
+.pal-list{list-style:none;margin:0;padding:6px;overflow-y:auto;overscroll-behavior:contain}
+.pal-list li a{display:flex;gap:12px;align-items:flex-start;padding:10px 10px;border-radius:9px;text-decoration:none;color:var(--ink);border:1.5px solid transparent}
+.pal-list li.on a{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.pal-list .pb{flex:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;min-width:38px;text-align:center;padding:2px 6px;border:1.5px solid var(--edge);border-radius:7px;background:var(--bg);color:var(--ink)}
+.pal-list li.on .pb{border-color:var(--ink)}
+.pal-list .pt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pal-list .pt b{font-family:'JetBrains Mono',monospace;font-size:14.5px}
+.pal-list .pt small{font-size:12.5px;color:var(--mute)}.pal-list li.on .pt small{color:inherit;opacity:.8}
+.pal-list .ps{font-size:13px;color:var(--mute);line-height:1.45}.pal-list li.on .ps{color:inherit;opacity:.85}
+.pal-list mark{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.pal-none{padding:18px 12px;color:var(--mute);font-size:14.5px}
+.pal-ft{display:flex;gap:18px;padding:9px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mute)}
+.pal-ft kbd{margin-right:3px}
+html.pal-on{overflow:hidden}
+@media(max-width:1100px){.sbx{min-width:0}.sbx .sl{display:none}}
+@media(max-width:600px){.sbx .kb{display:none}.sbx{padding:5px 9px}.pal-box{margin-top:12px;max-height:calc(100dvh - 24px)}.pal-ft{display:none}}
+
+/* lecture notes link */
+.side .notes{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px 8px;border:1px solid var(--line);background:var(--panel);font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none;border-radius:8px}
+.side .notes:hover{background:var(--card)}
+.side .notes small{display:block;font-weight:500;font-size:11.5px;color:var(--mute)}
+.side .notes .ext{margin-left:auto;color:var(--mute)}
+
+.nbtn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:5px 11px;border:1.5px solid var(--edge);border-radius:9px;background:var(--panel);color:var(--ink);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;white-space:nowrap;flex:none}
+.nbtn:hover{border-color:var(--ink)}
+.nbtn .ar{color:var(--mute);font-size:12px}
+@media(max-width:1100px){.nbtn .nl,.nbtn .ar{display:none}.nbtn{padding:5px 9px}}
+.srcl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 20px}
+.srcl a{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border:1.5px solid var(--edge);border-radius:8px;background:var(--panel);color:var(--ink);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600}
+.srcl a:first-child{border-color:var(--blue);color:var(--blue)}
+.srcl a:hover{border-color:var(--ink);color:var(--ink)}
+.srcl a span{color:var(--mute);font-size:11px}
+.stp .cap.fx{animation:capin .35s ease-out}
+@keyframes capin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.fl.gd svg:first-child{flex:none}.fl.gd .ext{margin-left:auto;color:var(--mute)}
+/* additions from the Google Docs lecture notes */
+.gdx{margin:20px 0 16px;padding:12px 16px 6px;border:1px solid var(--line);border-left:3px solid var(--violet);border-radius:10px;background:var(--panel)}
+.gdx h4{margin:2px 0 8px;color:var(--violet)}
+.gdx h5{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;margin:12px 0 4px;color:var(--ink)}
+.gdx ul{margin:0 0 8px;padding-left:20px}.gdx li{margin:4px 0;font-size:15px}
+/* redrawn lecture diagrams */
+.dia{margin:22px 0;padding:0}
+.dia .dw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px}
+.dia svg{display:block;width:100%;height:auto;font-family:Inter,system-ui,sans-serif}
+.dia figcaption{font-size:13.5px;color:var(--mute);margin-top:7px}.dia figcaption b{font-family:'JetBrains Mono',monospace;color:var(--ink)}
+.dia .b{fill:var(--card);stroke:var(--edge);stroke-width:1.5}
+.dia .b.d{stroke-dasharray:5 4}
+.dia .b-b{fill:color-mix(in srgb,var(--blue) 14%,var(--panel));stroke:var(--blue)}
+.dia .b-t{fill:color-mix(in srgb,var(--teal) 14%,var(--panel));stroke:var(--teal)}
+.dia .b-g{fill:color-mix(in srgb,var(--gold) 16%,var(--panel));stroke:var(--gold)}
+.dia .b-r{fill:color-mix(in srgb,var(--red) 13%,var(--panel));stroke:var(--red)}
+.dia .b-v{fill:color-mix(in srgb,var(--violet) 14%,var(--panel));stroke:var(--violet)}
+.dia .b-s{fill:var(--sage);stroke:var(--ink)}
+.dia .b-w{fill:var(--panel);stroke:var(--edge)}
+.dia .z{fill:none;stroke:var(--edge);stroke-width:1.4;stroke-dasharray:6 5}
+.dia .z-b{stroke:var(--blue)}.dia .z-t{stroke:var(--teal)}.dia .z-g{stroke:var(--gold)}.dia .z-r{stroke:var(--red)}.dia .z-v{stroke:var(--violet)}
+.dia .bt{fill:var(--ink)}.dia .bt.w{font-weight:600}.dia .b-s+.bt{fill:var(--sageink)}
+.dia .bs{fill:var(--mute)}
+.dia .zl{font-size:12px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.dia .tx,.dia .tl{fill:var(--mute)}
+.dia .t-n,.dia .t-i{fill:var(--ink)}.dia .t-m{fill:var(--mute)}.dia .t-b{fill:var(--blue)}.dia .t-t{fill:var(--teal)}.dia .t-g{fill:var(--gold)}.dia .t-r{fill:var(--red)}.dia .t-v{fill:var(--violet)}
+.dia .ln{stroke:var(--mute)}.dia .ln.d{stroke-dasharray:5 4}
+.dia .s-b{stroke:var(--blue)}.dia .s-t{stroke:var(--teal)}.dia .s-g{stroke:var(--gold)}.dia .s-r{stroke:var(--red)}.dia .s-v{stroke:var(--violet)}.dia .s-n{stroke:var(--ink)}
+.dia .ah{fill:var(--mute)}.dia .f-b{fill:var(--blue)}.dia .f-t{fill:var(--teal)}.dia .f-g{fill:var(--gold)}.dia .f-r{fill:var(--red)}.dia .f-v{fill:var(--violet)}.dia .f-n{fill:var(--ink)}
+.dia .lb{fill:var(--panel);opacity:.92}
+/* step-by-step walkthroughs */
+.walk{margin:18px 0;padding:12px 16px 8px;border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:10px;background:var(--panel)}
+.walk h4{margin:2px 0 8px;color:var(--teal)}
+.walk ol{margin:0 0 6px;padding-left:22px;counter-reset:none}.walk li{margin:6px 0;font-size:15px}
+.walk li::marker{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--teal)}
+/* required papers */
+.papers ol{padding-left:22px}.papers li{margin:10px 0}
+.papers .pt{font-weight:600}.papers .pm{color:var(--mute);font-size:14px}
+.papers .tag{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:6px;border:1px solid var(--edge);margin-left:6px;color:var(--mute)}
+.papers .tag.opt{border-color:var(--gold);color:var(--gold)}
+.papers a{font-family:'JetBrains Mono',monospace;font-size:12.5px;margin-left:8px}
+@media(max-width:600px){.dia .dw::after{content:"swipe to see the whole figure →";display:block;font:12px Inter,sans-serif;color:var(--mute);padding:4px 2px 0;position:sticky;left:0}}
+/* credits */
+.credits{margin:34px 0 8px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.credits h3{font-size:15px;margin:0 0 8px;color:var(--ink)}
+.credits ul{margin:0;padding-left:20px}.credits li{margin:5px 0;font-size:14.5px;color:var(--mute)}.credits b{color:var(--ink)}
+.credits a{word-break:break-word}
+.fd.attr{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.fd.attr span.fl{cursor:default}.fd.attr span.fl:hover{background:none}
+/* single-column flow: notes and labs inline */
+.cols{display:block!important}
+details.labx{margin:18px 0 22px;border:1px solid var(--edge);border-radius:12px;background:var(--panel)}
+details.labx>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:14px;border-bottom:1px solid var(--line)}
+details.labx:not([open])>summary{border-bottom:0}
+details.labx>summary::-webkit-details-marker{display:none}
+details.labx>summary::before{content:"▾";color:var(--mute);transition:transform .15s}
+details.labx:not([open])>summary::before{transform:rotate(-90deg)}
+details.labx .lk{font-size:11px;padding:1px 7px;border-radius:6px;background:var(--sage);color:var(--sageink);border:1px solid var(--ink)}
+details.labx>.lab{margin:0;border:0;border-radius:0 0 12px 12px}
+/* animated walkthroughs */
+details.wk{margin:20px 0 22px;border:1px solid var(--edge);border-radius:12px;background:var(--panel)}
+details.wk>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:14px}
+details.wk>summary::-webkit-details-marker{display:none}
+details.wk>summary::before{content:"▾";color:var(--mute);transition:transform .15s}
+details.wk:not([open])>summary::before{transform:rotate(-90deg)}
+details.wk .lk{font-size:11px;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--teal) 18%,var(--panel));color:var(--teal);border:1px solid var(--teal)}
+details.wk .wkb{padding:0 14px 10px}
+details.wk .dia{margin:4px 0 8px}
+.wkc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
+.wkc .wpos{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mute);margin-left:auto}
+.wks{margin:0;padding-left:24px}
+.wks li{margin:4px 0;padding:6px 10px;border-radius:8px;font-size:15px;cursor:pointer;color:var(--mute);border:1px solid transparent;transition:background .25s,color .25s}
+.wks li.past{color:var(--ink)}
+.wks li.on{color:var(--ink);background:color-mix(in srgb,var(--teal) 12%,var(--panel));border-color:var(--teal)}
+.wks li::marker{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--teal)}
+.dia g.e{transition:opacity .35s ease}
+.dia svg.act g.e-box:not(.hot),.dia svg.act g.e-arrow:not(.hot){opacity:.25}
+.dia g.hot rect.b,.dia g.hot circle.b,.dia g.hot ellipse.b{stroke-width:2.8}
+.dia svg.pulse g.hot rect.b,.dia svg.pulse g.hot circle.b,.dia svg.pulse g.hot ellipse.b{animation:wkpulse .7s ease-out}
+@keyframes wkpulse{0%{stroke-width:5}100%{stroke-width:2.8}}
+.dia g.e-arrow.hot polyline{stroke-width:2.6;stroke-dasharray:8 6;animation:wkflow .9s linear infinite}
+@keyframes wkflow{to{stroke-dashoffset:-14}}
+@media (prefers-reduced-motion:reduce){.dia g.e-arrow.hot polyline{animation:none}}
+.lhead .vid{display:inline-flex;align-items:center;gap:5px;margin-left:12px;padding:1px 9px;border:1px solid var(--line);border-radius:99px;color:var(--mute);font-weight:500}
+.fl.pp .bk{color:var(--violet)}
+.credpg .credits{margin:8px 0 40px;font-size:16.5px}
+.credpg .credits h3{display:none}
+.credpg .credits li{margin:10px 0}
+.srcl .nbtn{min-height:0;padding:5px 11px;font-size:12.5px;border-radius:8px}
+.srcl .nbtn .nl,.srcl .nbtn .ar{display:inline}
+.dia svg.act g.e-text[data-s]:not(.hot){opacity:.25}
+/* keep visuals at a comfortable size on wide screens */
+details.labx,details.wk{max-width:920px;margin-left:auto;margin-right:auto}
+.txt>figure.dia{max-width:920px;margin-left:auto;margin-right:auto}
+.ch h2.pph{font-size:28px}
+.sc button:disabled,.wkc button:disabled{opacity:.38;cursor:default;pointer-events:none}
+/* clear hierarchy: lesson title > section title */
+.lhead h1{font-size:clamp(32px,4vw,48px)}
+section.ch h2,.syn h2,.ch h2.pph{font-size:clamp(22px,2.4vw,28px)}
+.dia g.e.only:not(.hot){opacity:0!important}
+.dia g.e.only{transition:opacity .45s ease}
+.tabs[hidden]{display:none!important}
+details.labx>summary b.fno{font-family:'JetBrains Mono',monospace;color:var(--mute);font-weight:700;margin-inline-end:4px}
+.txt li>ul{margin:6px 0 4px;padding-inline-start:20px}.txt li>ul>li{margin:3px 0;list-style:circle}
+.cp{margin:22px 0 10px;padding:12px 16px 6px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.cp .cph{margin:0 0 4px;font-size:15px;letter-spacing:.02em;color:var(--teal)}.cp .qa{margin:4px 0}
+/* RAG course additions */
+pre.code{margin:12px 0 16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow-x:auto;font:13.5px/1.55 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink);white-space:pre}
+.txt .scroll{margin:10px 0 16px}
+.txt table{font-size:14.5px}
+.cvw canvas{min-width:680px}
+@media(max-width:600px){.syn .scroll table:not(.stack),.txt .scroll table:not(.stack){min-width:520px}}
+.lhead .k{letter-spacing:0}
+</style></head><body data-lesson="m1"><header class="top"><div class="tw"><button class="sbt" id="sbt" type="button" aria-label="Show course contents" aria-controls="side"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><a class="brand" href="overview.html">RAG </a><span class="crumb" id="crumb"></span><button class="sbx" type="button" data-search-open aria-label="Search topics" aria-keyshortcuts="Meta+K Control+K"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="sl">Search topics</span><kbd class="kb"><span class="mk">⌘</span>K</kbd></button><a class="alll" href="overview.html">All modules</a><button class="thm" type="button" data-theme-toggle aria-label="Switch to dark mode"><svg class="sun" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9L13 13M13 3l-1.1 1.1M4.1 11.9L3 13"/></g></svg><svg class="moon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A5.8 5.8 0 0 1 5.8 2.5a5.8 5.8 0 1 0 7.7 7.7z" fill="currentColor"/></svg><span class="tl">Dark</span></button></div></header><div class="shell"><aside class="side" id="side" aria-label="Course contents"><a class="root" href="overview.html"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--ink)"/></svg>Course<small>5 modules</small></a><div class="tree"><div class="fd open" data-l="m1"><button class="fh" type="button" aria-expanded="true"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold);filter:brightness(1.12)"/></svg><span class="nm">1. Introduction to RAG</span></button><ul><li><a class="fl" data-k="m1#a" href="m1.html#why-rag"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Why RAG</span></a></li><li><a class="fl" data-k="m1#b" href="m1.html#applications"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Applications</span></a></li><li><a class="fl" data-k="m1#c" href="m1.html#architecture"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Architecture</span></a></li><li><a class="fl" data-k="m1#d" href="m1.html#llms"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>LLMs</span></a></li><li><a class="fl" data-k="m1#e" href="m1.html#information-retrieval"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Information retrieval</span></a></li><li><a class="fl" data-k="m1#syn" href="m1.html#summary"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li></ul></div><div class="fd" data-l="m2"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue);filter:brightness(1.12)"/></svg><span class="nm">2. Information Retrieval Foundations</span></button><ul><li><a class="fl" data-k="m2#a" href="m2.html#retriever-architecture"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Retriever architecture</span></a></li><li><a class="fl" data-k="m2#b" href="m2.html#metadata-filtering"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Metadata filtering</span></a></li><li><a class="fl" data-k="m2#c" href="m2.html#tf-idf"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>TF-IDF</span></a></li><li><a class="fl" data-k="m2#d" href="m2.html#bm25"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>BM25</span></a></li><li><a class="fl" data-k="m2#e" href="m2.html#semantic-search"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Semantic search</span></a></li><li><a class="fl" data-k="m2#f" href="m2.html#embedding-models"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Embedding models</span></a></li><li><a class="fl" data-k="m2#g" href="m2.html#hybrid-search"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Hybrid search</span></a></li><li><a class="fl" data-k="m2#h" href="m2.html#evaluation"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Evaluation</span></a></li><li><a class="fl" data-k="m2#syn" href="m2.html#summary"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li></ul></div><div class="fd" data-l="m3"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue);filter:brightness(1.12)"/></svg><span class="nm">3. Information Retrieval in Production</span></button><ul><li><a class="fl" data-k="m3#a" href="m3.html#vector-search-at-scale"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Vector search at scale</span></a></li><li><a class="fl" data-k="m3#b" href="m3.html#vector-databases"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Vector databases</span></a></li><li><a class="fl" data-k="m3#c" href="m3.html#chunking"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Chunking</span></a></li><li><a class="fl" data-k="m3#d" href="m3.html#advanced-chunking"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Advanced chunking</span></a></li><li><a class="fl" data-k="m3#e" href="m3.html#query-parsing"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Query parsing</span></a></li><li><a class="fl" data-k="m3#f" href="m3.html#cross-encoders-and-colbert"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Cross-encoders and ColBERT</span></a></li><li><a class="fl" data-k="m3#g" href="m3.html#reranking"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reranking</span></a></li><li><a class="fl" data-k="m3#syn" href="m3.html#summary"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li></ul></div><div class="fd" data-l="m4"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--violet)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--violet);filter:brightness(1.12)"/></svg><span class="nm">4. LLMs and Text Generation</span></button><ul><li><a class="fl" data-k="m4#a" href="m4.html#transformers"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Transformers</span></a></li><li><a class="fl" data-k="m4#b" href="m4.html#sampling"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sampling</span></a></li><li><a class="fl" data-k="m4#c" href="m4.html#choosing-an-llm"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Choosing an LLM</span></a></li><li><a class="fl" data-k="m4#d" href="m4.html#augmented-prompts"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Augmented prompts</span></a></li><li><a class="fl" data-k="m4#e" href="m4.html#advanced-prompting"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Advanced prompting</span></a></li><li><a class="fl" data-k="m4#f" href="m4.html#hallucinations"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Hallucinations</span></a></li><li><a class="fl" data-k="m4#g" href="m4.html#evaluating-the-llm"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Evaluating the LLM</span></a></li><li><a class="fl" data-k="m4#h" href="m4.html#agentic-rag"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Agentic RAG</span></a></li><li><a class="fl" data-k="m4#i" href="m4.html#fine-tuning"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Fine-tuning</span></a></li><li><a class="fl" data-k="m4#syn" href="m4.html#summary"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li></ul></div><div class="fd" data-l="m5"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--teal)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--teal);filter:brightness(1.12)"/></svg><span class="nm">5. RAG Systems in Production</span></button><ul><li><a class="fl" data-k="m5#a" href="m5.html#production-challenges"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Production challenges</span></a></li><li><a class="fl" data-k="m5#b" href="m5.html#evaluation-strategies"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Evaluation strategies</span></a></li><li><a class="fl" data-k="m5#c" href="m5.html#observability"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Observability</span></a></li><li><a class="fl" data-k="m5#d" href="m5.html#customized-evaluation"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Customized evaluation</span></a></li><li><a class="fl" data-k="m5#e" href="m5.html#quantization"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Quantization</span></a></li><li><a class="fl" data-k="m5#f" href="m5.html#cost"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Cost</span></a></li><li><a class="fl" data-k="m5#g" href="m5.html#latency"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Latency</span></a></li><li><a class="fl" data-k="m5#h" href="m5.html#security"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Security</span></a></li><li><a class="fl" data-k="m5#i" href="m5.html#multimodal-rag"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Multimodal RAG</span></a></li><li><a class="fl" data-k="m5#syn" href="m5.html#summary"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li></ul></div><div class="fd attr" data-l="attr"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--edge)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--edge);filter:brightness(1.12)"/></svg><span class="nm">Attributions</span></button><ul><li><a class="fl gd" href="credits.html"><svg class="fi" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="6" r="4.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.4 9.4L4 15l4-2 4 2-1.4-5.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Credits</span></a></li></ul></div></div></aside><div class="scrim" id="scrim"></div><div class="mainp"><div class="lhead"><div class="k">Module 1 · Foundations</div><h1>Introduction to RAG</h1><p>Why a language model needs information it was never trained on, how a retriever supplies it, and what each part of a RAG system does.</p></div><main><section class="ch" id="a" data-nav="1a · Why RAG"><h2><span>1a</span>Why a language model needs retrieval</h2><p class="sub">Module 1 slides 4 to 17</p><div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>A person who is asked a hard question first collects information and then reasons about it. A language model on its own can only do the second part.</li><li>RAG adds the missing first part. It looks up useful information and puts it in the prompt before the model answers.</li></ul></div>
+<h4>What RAG adds to an LLM</h4>
+<p>Large language models (LLMs) are already powerful. They can summarize text, generate code and rewrite content. Retrieval Augmented Generation (RAG) improves them further by pairing the LLM with new information that it did not see in training.</p>
+<h4>Three questions about hotels</h4>
+<p>The lecture uses three questions to show that some questions need more information than others.</p>
+<ul><li>
+<b>“Why are hotels expensive on the weekend?”</b> Common knowledge is enough. More people travel on weekends, so there is more competition for rooms.
+</li><li>
+<b>“Why are hotels in Vancouver super expensive this coming weekend?”</b> General knowledge does not help here, because the answer depends on a current event. A quick look online shows that Taylor Swift is in town this weekend.
+</li><li>
+<b>“Why doesn’t Vancouver have more hotel capacity close to downtown?”</b> This one takes real research into sources such as the city’s history and planning.
+</li></ul>
+<h4>Retrieval and generation</h4>
+<p>Answering a question therefore has two steps. The first is collecting information, which RAG calls <b>retrieval</b>. The second is reasoning and responding, which RAG calls <b>generation</b>. The first hotel question skips retrieval completely, while the third depends on it.</p>
+<figure class="dia"><div class="dw"><svg viewBox="0 0 760 250" role="img" aria-label="The two steps for answering a question, and what each hotel question needs from them." style="min-width:560px"><g class="e e-box"><rect class="b b-b" x="290" y="14" width="180" height="50" rx="8"/><text class="bt w" x="380.0" y="32.125" font-size="13" text-anchor="middle" dominant-baseline="central">Collect information</text><text class="bs" x="380.0" y="47.125" font-size="11" text-anchor="middle" dominant-baseline="central">“Retrieval”</text></g>
+<g class="e e-box"><rect class="b b-t" x="550" y="14" width="180" height="50" rx="8"/><text class="bt w" x="640.0" y="32.125" font-size="13" text-anchor="middle" dominant-baseline="central">Reason and respond</text><text class="bs" x="640.0" y="47.125" font-size="11" text-anchor="middle" dominant-baseline="central">“Generation”</text></g>
+<g class="e e-arrow"><polyline class="ln s-n" points="473.0,39.0 547.0,39.0" stroke-width="1.8" fill="none"/><polygon class="ah f-n" points="547.0,39.0 538.3,42.9 538.3,35.1"/></g>
+<g class="e e-box"><rect class="b b-w" x="20" y="86" width="230" height="62" rx="8"/><text class="bt w" x="135.0" y="108.875" font-size="13" text-anchor="middle" dominant-baseline="central">Why are hotels expensive</text><text class="bt w" x="135.0" y="125.125" font-size="13" text-anchor="middle" dominant-baseline="central">on the weekend?</text></g>
+<g class="e e-box"><rect class="b b-n d" x="290" y="86" width="180" height="62" rx="8"/><text class="bt" x="380.0" y="108.875" font-size="13" text-anchor="middle" dominant-baseline="central">No need to collect</text><text class="bt" x="380.0" y="125.125" font-size="13" text-anchor="middle" dominant-baseline="central">information</text></g>
+<g class="e e-box"><rect class="b b-t" x="550" y="86" width="180" height="62" rx="8"/><text class="bt" x="640.0" y="108.875" font-size="13" text-anchor="middle" dominant-baseline="central">Respond based on</text><text class="bt" x="640.0" y="125.125" font-size="13" text-anchor="middle" dominant-baseline="central">your knowledge</text></g>
+<g class="e e-box"><rect class="b b-w" x="20" y="168" width="230" height="66" rx="8"/><text class="bt w" x="135.0" y="184.75" font-size="13" text-anchor="middle" dominant-baseline="central">Why doesn’t Vancouver have</text><text class="bt w" x="135.0" y="201.0" font-size="13" text-anchor="middle" dominant-baseline="central">more hotel capacity close</text><text class="bt w" x="135.0" y="217.25" font-size="13" text-anchor="middle" dominant-baseline="central">to downtown?</text></g>
+<g class="e e-box"><rect class="b b-b" x="290" y="168" width="180" height="66" rx="8"/><text class="bt" x="380.0" y="201.0" font-size="13" text-anchor="middle" dominant-baseline="central">Extensive research</text></g>
+<g class="e e-box"><rect class="b b-t" x="550" y="168" width="180" height="66" rx="8"/><text class="bt" x="640.0" y="192.875" font-size="13" text-anchor="middle" dominant-baseline="central">Synthesize the</text><text class="bt" x="640.0" y="209.125" font-size="13" text-anchor="middle" dominant-baseline="central">research</text></g></svg></div><figcaption><b>Figure 1a.</b> The two steps for answering a question, and what each hotel question needs from them.</figcaption></figure>
+<h4>What an LLM learns from training data</h4>
+<p>An LLM is a mathematical model trained on a massive dataset from the open internet, including web pages, books, forums and code. When you ask why Vancouver lacks downtown hotels, the model can draw on whatever its training data said about it. One source might be an article on urban development explaining that zoning laws and city planning since the early 1900s limited hotel growth. Another might be a forum comment saying that land costs near downtown are very high.</p>
+<p>So an LLM gives a great answer on topics the internet covers well, such as US history, Italian dishes or movies. It does not do so well when the answer needs very recent information or specialized knowledge.</p>
+<h4>What LLMs don’t know</h4>
+<div class="scroll"><table class="stack"><thead><tr><th>Missing information</th><th>Why the LLM does not have it</th></tr></thead><tbody><tr><td>Private databases</td><td data-l="Why the LLM does not have it">The data is confidential, so the LLM could not access it during training.</td></tr><tr><td>Hard to access information</td><td data-l="Why the LLM does not have it">The information is not widely available online, so it never reached the training data.</td></tr><tr><td>Real time data</td><td data-l="Why the LLM does not have it">LLMs are trained on past data and do not update automatically.</td></tr></tbody></table></div>
+<h4>Putting the information in the prompt</h4>
+<p>The fix is simple. If the model needs information, put that information in the prompt next to the user’s question. For the Vancouver question, the prompt would carry the question together with news reports and forum posts about the weekend. The result is called an <b>augmented prompt</b>.</p>
+<figure class="dia"><div class="dw"><svg viewBox="0 0 760 190" role="img" aria-label="Extra information is placed in the prompt, next to the user’s question, before the prompt reaches the LLM." style="min-width:560px"><rect class="z z-b" x="16" y="12" width="520" height="166" rx="12"/>
+<text class="zl t-b" x="26" y="29" text-anchor="start">Augmented prompt</text>
+<g class="e e-box"><rect class="b b-w" x="36" y="48" width="250" height="106" rx="8"/><text class="bt w" x="161.0" y="80.375" font-size="13" text-anchor="middle" dominant-baseline="central">User prompt</text><text class="bs" x="161.0" y="95.375" font-size="11" text-anchor="middle" dominant-baseline="central">Why are hotels in Vancouver</text><text class="bs" x="161.0" y="109.125" font-size="11" text-anchor="middle" dominant-baseline="central">super expensive this</text><text class="bs" x="161.0" y="122.875" font-size="11" text-anchor="middle" dominant-baseline="central">coming weekend?</text></g>
+<g class="e e-text"><text class="tx t-n" x="312" y="101.0" font-size="22" font-weight="700" text-anchor="middle" dominant-baseline="central">+</text></g>
+<g class="e e-box"><rect class="b b-g" x="338" y="48" width="176" height="46" rx="8"/><text class="bt w" x="426.0" y="71.0" font-size="13" text-anchor="middle" dominant-baseline="central">News reports</text></g>
+<g class="e e-box"><rect class="b b-g" x="338" y="108" width="176" height="46" rx="8"/><text class="bt w" x="426.0" y="131.0" font-size="13" text-anchor="middle" dominant-baseline="central">Forum posts</text></g>
+<g class="e e-box"><rect class="b b-t" x="626" y="68" width="114" height="58" rx="8"/><text class="bt w" x="683.0" y="97.0" font-size="13" text-anchor="middle" dominant-baseline="central">LLM</text></g>
+<g class="e e-arrow"><polyline class="ln s-n" points="540,97 622,97" stroke-width="1.8" fill="none"/><polygon class="ah f-n" points="622.0,97.0 613.3,100.9 613.3,93.1"/></g></svg></div><figcaption><b>Figure 1a.</b> Extra information is placed in the prompt, next to the user’s question, before the prompt reaches the LLM.</figcaption></figure>
+<h4>The retriever</h4>
+<p>The part of the system that finds this information is the <b>retriever</b>. It has three jobs.</p>
+<ul><li>
+It manages a <b>knowledge base</b> of trusted information.
+</li><li>
+It finds the most relevant information in the knowledge base and shares it with the LLM.
+</li><li>
+By doing so, it improves what the LLM generates.
+</li></ul>
+<p>The name now explains itself. <b>Retrieval</b> finds the information, <b>Augmented</b> describes the prompt that carries it, and <b>Generation</b> is the LLM writing the response.</p>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Which of the three hotel questions could an LLM answer well without retrieval, and why?</summary><p>The first one, about weekends in general. It relies on common knowledge that appears widely in the training data. The question about this coming weekend needs recent information, and the question about downtown capacity needs specialized research.</p></details>
+<details class="qa"><summary>What are the three kinds of information that an LLM usually lacks?</summary><p>Private data, information that is hard to access online, and real time data that appeared after the model was trained.</p></details>
+</div></div></div></section>
+<section class="ch" id="b" data-nav="1b · Applications"><h2><span>1b</span>Applications of RAG</h2><p class="sub">Module 1 slides 18 to 24</p><div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>Every RAG application follows the same recipe: an LLM plus your data.</li><li>What changes from one application to the next is the knowledge base.</li></ul></div>
+<h4>Code generation</h4>
+<p>An LLM trained on public code does not know your project. To write useful code it needs your project’s context, meaning its classes, functions, definitions and coding style. RAG uses your codebase as the knowledge base and retrieves project-specific content for the LLM. Both code generation and questions about the code improve, because the answers are tailored to your actual repository.</p>
+<h4>Company chatbots</h4>
+<p>Every business has its own products, policies and communication style. A company chatbot uses internal documents such as manuals, support guides and FAQs as its knowledge base. Grounding answers in those documents reduces generic or incorrect replies.</p>
+<h4>Specialized knowledge</h4>
+<p>Legal and medical use cases are high-impact domains where precision matters and much of the data is private. Here the knowledge base holds case files, journals and private data. RAG supports both the precision and the privacy that these fields need.</p>
+<h4>AI search summaries</h4>
+<p>A search engine is already a retriever, because it returns websites for a query. When a search engine shows an AI summary above the results, it presents the key information in a format that is easy to skim. This is RAG with the whole internet as its knowledge base.</p>
+<h4>Personalized RAG</h4>
+<p>More software now includes a personal assistant, for example inside a messaging app or an email client. These tools need context to give good results, and here the knowledge base is your own data: text messages, emails, contacts and calendar events.</p>
+<h4>The applications side by side</h4>
+<div class="scroll"><table class="stack"><thead><tr><th>Application</th><th>Knowledge base</th><th>What RAG improves</th></tr></thead><tbody><tr><td>Code generation</td><td data-l="Knowledge base">Your codebase</td><td data-l="What RAG improves">Code and answers fit your repository</td></tr><tr><td>Company chatbot</td><td data-l="Knowledge base">Manuals, support guides, FAQs</td><td data-l="What RAG improves">Fewer generic or incorrect answers</td></tr><tr><td>Legal and medical</td><td data-l="Knowledge base">Case files, journals, private data</td><td data-l="What RAG improves">Precision and privacy</td></tr><tr><td>AI search summary</td><td data-l="Knowledge base">The internet</td><td data-l="What RAG improves">Summaries powered by real-time retrieval</td></tr><tr><td>Personal assistant</td><td data-l="Knowledge base">Texts, emails, contacts, calendar</td><td data-l="What RAG improves">Better results through personal context</td></tr></tbody></table></div>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>A team wants an assistant that writes code in the style of its own project. What should the knowledge base contain?</summary><p>The project’s codebase, so that the retriever can supply the relevant classes, functions, definitions and examples of the coding style.</p></details>
+<details class="qa"><summary>Why can an AI search summary be described as RAG?</summary><p>The search engine plays the part of the retriever over the internet, and the LLM generates a summary that is grounded in the pages that were found.</p></details>
+</div></div></div></section>
+<section class="ch" id="c" data-nav="1c · Architecture"><h2><span>1c</span>RAG architecture overview</h2><p class="sub">Module 1 slides 25 to 29</p><div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>From the outside, a RAG system looks like a normal LLM: a prompt goes in and a response comes out.</li><li>Inside, the prompt takes a detour through a retriever, and it returns with evidence attached.</li></ul></div>
+<h4>Normal LLM use and RAG</h4>
+<p>In normal use, the prompt goes straight to the LLM and the LLM returns a response. A RAG system places a retriever and a knowledge base between the prompt and the LLM. The user still sees a prompt and a response.</p>
+<h4>The path of a prompt through a RAG system</h4>
+<ol><li>
+The user’s prompt goes to the retriever instead of straight to the LLM.
+</li><li>
+The retriever queries the knowledge base.
+</li><li>
+The knowledge base returns the matching documents to the retriever.
+</li><li>
+The retriever passes on the relevant documents.
+</li><li>
+The system combines those documents with the original question to form the augmented prompt. In the lecture’s example it reads “Why are hotels in Vancouver so expensive this coming weekend? Here are the five relevant articles that may help you respond”, followed by the retrieved articles.
+</li><li>
+The augmented prompt goes to the LLM.
+</li><li>
+The LLM writes a response that uses the retrieved information.
+</li></ol>
+<p>The detour adds some latency, because the retriever has to do its work before the LLM starts. In return, the responses are better.</p>
+<h4>Advantages of RAG</h4>
+<div class="scroll"><table class="stack"><thead><tr><th>Advantage</th><th>How RAG provides it</th></tr></thead><tbody><tr><td>Injects missing knowledge</td><td data-l="How RAG provides it">It adds information that is not in the training data, such as company policies or recent updates.</td></tr><tr><td>Reduces hallucinations</td><td data-l="How RAG provides it">It grounds answers in relevant context.</td></tr><tr><td>Keeps models up to date</td><td data-l="How RAG provides it">New information reaches the model as soon as the knowledge base is updated.</td></tr><tr><td>Enables source citation</td><td data-l="How RAG provides it">The sources travel with the prompt, so answers can be verified.</td></tr><tr><td>Focuses the model on generation</td><td data-l="How RAG provides it">The retriever finds the facts, and the LLM writes the response.</td></tr></tbody></table></div>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>What does the augmented prompt contain that the user’s prompt does not?</summary><p>It contains the relevant documents that the retriever found, together with wording that tells the LLM the documents may help it respond.</p></details>
+<details class="qa"><summary>What does a RAG system pay for its better responses?</summary><p>Extra latency, because the retrieval steps run before the LLM can start generating.</p></details>
+</div></div><div class="lab" id="w1c"><div class="bar"><span class="ttl">A prompt travelling through a RAG system</span></div><canvas style="--h:430px" role="img" aria-label="A prompt travelling through a RAG system"></canvas></div></div></section>
+<section class="ch" id="d" data-nav="1d · LLMs"><h2><span>1d</span>Introduction to LLMs</h2><p class="sub">Module 1 slides 30 to 43</p><div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>An LLM is a fancy autocomplete. It looks at the text so far and adds one likely piece at a time.</li><li>Likely text is often true, but not always, and the model cannot tell the difference.</li></ul></div>
+<h4>Prompts and completions</h4>
+<p>Give an LLM the prompt “What a beautiful day, the sun is” and it continues the sentence. “Shining”, “rising” and “out” are all sensible completions. “Exploding” is not, even though it is grammatical.</p>
+<p>The model knows this because an LLM is a <b>neural network</b>, a complex mathematical model of language. It stores which words frequently appear together, in which order, and what they mean in context. It uses that model to generate text.</p>
+<h4>Tokens</h4>
+<p>An LLM does not generate whole words. It generates <b>tokens</b>, and a token is a piece of a word.</p>
+<ul><li>
+Some words, such as “London” and “door”, get a single token.
+</li><li>
+Compound words such as “unhappy” and “programmatically” use several tokens.
+</li><li>
+Punctuation marks have tokens too.
+</li></ul>
+<p>A typical vocabulary holds about 10,000 to 100,000 tokens. By combining them, the model can represent any possible word with far fewer entries than a full dictionary would need.</p>
+<h4>Generating one token at a time</h4>
+<p>For each new token, the LLM runs the same three steps.</p>
+<ol><li>
+It processes the current state, which is all the text so far.
+</li><li>
+It calculates a probability for every token in its vocabulary.
+</li><li>
+It selects the next token at random according to those probabilities, and adds it to the text.
+</li></ol>
+<h4>Autoregressive generation</h4>
+<p>Because each new token becomes part of the text that the next step reads, LLMs are called <b>autoregressive</b>, which means self-influencing. New tokens have to make sense in the context of the old ones. An early choice therefore steers everything after it: once the model has picked “shining”, it may go on with “in the sky”, but if it had picked “warming”, it might go on with “our faces”. This is why running the same prompt twice can give different completions.</p>
+<h4>How LLMs learn</h4>
+<p>Before training, an LLM generates gibberish, because its parameters have not yet been set to anything useful. Modern models usually have billions of parameters. Training adjusts them using large text collections.</p>
+<ol><li>
+The model is shown incomplete text from the collection, such as “Roses are red, violets are ___”.
+</li><li>
+It predicts the missing word.
+</li><li>
+The prediction is checked for accuracy.
+</li><li>
+The parameters are updated so that the next prediction is a little better.
+</li></ol>
+<h4>Why LLMs hallucinate</h4>
+<ul><li>
+LLMs generate probable word sequences. They reproduce the statistical patterns of their training data.
+</li><li>
+When the training data has a gap, the model still produces something probable. The response can sound right without being true.
+</li><li>
+Truthful and probable are different things. LLMs are designed to generate probable text, not truthful text.
+</li></ul>
+<p>RAG helps because the retriever adds relevant context from the knowledge base to the prompt. That context <b>grounds</b> the response, since the probable continuation now follows the facts in the prompt.</p>
+<h4>Limits on what goes in the prompt</h4>
+<p>If added context helps, adding everything might seem even better. Two limits prevent that.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Limit</th><th>What happens</th></tr></thead><tbody><tr><td>Higher computational cost</td><td data-l="What happens">Longer prompts take more computation. The model performs a complex scan of every token in the prompt, and it repeats that scan before generating each new token.</td></tr><tr><td>Context window limit</td><td data-l="What happens">Every LLM has a maximum number of tokens it can take in. Smaller models allow only a few thousand tokens, while the largest allow millions.</td></tr></tbody></table></div>
+<p>This is why a good retriever matters. It has to choose the information that is worth including.</p>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>In the second step of the example, “on” was the most probable token at 35%, but the model chose “in” at 10%. Is that an error?</summary><p>No. The model selects at random according to the probabilities, so a less likely token is sometimes chosen. This is also why the same prompt can produce different completions.</p></details>
+<details class="qa"><summary>Why does a hallucination often sound convincing?</summary><p>The model is built to produce probable text. When it lacks the facts, it still writes text that follows the patterns it learned, so the result reads well even when it is false.</p></details>
+</div></div><div class="lab" id="w1d"><div class="bar"><span class="ttl">Choosing the next token</span></div><canvas style="--h:400px" role="img" aria-label="Choosing the next token"></canvas></div><div class="lab" id="w1t"><div class="bar"><span class="ttl">The training loop</span></div><canvas style="--h:330px" role="img" aria-label="The training loop"></canvas></div></div></section>
+<section class="ch" id="e" data-nav="1e · Information retrieval"><h2><span>1e</span>Introduction to information retrieval</h2><p class="sub">Module 1 slides 44 to 51</p><div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>A retriever does what a good librarian does. It understands your question, knows how the collection is organized, and brings back the few items worth reading.</li></ul></div>
+<h4>The library analogy</h4>
+<p>Suppose you walk into a library and ask “How can I make New York style pizza at home?” The library has a collection, a way of organizing it, and someone who can search it. A retriever has the same three parts.</p>
+<div class="scroll"><table class="stack"><thead><tr><th></th><th>Collection</th><th>Organization</th><th>Search</th></tr></thead><tbody><tr><td><b>Library</b></td><td data-l="Collection">Books on many topics</td><td data-l="Organization">Different shelves and sections</td><td data-l="Search">The librarian helps you find the best sections or books</td></tr><tr><td><b>Retriever</b></td><td data-l="Collection">Documents in a database</td><td data-l="Organization">An index for search</td><td data-l="Search">The retriever searches the index</td></tr></tbody></table></div>
+<p>The librarian understands the meaning of your question, identifies the right shelves to search, and eventually finds the relevant books.</p>
+<h4>How a retriever scores documents</h4>
+<p>The retriever works through two questions. First it works out what the prompt means. Then it looks for the documents in the knowledge base that are similar to that meaning. Each document receives a score, and the highest scores are returned.</p>
+<h4>Retriever trade-offs</h4>
+<p>The retriever must return relevant documents and withhold irrelevant ones, and it is easy to fail in either direction.</p>
+<ul><li>
+If it returns every document, the LLM receives mountains of irrelevant text and the context window is wasted.
+</li><li>
+If it returns only the single highest ranked document, valuable information in the others is missed.
+</li><li>
+There is no perfect setting, because a retriever usually does not rank documents perfectly.
+</li><li>
+The practical answer is to monitor the system and experiment with its settings to find what works.
+</li></ul>
+<h4>Where retrieval comes from</h4>
+<p>Information retrieval was already mature when LLMs were first developed. A search engine retrieves relevant web pages, and a database retrieves relevant tables and rows. RAG builds on that experience.</p>
+<p>A retriever can run on a relational database, which is already widely adopted. Most RAG systems at scale use a <b>vector database</b> instead, because it is specialized for this kind of retrieval. Module 3 covers vector databases.</p>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>What goes wrong if a retriever returns only its top document?</summary><p>Retrievers rarely rank perfectly, so valuable information in lower ranked documents is lost.</p></details>
+<details class="qa"><summary>In the library analogy, what corresponds to the shelves and sections?</summary><p>The index. It organizes the documents so that the retriever can search them without reading everything.</p></details>
+</div></div><div class="lab" id="w1e"><div class="bar"><span class="ttl">Scoring documents for the pizza question</span></div><canvas style="--h:400px" role="img" aria-label="Scoring documents for the pizza question"></canvas></div></div></section>
+<section class="syn" id="syn"><h2>Summary</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Part</th><th>What it does</th><th>What it knows</th></tr></thead><tbody><tr><td>LLM</td><td data-l="What it does">Generates probable text, one token at a time</td><td data-l="What it knows">Patterns from its training data</td></tr><tr><td>Knowledge base</td><td data-l="What it does">Stores trusted documents</td><td data-l="What it knows">Private, recent or highly specific information that is missing from the training data</td></tr><tr><td>Retriever</td><td data-l="What it does">Finds the relevant documents for a prompt</td><td data-l="What it knows">How the knowledge base is indexed, and how to score similarity</td></tr><tr><td>Augmented prompt</td><td data-l="What it does">Carries the question and the retrieved documents to the LLM</td><td data-l="What it knows">Everything the LLM needs to ground its response</td></tr></tbody></table></div>
+<p>RAG pairs an LLM with a knowledge base. The retriever finds relevant documents and adds them to an augmented prompt, and the LLM grounds its response in that retrieved information.</p>
+</section>
+</main><nav class="pn" id="pn" aria-label="Previous and next subsection"></nav><footer class="foot2"><a href="overview.html">← Course overview</a><span>RAG visual notes · DeepLearning.AI</span></footer></div></div><script>const FLAT=[{"l": "m1", "num": "M1", "title": "Introduction to RAG", "id": "a", "code": "1a", "name": "Why RAG", "s": "why-rag"}, {"l": "m1", "num": "M1", "title": "Introduction to RAG", "id": "b", "code": "1b", "name": "Applications", "s": "applications"}, {"l": "m1", "num": "M1", "title": "Introduction to RAG", "id": "c", "code": "1c", "name": "Architecture", "s": "architecture"}, {"l": "m1", "num": "M1", "title": "Introduction to RAG", "id": "d", "code": "1d", "name": "LLMs", "s": "llms"}, {"l": "m1", "num": "M1", "title": "Introduction to RAG", "id": "e", "code": "1e", "name": "Information retrieval", "s": "information-retrieval"}, {"l": "m1", "num": "M1", "title": "Introduction to RAG", "id": "syn", "code": "", "name": "Summary", "s": "summary"}, {"l": "m2", "num": "M2", "title": "Information Retrieval Foundations", "id": "a", "code": "2a", "name": "Retriever architecture", "s": "retriever-architecture"}, {"l": "m2", "num": "M2", "title": "Information Retrieval Foundations", "id": "b", "code": "2b", "name": "Metadata filtering", "s": "metadata-filtering"}, {"l": "m2", "num": "M2", "title": "Information Retrieval Foundations", "id": "c", "code": "2c", "name": "TF-IDF", "s": "tf-idf"}, {"l": "m2", "num": "M2", "title": "Information Retrieval Foundations", "id": "d", "code": "2d", "name": "BM25", "s": "bm25"}, {"l": "m2", "num": "M2", "title": "Information Retrieval Foundations", "id": "e", "code": "2e", "name": "Semantic search", "s": "semantic-search"}, {"l": "m2", "num": "M2", "title": "Information Retrieval Foundations", "id": "f", "code": "2f", "name": "Embedding models", "s": "embedding-models"}, {"l": "m2", "num": "M2", "title": "Information Retrieval Foundations", "id": "g", "code": "2g", "name": "Hybrid search", "s": "hybrid-search"}, {"l": "m2", "num": "M2", "title": "Information Retrieval Foundations", "id": "h", "code": "2h", "name": "Evaluation", "s": "evaluation"}, {"l": "m2", "num": "M2", "title": "Information Retrieval Foundations", "id": "syn", "code": "", "name": "Summary", "s": "summary"}, {"l": "m3", "num": "M3", "title": "Information Retrieval in Production", "id": "a", "code": "3a", "name": "Vector search at scale", "s": "vector-search-at-scale"}, {"l": "m3", "num": "M3", "title": "Information Retrieval in Production", "id": "b", "code": "3b", "name": "Vector databases", "s": "vector-databases"}, {"l": "m3", "num": "M3", "title": "Information Retrieval in Production", "id": "c", "code": "3c", "name": "Chunking", "s": "chunking"}, {"l": "m3", "num": "M3", "title": "Information Retrieval in Production", "id": "d", "code": "3d", "name": "Advanced chunking", "s": "advanced-chunking"}, {"l": "m3", "num": "M3", "title": "Information Retrieval in Production", "id": "e", "code": "3e", "name": "Query parsing", "s": "query-parsing"}, {"l": "m3", "num": "M3", "title": "Information Retrieval in Production", "id": "f", "code": "3f", "name": "Cross-encoders and ColBERT", "s": "cross-encoders-and-colbert"}, {"l": "m3", "num": "M3", "title": "Information Retrieval in Production", "id": "g", "code": "3g", "name": "Reranking", "s": "reranking"}, {"l": "m3", "num": "M3", "title": "Information Retrieval in Production", "id": "syn", "code": "", "name": "Summary", "s": "summary"}, {"l": "m4", "num": "M4", "title": "LLMs and Text Generation", "id": "a", "code": "4a", "name": "Transformers", "s": "transformers"}, {"l": "m4", "num": "M4", "title": "LLMs and Text Generation", "id": "b", "code": "4b", "name": "Sampling", "s": "sampling"}, {"l": "m4", "num": "M4", "title": "LLMs and Text Generation", "id": "c", "code": "4c", "name": "Choosing an LLM", "s": "choosing-an-llm"}, {"l": "m4", "num": "M4", "title": "LLMs and Text Generation", "id": "d", "code": "4d", "name": "Augmented prompts", "s": "augmented-prompts"}, {"l": "m4", "num": "M4", "title": "LLMs and Text Generation", "id": "e", "code": "4e", "name": "Advanced prompting", "s": "advanced-prompting"}, {"l": "m4", "num": "M4", "title": "LLMs and Text Generation", "id": "f", "code": "4f", "name": "Hallucinations", "s": "hallucinations"}, {"l": "m4", "num": "M4", "title": "LLMs and Text Generation", "id": "g", "code": "4g", "name": "Evaluating the LLM", "s": "evaluating-the-llm"}, {"l": "m4", "num": "M4", "title": "LLMs and Text Generation", "id": "h", "code": "4h", "name": "Agentic RAG", "s": "agentic-rag"}, {"l": "m4", "num": "M4", "title": "LLMs and Text Generation", "id": "i", "code": "4i", "name": "Fine-tuning", "s": "fine-tuning"}, {"l": "m4", "num": "M4", "title": "LLMs and Text Generation", "id": "syn", "code": "", "name": "Summary", "s": "summary"}, {"l": "m5", "num": "M5", "title": "RAG Systems in Production", "id": "a", "code": "5a", "name": "Production challenges", "s": "production-challenges"}, {"l": "m5", "num": "M5", "title": "RAG Systems in Production", "id": "b", "code": "5b", "name": "Evaluation strategies", "s": "evaluation-strategies"}, {"l": "m5", "num": "M5", "title": "RAG Systems in Production", "id": "c", "code": "5c", "name": "Observability", "s": "observability"}, {"l": "m5", "num": "M5", "title": "RAG Systems in Production", "id": "d", "code": "5d", "name": "Customized evaluation", "s": "customized-evaluation"}, {"l": "m5", "num": "M5", "title": "RAG Systems in Production", "id": "e", "code": "5e", "name": "Quantization", "s": "quantization"}, {"l": "m5", "num": "M5", "title": "RAG Systems in Production", "id": "f", "code": "5f", "name": "Cost", "s": "cost"}, {"l": "m5", "num": "M5", "title": "RAG Systems in Production", "id": "g", "code": "5g", "name": "Latency", "s": "latency"}, {"l": "m5", "num": "M5", "title": "RAG Systems in Production", "id": "h", "code": "5h", "name": "Security", "s": "security"}, {"l": "m5", "num": "M5", "title": "RAG Systems in Production", "id": "i", "code": "5i", "name": "Multimodal RAG", "s": "multimodal-rag"}, {"l": "m5", "num": "M5", "title": "RAG Systems in Production", "id": "syn", "code": "", "name": "Summary", "s": "summary"}];const SITE_TITLE="RAG visual notes";const THEME_KEY="rag-vn-theme";const PLACE={"w1c": "The path of a prompt through a RAG system", "w1d": "Generating one token at a time", "w1t": "How LLMs learn", "w1e": "How a retriever scores documents", "w2c": "Searching the term-document grid", "w2d": "Tunable parameters", "w2e": "Measuring vector distance", "w2f": "The contrastive training process", "w2g": "The hybrid search pipeline", "w2r": "The role of k", "w2h": "Top k", "w3a": "Searching the proximity graph", "w3n": "Hierarchical navigable small world", "w3c": "Overlapping chunks", "w3d": "Semantic chunking", "w3e": "Hypothetical document embeddings", "w3f": "MaxSim scoring", "w3g": "From knowledge base to final results", "w4a": "Generating the next token", "w4b": "Top-k and top-p", "w4f": "A hallucination in a RAG system", "w4r": "Response relevancy", "w4h": "An agentic RAG system", "w5c": "Traces", "w5d": "A bug hunt with logs", "w5e": "The quantization process", "w5g": "Caching", "w5i": "PDF RAG"};</script><script>const SEARCH=[{"l": "m1", "num": "M1", "lt": "Introduction to RAG", "id": "a", "s": "why-rag", "code": "1a", "name": "Why RAG", "h": "Why a language model needs retrieval", "sub": "Module 1 slides 4 to 17", "k": "What RAG adds to an LLM Three questions about hotels Retrieval and generation What an LLM learns from training data What LLMs don’t know Putting the information in the prompt The retriever Intuition: retrieval generation Figure 1a. augmented prompt retriever knowledge base Retrieval Augmented Generation"}, {"l": "m1", "num": "M1", "lt": "Introduction to RAG", "id": "b", "s": "applications", "code": "1b", "name": "Applications", "h": "Applications of RAG", "sub": "Module 1 slides 18 to 24", "k": "Code generation Company chatbots Specialized knowledge AI search summaries Personalized RAG The applications side by side Intuition:"}, {"l": "m1", "num": "M1", "lt": "Introduction to RAG", "id": "c", "s": "architecture", "code": "1c", "name": "Architecture", "h": "RAG architecture overview", "sub": "Module 1 slides 25 to 29", "k": "Normal LLM use and RAG The path of a prompt through a RAG system Advantages of RAG Intuition:"}, {"l": "m1", "num": "M1", "lt": "Introduction to RAG", "id": "d", "s": "llms", "code": "1d", "name": "LLMs", "h": "Introduction to LLMs", "sub": "Module 1 slides 30 to 43", "k": "Prompts and completions Tokens Generating one token at a time Autoregressive generation How LLMs learn Why LLMs hallucinate Limits on what goes in the prompt Intuition: neural network tokens autoregressive grounds"}, {"l": "m1", "num": "M1", "lt": "Introduction to RAG", "id": "e", "s": "information-retrieval", "code": "1e", "name": "Information retrieval", "h": "Introduction to information retrieval", "sub": "Module 1 slides 44 to 51", "k": "The library analogy How a retriever scores documents Retriever trade-offs Where retrieval comes from Intuition: Library Retriever vector database"}, {"l": "m1", "num": "M1", "lt": "Introduction to RAG", "id": "syn", "s": "summary", "code": "", "name": "Summary", "h": "Introduction to RAG — summary", "sub": "Summary table: LLM, Knowledge base, Retriever, Augmented prompt", "k": "RAG architecture applications how LLMs generate hallucination information retrieval"}, {"l": "m2", "num": "M2", "lt": "Information Retrieval Foundations", "id": "a", "s": "retriever-architecture", "code": "2a", "name": "Retriever architecture", "h": "How a retriever is built", "sub": "Module 2 slides 1 to 8", "k": "The retriever’s job Two search approaches From two searches to one result Why three techniques Intuition: Keyword search Semantic search metadata filter Figure 2a. hybrid search"}, {"l": "m2", "num": "M2", "lt": "Information Retrieval Foundations", "id": "b", "s": "metadata-filtering", "code": "2b", "name": "Metadata filtering", "h": "Metadata filtering", "sub": "Module 2 slides 9 to 12", "k": "Filtering on metadata Metadata filtering in a RAG system Advantages and limitations Intuition: Subscription filtering. subscription = paid Geographic filtering. region = North America"}, {"l": "m2", "num": "M2", "lt": "Information Retrieval Foundations", "id": "c", "s": "tf-idf", "code": "2c", "name": "TF-IDF", "h": "Keyword search with TF-IDF", "sub": "Module 2 slides 13 to 34", "k": "Keyword search Bag of words Sparse vectors Searching the term-document grid Frequency based scoring Normalizing by document length Weighting rare words with IDF TF-IDF scores Intuition: bag of words sparse vector Figure 2c. Term frequency inverse document frequency TF-IDF"}, {"l": "m2", "num": "M2", "lt": "Information Retrieval Foundations", "id": "d", "s": "bm25", "code": "2d", "name": "BM25", "h": "Keyword search with BM25", "sub": "Module 2 slides 35 to 41", "k": "The BM25 score Two improvements over TF-IDF Tunable parameters BM25 in practice Keyword search overview Intuition: Term frequency saturation. Document length normalization."}, {"l": "m2", "num": "M2", "lt": "Information Retrieval Foundations", "id": "e", "s": "semantic-search", "code": "2e", "name": "Semantic search", "h": "Introduction to semantic search", "sub": "Module 2 slides 42 to 54", "k": "Where keyword search falls short Vectors from an embedding model Embedding models and vector space More dimensions Embedding words, sentences and documents Measuring vector distance Semantic search step by step Intuition: embedding model Figure 2e."}, {"l": "m2", "num": "M2", "lt": "Information Retrieval Foundations", "id": "f", "s": "embedding-models", "code": "2f", "name": "Embedding models", "h": "How embedding models are trained", "sub": "Module 2 slides 55 to 65", "k": "Positive and negative pairs Random starting positions The contrastive training process Scaling up contrastive learning What trained vectors mean Intuition: positive pair negative pair Embed Score Update Evaluate"}, {"l": "m2", "num": "M2", "lt": "Information Retrieval Foundations", "id": "g", "s": "hybrid-search", "code": "2g", "name": "Hybrid search", "h": "Hybrid search", "sub": "Module 2 slides 66 to 73", "k": "Three techniques compared The hybrid search pipeline Reciprocal rank fusion The role of k Weighting the two searches with beta Intuition: top_k reciprocal rank fusion When k is 0 When k is 50 beta Figure 2g."}, {"l": "m2", "num": "M2", "lt": "Information Retrieval Foundations", "id": "h", "s": "evaluation", "code": "2h", "name": "Evaluation", "h": "Evaluating retrieval quality", "sub": "Module 2 slides 74 to 83", "k": "Ingredients of a retrieval metric Precision and recall Top k Mean average precision Mean reciprocal rank Using the metrics Intuition: The prompt The ranked results The ground truth Precision Recall top k Mean average precision Reciprocal rank Mean reciprocal rank"}, {"l": "m2", "num": "M2", "lt": "Information Retrieval Foundations", "id": "syn", "s": "summary", "code": "", "name": "Summary", "h": "Information Retrieval Foundations — summary", "sub": "Summary table: Metadata filtering, Keyword search (BM25), Semantic search, Hybrid search", "k": "metadata filtering TF-IDF BM25 embeddings hybrid search precision and recall"}, {"l": "m3", "num": "M3", "lt": "Information Retrieval in Production", "id": "a", "s": "vector-search-at-scale", "code": "3a", "name": "Vector search at scale", "h": "Approximate nearest neighbors", "sub": "Module 3 slides 1 to 22", "k": "Basic vector retrieval with KNN The scaling problem of KNN Approximate nearest neighbors Building a proximity graph Searching the proximity graph Hierarchical navigable small world Growth of search time Intuition: K nearest neighbors Approximate nearest neighbors Navigable Small World proximity graph Hierarchical Navigable Small World Figure 3a."}, {"l": "m3", "num": "M3", "lt": "Information Retrieval in Production", "id": "b", "s": "vector-databases", "code": "3b", "name": "Vector databases", "h": "Vector databases", "sub": "Module 3 slides 23 to 32", "k": "What a vector database is Typical operations Creating a collection Adding objects in batches Running searches Intuition: Weaviate Figure 3b. near_text query.near_text return_metadata query.bm25 limit query.hybrid alpha filters"}, {"l": "m3", "num": "M3", "lt": "Information Retrieval in Production", "id": "c", "s": "chunking", "code": "3c", "name": "Chunking", "h": "Chunking documents", "sub": "Module 3 slides 33 to 43", "k": "Reasons to chunk Indexing without chunking Balancing chunk size Fixed size chunking Overlapping chunks Recursive character splitting Implementing chunking Intuition: Chunking Figure 3c. HTML documents Python code"}, {"l": "m3", "num": "M3", "lt": "Information Retrieval in Production", "id": "d", "s": "advanced-chunking", "code": "3d", "name": "Advanced chunking", "h": "Advanced chunking techniques", "sub": "Module 3 slides 44 to 53", "k": "Why boundaries matter Semantic chunking LLM based chunking Context-aware chunking Choosing a chunking approach Intuition: Semantic chunking context-aware chunking Figure 3d."}, {"l": "m3", "num": "M3", "lt": "Information Retrieval in Production", "id": "e", "s": "query-parsing", "code": "3e", "name": "Query parsing", "h": "Query parsing", "sub": "Module 3 slides 54 to 62", "k": "The problem with raw prompts Query rewriting Named entity recognition Hypothetical document embeddings Intuition: Figure 3e. Named entity recognition Hypothetical Document Embeddings"}, {"l": "m3", "num": "M3", "lt": "Information Retrieval in Production", "id": "f", "s": "cross-encoders-and-colbert", "code": "3f", "name": "Cross-encoders and ColBERT", "h": "Cross-encoders and ColBERT", "sub": "Module 3 slides 63 to 73", "k": "Bi-encoders Cross-encoders ColBERT MaxSim scoring Comparing the three Intuition: bi-encoder cross-encoder ColBERT token Figure 3f. MaxSim Bi-encoder Cross-encoder"}, {"l": "m3", "num": "M3", "lt": "Information Retrieval in Production", "id": "g", "s": "reranking", "code": "3g", "name": "Reranking", "h": "Reranking", "sub": "Module 3 slides 74 to 80", "k": "The purpose of reranking From knowledge base to final results Cross-encoder rerankers LLM based scoring Intuition: Reranking"}, {"l": "m3", "num": "M3", "lt": "Information Retrieval in Production", "id": "syn", "s": "summary", "code": "", "name": "Summary", "h": "Information Retrieval in Production — summary", "sub": "Summary table: ANN search with HNSW, Chunking, Context-aware chunking, Query rewriting, HyDE, ColBERT, Reranking", "k": "HNSW vector databases chunking query parsing ColBERT reranking"}, {"l": "m4", "num": "M4", "lt": "LLMs and Text Generation", "id": "a", "s": "transformers", "code": "4a", "name": "Transformers", "h": "Transformer architecture", "sub": "Module 4 slides 1 to 16", "k": "Origins of the transformer Encoder and decoder From tokens to vectors Attention The feed forward phase Iterative refinement Generating the next token What this means for RAG Intuition: Figure 4a. dense semantic vector position vector attention heads RAG works Randomness remains. Computation is expensive."}, {"l": "m4", "num": "M4", "lt": "LLMs and Text Generation", "id": "b", "s": "sampling", "code": "4b", "name": "Sampling", "h": "LLM sampling strategies", "sub": "Module 4 slides 17 to 30", "k": "Peaked and flat distributions Greedy decoding Temperature Top-k and top-p Settings for specific tokens Settings in a request Choosing sampling settings Intuition: peaked flat Greedy decoding Figure 4b. Temperature Top-k Top-p repetition penalty logit bias"}, {"l": "m4", "num": "M4", "lt": "LLMs and Text Generation", "id": "c", "s": "choosing-an-llm", "code": "4c", "name": "Choosing an LLM", "h": "Choosing your LLM", "sub": "Module 4 slides 31 to 38", "k": "Characteristics that are easy to compare Measuring quality Qualities of a good benchmark Benchmarks over time Intuition: relevant difficult reproducible aligns saturated"}, {"l": "m4", "num": "M4", "lt": "LLMs and Text Generation", "id": "d", "s": "augmented-prompts", "code": "4d", "name": "Augmented prompts", "h": "Prompt engineering: building your augmented prompt", "sub": "Module 4 slides 39 to 47", "k": "The messages format The system prompt A system prompt for RAG Prompt templates Intuition: content role system prompt High-level instructions Tone and personality Figure 4d."}, {"l": "m4", "num": "M4", "lt": "LLMs and Text Generation", "id": "e", "s": "advanced-prompting", "code": "4e", "name": "Advanced prompting", "h": "Prompt engineering: advanced techniques", "sub": "Module 4 slides 48 to 60", "k": "In-context learning Encouraging reasoning Reasoning models Context window management Keeping prompts short Intuition: In-context learning few-shot learning one-shot learning Chain of thought Reasoning models reasoning tokens Figure 4e. context pruning"}, {"l": "m4", "num": "M4", "lt": "LLMs and Text Generation", "id": "f", "s": "hallucinations", "code": "4f", "name": "Hallucinations", "h": "Handling hallucinations", "sub": "Module 4 slides 61 to 71", "k": "A hallucination in a RAG system Why hallucinations happen and matter Types of hallucinations Self-consistency methods Grounding with RAG Citations Measuring citation quality Intuition: ContextCite ALCE"}, {"l": "m4", "num": "M4", "lt": "LLMs and Text Generation", "id": "g", "s": "evaluating-the-llm", "code": "4g", "name": "Evaluating the LLM", "h": "Evaluating your LLM's performance", "sub": "Module 4 slides 72 to 78", "k": "The LLM’s responsibilities Response relevancy Faithfulness Other ways to measure Intuition: RAGAS Figure 4g."}, {"l": "m4", "num": "M4", "lt": "LLMs and Text Generation", "id": "h", "s": "agentic-rag", "code": "4h", "name": "Agentic RAG", "h": "Agentic RAG", "sub": "Module 4 slides 79 to 87", "k": "From one LLM call to an agentic system An agentic RAG system Agentic systems as flowcharts Workflow patterns Implementing an agentic system Intuition: agentic system Figure 4h."}, {"l": "m4", "num": "M4", "lt": "LLMs and Text Generation", "id": "i", "s": "fine-tuning", "code": "4i", "name": "Fine-tuning", "h": "RAG and fine-tuning", "sub": "Module 4 slides 88 to 94", "k": "How fine-tuning works A fine-tuning example Where fine-tuning works well Choosing between RAG and fine-tuning Intuition: Fine-tuning supervised fine-tuning Instruction tuning Figure 4i. Before fine-tuning After fine-tuning"}, {"l": "m4", "num": "M4", "lt": "LLMs and Text Generation", "id": "syn", "s": "summary", "code": "", "name": "Summary", "h": "LLMs and Text Generation — summary", "sub": "Summary table: Transformer, Sampling, Choosing an LLM, Augmented prompt, Advanced prompting, Hallucinations, LLM evaluation, Agentic RAG, Fine-tuning", "k": "transformer sampling prompt engineering hallucinations agentic RAG fine-tuning"}, {"l": "m5", "num": "M5", "lt": "RAG Systems in Production", "id": "a", "s": "production-challenges", "code": "5a", "name": "Production challenges", "h": "What makes production challenging", "sub": "Module 5 slides 1 to 9", "k": "Scaling performance Unpredictable prompts Messy real world data Security and privacy Mistakes in production Intuition:"}, {"l": "m5", "num": "M5", "lt": "RAG Systems in Production", "id": "b", "s": "evaluation-strategies", "code": "5b", "name": "Evaluation strategies", "h": "Implementing RAG evaluation strategies", "sub": "Module 5 slides 10 to 18", "k": "Kinds of metrics Ways to track them System and component scope Three types of evaluators Combining scope and evaluator A starting set of metrics Intuition: Software performance metrics Quality metrics Aggregate statistics Detailed logs Experimentation system component Component System"}, {"l": "m5", "num": "M5", "lt": "RAG Systems in Production", "id": "c", "s": "observability", "code": "5c", "name": "Observability", "h": "Logging, monitoring and observability", "sub": "Module 5 slides 19 to 26", "k": "LLM observability platforms Traces Evaluations and experiments Other monitoring tools The improvement flywheel Intuition: Phoenix trace Figure 5c."}, {"l": "m5", "num": "M5", "lt": "RAG Systems in Production", "id": "d", "s": "customized-evaluation", "code": "5d", "name": "Customized evaluation", "h": "Customized evaluation", "sub": "Module 5 slides 27 to 32", "k": "Custom datasets Analysis by topic A bug hunt with logs Visualizing and clustering traffic Intuition: custom dataset Figure 5d."}, {"l": "m5", "num": "M5", "lt": "RAG Systems in Production", "id": "e", "s": "quantization", "code": "5e", "name": "Quantization", "h": "Quantization", "sub": "Module 5 slides 33 to 42", "k": "What quantization does Quantizing LLMs The size of embedding vectors The quantization process Performance after quantization 1-bit quantization Matryoshka embeddings Intuition: Figure 5e."}, {"l": "m5", "num": "M5", "lt": "RAG Systems in Production", "id": "f", "s": "cost", "code": "5f", "name": "Cost", "h": "Cost and response quality", "sub": "Module 5 slides 43 to 48", "k": "Primary cost drivers Reducing LLM costs Dedicated endpoints Storage tiers for the vector database Multi-tenancy Intuition: Use smaller models. Use smaller prompts and responses. dedicated endpoints Figure 5f. Multi-tenancy On-demand data loading Time zone optimization"}, {"l": "m5", "num": "M5", "lt": "RAG Systems in Production", "id": "g", "s": "latency", "code": "5g", "name": "Latency", "h": "Latency and response quality", "sub": "Module 5 slides 49 to 55", "k": "Why latency matters Where the time goes Reducing LLM latency Caching Other transformer based components Retrieval latency Intuition: Figure 5g. Use a smaller or quantized LLM. Use a router LLM Cache Direct caching Personalized caching sharding"}, {"l": "m5", "num": "M5", "lt": "RAG Systems in Production", "id": "h", "s": "security", "code": "5h", "name": "Security", "h": "Security", "sub": "Module 5 slides 56 to 62", "k": "Protecting the knowledge base Leaks through prompts Leaks through the LLM provider Attacks on the database Reconstructing text from vectors Intuition: Figure 5h."}, {"l": "m5", "num": "M5", "lt": "RAG Systems in Production", "id": "i", "s": "multimodal-rag", "code": "5i", "name": "Multimodal RAG", "h": "Multimodal RAG", "sub": "Module 5 slides 63 to 71", "k": "What multimodal RAG needs Multimodal embedding models Language vision models PDF RAG Benefits and drawback of PDF RAG Intuition: Multimodal RAG multimodal embedding model Figure 5i. language vision model PDF RAG"}, {"l": "m5", "num": "M5", "lt": "RAG Systems in Production", "id": "syn", "s": "summary", "code": "", "name": "Summary", "h": "RAG Systems in Production — summary", "sub": "Summary table: Unpredictable traffic, Finding problems, Cost, Latency, Memory, Security, Images and PDFs", "k": "evaluation observability quantization cost and latency security multimodal RAG"}];</script><script>/* Visual notes — tiny canvas + knob toolkit (no dependencies) */
+const K = (() => {
+  /* ---------- layout: one lab per tab, inline with the notes, collapsible ---------- */
+  (function layout() {
+    if (!document.body || !document.body.dataset.lesson) return;
+    const PL = (typeof PLACE !== 'undefined') ? PLACE : {};
+    const words = t => (t || '').toLowerCase().replace(/&amp;/g, '&').match(/[a-z0-9][a-z0-9\-']+/g) || [];
+    const STOP = new Set(['the', 'and', 'of', 'a', 'an', 'in', 'on', 'to', 'for', 'with', 'one', 'two', 'by', 'at', 'is', 'vs', 'how', 'why', 'what']);
+    const wrap = (labEl, title) => {
+      const d = document.createElement('details'); d.className = 'labx'; d.open = true;
+      const sm = document.createElement('summary'); sm.innerHTML = title;
+      d.append(sm, labEl); return d;
+    };
+    const endOfBlock = h => { let n = h.nextElementSibling;
+      while (n && !(n.tagName === 'H4' || n.matches('details.qa, details.wk, figure.dia, .walk, .fx'))) n = n.nextElementSibling; return n; };
+    document.querySelectorAll('main section.ch').forEach(sec => {
+      const txt = sec.querySelector('.txt'); if (!txt) return;
+      const labs = [...sec.querySelectorAll(':scope .lab')];
+      const heads = () => [...txt.querySelectorAll(':scope > h4')];
+      const firstTail = () => txt.querySelector(':scope > details.qa, :scope > figure.dia, :scope > details.wk, :scope > .walk');
+      labs.forEach(lab => {
+        const ttl = lab.querySelector('.bar .ttl'); const base = ttl ? ttl.textContent.trim() : 'Lab';
+        const tabs = lab.querySelector('.bar .tabs[data-k]');
+        const parts = [];
+        if (tabs) {
+          [...tabs.querySelectorAll('button[data-v]')].forEach(btn => {
+            const c = lab.cloneNode(true), v = btn.dataset.v;
+            c.id = lab.id + '-' + v; c.dataset.cloneOf = lab.id; c.dataset.fix = tabs.dataset.k + '=' + v;
+            c.querySelector('.bar .tabs[data-k]').remove();
+            parts.push({ el: c, key: c.id, title: tabs.querySelectorAll("button[data-v]").length>1?`${base}: ${btn.textContent.trim()}`:base, q: btn.textContent + ' ' + base });
+          });
+          lab.remove();
+        } else parts.push({ el: lab, key: lab.id, title: base, q: base });
+        parts.forEach(pt => {
+          const t = pt.el.querySelector('.bar .ttl'); if (t) t.remove();
+          const bar = pt.el.querySelector('.bar'); if (bar && !bar.children.length) bar.remove();
+          const box = wrap(pt.el, pt.title);
+          let anchor = null; const want = PL[pt.key];
+          const hs = heads();
+          if (want === 'end') anchor = null;
+          else if (want) anchor = hs.find(h => h.textContent.toLowerCase().includes(want.toLowerCase())) || null;
+          else {
+            const q = new Set(words(pt.q).filter(w => !STOP.has(w))); let best = 0;
+            hs.forEach(h => { const sc = words(h.textContent).filter(w => q.has(w)).length; if (sc > best) { best = sc; anchor = h; } });
+          }
+          const before = anchor ? endOfBlock(anchor) : firstTail();
+          if (before) before.before(box); else txt.append(box);
+        });
+      });
+      /* one numbering for every figure in the section, animations and step-through diagrams alike, in reading order */
+      const code = ((sec.querySelector('h2 span') || {}).textContent || '').trim();
+      if (code) { let n = 0;
+        txt.querySelectorAll('details.labx, figure.dia').forEach(el => { n++; const lab = `Figure ${code}.${n}.`;
+          if (el.matches('details.labx')) { const sm = el.querySelector(':scope > summary'); sm.innerHTML = `<b class="fno">${lab}</b> ` + sm.innerHTML; }
+          else { const fc = el.querySelector('figcaption'); if (fc) { const b = fc.querySelector('b'); if (b && /^Figure /.test(b.textContent)) b.textContent = lab; else fc.insertAdjacentHTML('afterbegin', `<b>${lab}</b> `); } }
+        }); }
+    });
+  })();
+  const root = document.documentElement;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const P = {};
+  const names = ['bg', 'ink', 'mute', 'line', 'card', 'panel', 'edge', 'sage', 'sageink', 'blue', 'red', 'teal', 'gold', 'violet'];
+  const labs = [];
+  function pal() {
+    const cs = getComputedStyle(root);
+    names.forEach(n => P[n] = cs.getPropertyValue('--' + n).trim());
+    labs.forEach(s => s.dirty = true);
+  }
+  pal();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', pal);
+  new MutationObserver(pal).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
+  /* light / dark toggle: saved choice wins, otherwise follow the system */
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : sysDark.matches;
+  function syncBtns() { const d = isDark(); document.querySelectorAll('[data-theme-toggle]').forEach(b => { b.setAttribute('aria-label', d ? 'Switch to light mode' : 'Switch to dark mode'); b.setAttribute('aria-pressed', d); const l = b.querySelector('.tl'); if (l) l.textContent = d ? 'Light' : 'Dark'; b.classList.toggle('dk', d); }); }
+  addEventListener('DOMContentLoaded', () => { syncBtns(); document.querySelectorAll('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark'; root.dataset.theme = next; try { localStorage.setItem(typeof THEME_KEY !== 'undefined' ? THEME_KEY : 'vn-theme', next); } catch (e) { } syncBtns(); })); });
+  sysDark.addEventListener('change', syncBtns);
+
+  /* search palette: navbar button or Cmd/Ctrl+K */
+  addEventListener('DOMContentLoaded', () => {
+    if (typeof SEARCH === 'undefined') return;
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    document.querySelectorAll('.sbx .mk').forEach(e => e.textContent = mac ? '⌘' : 'Ctrl ');
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const dlg = document.createElement('div'); dlg.className = 'pal'; dlg.hidden = true;
+    dlg.innerHTML = `<div class="pal-bg" data-close></div><div class="pal-box" role="dialog" aria-modal="true" aria-label="Search topics">
+      <div class="pal-in"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <input type="search" placeholder="Search topics, e.g. BM25, HNSW, reranking" aria-label="Search topics" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pal-list"><kbd>esc</kbd></div>
+      <ul class="pal-list" id="pal-list" role="listbox"></ul><div class="pal-ft"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div></div>`;
+    document.body.appendChild(dlg);
+    const inp = dlg.querySelector('input'), list = dlg.querySelector('.pal-list');
+    const here = document.body.dataset.lesson;
+    const docs = SEARCH.map(d => ({ d, t: (d.h + ' ' + d.name).toLowerCase(), all: (d.num + ' ' + d.lt + ' ' + d.code + ' ' + d.h + ' ' + d.name + ' ' + d.sub + ' ' + d.k).toLowerCase() }));
+    let res = [], sel = 0, last = null;
+    const mark = (txt, ws) => { let h = esc(txt); ws.forEach(w => { if (w.length > 1) h = h.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>'); }); return h; };
+    function run() {
+      const q = inp.value.trim().toLowerCase(), ws = q.split(/\s+/).filter(Boolean);
+      if (!ws.length) res = docs.slice().sort((a, b) => (b.d.l === here) - (a.d.l === here));
+      else res = docs.filter(x => ws.every(w => x.all.includes(w))).map(x => ({ ...x, s: ws.reduce((s, w) => s + (x.t.includes(w) ? 10 : 0) + (x.d.k.toLowerCase().includes(w) ? 3 : 0) + (x.d.sub.toLowerCase().includes(w) ? 2 : 0), 0) + (x.d.l === here ? 1 : 0) })).sort((a, b) => b.s - a.s);
+      sel = 0;
+      list.innerHTML = res.length ? res.slice(0, 60).map((x, i) => { const d = x.d; const snip = d.sub.length > 150 ? d.sub.slice(0, 150) + '…' : d.sub;
+        return `<li role="option" id="po${i}" data-i="${i}"><a href="${d.l === here ? '' : d.l + '.html'}#${d.s || d.id}"><span class="pb">${esc(d.code || 'Σ')}</span><span class="pt"><b>${mark(d.h, ws)}</b><small>${esc(d.num)} · ${esc(d.lt)}</small>${snip ? `<span class="ps">${mark(snip, ws)}</span>` : ''}</span></a></li>`; }).join('')
+        : `<li class="pal-none">No subsection mentions “${esc(inp.value.trim())}”. Try a shorter word.</li>`;
+      hl();
+    }
+    function hl() { list.querySelectorAll('li[data-i]').forEach(li => { const on = +li.dataset.i === sel; li.classList.toggle('on', on); li.setAttribute('aria-selected', on); if (on) li.scrollIntoView({ block: 'nearest' }); }); inp.setAttribute('aria-activedescendant', res.length ? 'po' + sel : ''); }
+    function open() { if (!dlg.hidden) return; last = document.activeElement; dlg.hidden = false; document.documentElement.classList.add('pal-on'); inp.value = ''; run(); inp.focus(); setTimeout(() => inp.focus(), 0); }
+    function close() { if (dlg.hidden) return; dlg.hidden = true; document.documentElement.classList.remove('pal-on'); if (last && last.focus) last.focus(); }
+    function go() { const a = list.querySelector(`li[data-i="${sel}"] a`); if (a) { close(); a.click(); } }
+    inp.addEventListener('input', run);
+    inp.addEventListener('keydown', e => {
+      const n = Math.min(res.length, 60);
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (n) { sel = (sel + 1) % n; hl(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (n) { sel = (sel - 1 + n) % n; hl(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); go(); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+      e.stopPropagation();
+    });
+    list.addEventListener('mousemove', e => { const li = e.target.closest('li[data-i]'); if (li && +li.dataset.i !== sel) { sel = +li.dataset.i; hl(); } });
+    list.addEventListener('click', e => { if (e.target.closest('a')) close(); });
+    dlg.addEventListener('click', e => { if (e.target.hasAttribute('data-close')) close(); });
+    document.querySelectorAll('[data-search-open]').forEach(b => b.addEventListener('click', open));
+    addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); e.stopPropagation(); dlg.hidden ? open() : close(); }
+      else if (e.key === '/' && dlg.hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); open(); }
+    }, true);
+  });
+
+  /* animated step-by-step walkthroughs */
+  addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('details.wk').forEach(wk => {
+      const lis = [...wk.querySelectorAll('.wks > li')], svg = wk.querySelector('svg'), pos = wk.querySelector('.wpos'), ab = wk.querySelector('[data-w=auto]');
+      const els = svg ? [...svg.querySelectorAll('g.e')] : [];
+      let i = 0, timer = null;
+      function show(j) {
+        i = Math.max(0, Math.min(lis.length - 1, j));
+        lis.forEach((li, k) => { li.classList.toggle('on', k === i); li.classList.toggle('past', k < i); });
+        if (svg) {
+          const hot = els.filter(e => (e.dataset.s || '').split(' ').includes(String(i)));
+          svg.classList.toggle('act', hot.length > 0);
+          els.forEach(e => e.classList.toggle('hot', hot.includes(e)));
+          svg.classList.remove('pulse'); void svg.getBoundingClientRect(); svg.classList.add('pulse');
+        }
+        if (pos) pos.textContent = `step ${i + 1} / ${lis.length}`;
+        const q = k => wk.querySelector(`[data-w=${k}]`); if (q('next')) { q('next').disabled = i >= lis.length - 1; q('prev').disabled = q('first').disabled = i === 0; }
+      }
+      const stop = () => { clearInterval(timer); timer = null; if (ab) ab.textContent = 'Autoplay'; };
+      wk.querySelector('.wkc').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return; const a = b.dataset.w;
+        if (a === 'first') { stop(); show(0); } if (a === 'prev') { stop(); show(i - 1); } if (a === 'next') { stop(); show(i + 1); }
+        if (a === 'auto') { if (timer) return stop(); if (i >= lis.length - 1) show(0); ab.textContent = 'Pause';
+          timer = setInterval(() => { if (i >= lis.length - 1) return stop(); show(i + 1); }, reduce ? 4000 : 2800); }
+      });
+      lis.forEach((li, k) => li.addEventListener('click', () => { stop(); show(k); }));
+      wk.addEventListener('toggle', () => { if (!wk.open) stop(); });
+      show(0);
+    });
+  });
+
+  /* ---------- drawing helpers ---------- */
+  function A(col, a) {
+    if (!col) return col;
+    if (col[0] === '#') {
+      let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join('');
+      const n = parseInt(h, 16);
+      return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+    }
+    return col;
+  }
+  /* motion state shared by the drawing helpers */
+  const M = { T: 0, dt: 0.016, busy: false };
+  function rgba(col) {
+    if (!col || typeof col !== 'string') return null;
+    if (col[0] === '#') { let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join(''); if (h.length !== 6) return null; const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, 1]; }
+    const m = col.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(',').map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1];
+  }
+  const css = v => `rgba(${v[0] | 0},${v[1] | 0},${v[2] | 0},${+v[3].toFixed(3)})`;
+  const memo = new WeakMap();
+  /* ease a colour toward its target, remembered per box position, so state changes fade instead of snapping */
+  function tween(c, key, target) {
+    if (reduce) return target; const tv = rgba(target); if (!tv) return target;
+    let m = memo.get(c); if (!m) { m = new Map(); memo.set(c, m); }
+    const e = m.get(key); if (!e) { m.set(key, { v: tv.slice(), g: M.gen }); return target; }
+    e.g = M.gen; const k = 1 - Math.exp(-M.dt / 0.09); let far = false;
+    for (let i = 0; i < 4; i++) { const d = tv[i] - e.v[i]; e.v[i] += d * k; if (Math.abs(d) > (i === 3 ? 0.01 : 1.5)) far = true; }
+    if (far) M.busy = true; else e.v = tv.slice();
+    return css(e.v);
+  }
+  M.gen = 0;
+  function rr(c, x, y, w, h, r = 8) {
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); else c.rect(x, y, w, h);
+  }
+  function txt(c, s, x, y, o = {}) {
+    c.font = `${o.w || 500} ${o.size || 12}px Inter,system-ui,sans-serif`;
+    c.fillStyle = o.col || P.ink; c.textAlign = o.align || 'center'; c.textBaseline = o.base || 'middle';
+    /* a step label written as "3  text" gets its number in a circle, like the numbered arrows */
+    const m = typeof s === 'string' && /^(\d{1,2})\s{2}(.+)$/.exec(s);
+    if (!m) { c.fillText(s, x, y); return; }
+    const sz = o.size || 12, r = Math.max(7.5, sz * 0.72), rest = m[2], tw = c.measureText(rest).width, W = 2 * r + 5 + tw, al = o.align || 'center';
+    const x0 = al === 'center' ? x - W / 2 : al === 'right' || al === 'end' ? x - W : x, cy = o.base === 'bottom' ? y - r : o.base === 'top' ? y + r : y, col = o.col || P.ink;
+    c.beginPath(); c.arc(x0 + r, cy, r, 0, Math.PI * 2); c.fillStyle = 'rgba(0,0,0,0.18)'; c.fill(); c.strokeStyle = col; c.lineWidth = 1.4; c.stroke();
+    c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${Math.max(9, sz - 1.5)}px Inter,system-ui,sans-serif`; c.fillText(m[1], x0 + r, cy + 0.5);
+    c.font = `${o.w || 500} ${sz}px Inter,system-ui,sans-serif`; c.textAlign = 'left'; c.fillText(rest, x0 + 2 * r + 5, cy);
+  }
+  function lum(col) {
+    let r, g, b, a = 1; const bg = isDark() ? 0.08 : 0.95;
+    if (col[0] === '#') { let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join(''); const n = parseInt(h, 16); r = n >> 16 & 255; g = n >> 8 & 255; b = n & 255; }
+    else { const m = col.match(/[\d.]+/g); if (!m) return 0; [r, g, b] = m.map(Number); a = m[3] != null ? +m[3] : 1; }
+    const L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; return a * L + (1 - a) * bg;
+  }
+  function box(c, x, y, w, h, o = {}) {
+    const key = `${Math.round(x)}|${Math.round(y)}|${Math.round(w)}|${Math.round(h)}`;
+    rr(c, x, y, w, h, o.r ?? 8);
+    if (o.fill !== false) { c.fillStyle = tween(c, 'f' + key, o.fill || P.card); c.fill(); }
+    if (o.stroke !== false) { const sc = tween(c, 's' + key, o.stroke || P.line); c.strokeStyle = sc; c.lineWidth = o.lw || 1.5; c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]);
+      }
+    let lc = o.col || P.ink;
+    /* white text on a light chip (gold, teal, green in the dark theme) is hard to read: switch to dark text when the chip is light */
+    if ((lc === '#fff' || lc === '#ffffff') && o.fill) { const L = lum(o.fill); if (L > 0.42) lc = '#1d1b17'; }
+    if (o.label != null) txt(c, o.label, x + w / 2, y + h / 2 + (o.sub ? -7 : 0), { col: lc, size: o.size || 13, w: o.label && /^\d{1,2}\s{2}/.test(o.label) ? 700 : 600 });
+    if (o.sub) txt(c, o.sub, x + w / 2, y + h / 2 + 10, { col: o.subcol || P.mute, size: o.subsize || 11 });
+  }
+  function line(c, x1, y1, x2, y2, col, lw = 1.5, dash) {
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2);
+    c.strokeStyle = col || P.mute; c.lineWidth = lw; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]);
+  }
+  function arrow(c, x1, y1, x2, y2, col, lw = 1.5, dash) {
+    line(c, x1, y1, x2, y2, col, lw, dash);
+    const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 1.5;
+    c.beginPath(); c.moveTo(x2, y2);
+    c.lineTo(x2 - s * Math.cos(a - .45), y2 - s * Math.sin(a - .45));
+    c.lineTo(x2 - s * Math.cos(a + .45), y2 - s * Math.sin(a + .45));
+    c.closePath(); c.fillStyle = col || P.mute; c.fill();
+  }
+  function dot(c, x, y, r, col, stroke) {
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = col; c.fill();
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1.5; c.stroke(); }
+  }
+  /* a message: an arrow that grows along a path from its sender to its receiver (no free-flying dots) */
+  function send(c, pts, t, col, label, o = {}) {
+    if (pts.length === 2 && Array.isArray(pts[0]) === false) pts = [pts];
+    let L = 0; const seg = [];
+    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+    let d = clamp(t, 0, 1) * L; const part = [pts[0]];
+    for (let i = 0; i < seg.length && d > 0; i++) { if (d >= seg[i]) { part.push(pts[i + 1]); d -= seg[i]; } else { const u = d / seg[i]; part.push([lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)]); d = 0; } }
+    const lw = o.lw || 2.2; c.beginPath(); c.moveTo(part[0][0], part[0][1]); part.slice(1).forEach(p => c.lineTo(p[0], p[1]));
+    c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]);
+    if (part.length > 1) { const q = part[part.length - 1], r = part[part.length - 2], a = Math.atan2(q[1] - r[1], q[0] - r[0]), s = 6 + lw * 1.5;
+      c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0] - s * Math.cos(a - .45), q[1] - s * Math.sin(a - .45)); c.lineTo(q[0] - s * Math.cos(a + .45), q[1] - s * Math.sin(a + .45)); c.closePath(); c.fillStyle = col; c.fill(); }
+    if (label && t > .25) { const m = along(pts, o.at ?? .5), wd = label.length * 6.2 + 14; c.save(); c.globalAlpha = Math.min(1, (t - .25) * 3);
+      box(c, m[0] - wd / 2 + (o.dx || 0), m[1] - 10 + (o.dy ?? -14), wd, 20, { label, fill: col, stroke: false, col: '#fff', size: 10, r: 5 }); c.restore(); }
+  }
+  /* a numbered step marker for message sequences */
+  function num(c, x, y, n, col, faded) { c.beginPath(); c.arc(x, y, 10, 0, Math.PI * 2); c.fillStyle = faded ? P.panel : col; c.fill(); c.strokeStyle = col; c.lineWidth = 1.5; c.stroke(); txt(c, String(n), x, y, { size: 10.5, w: 700, col: faded ? col : '#fff' }); }
+  /* polyline with an arrowhead, for messages that already happened */
+  function path(c, pts, col, lw = 1.8, dash) { c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); const q = pts[pts.length - 1], r = pts[pts.length - 2]; arrow(c, r[0], r[1], q[0], q[1], col, lw); }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+  /* position along polyline pts at t∈[0,1] */
+  function along(pts, t) {
+    let L = 0; const seg = [];
+    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+    let d = clamp(t, 0, 1) * L;
+    for (let i = 0; i < seg.length; i++) {
+      if (d <= seg[i] || i === seg.length - 1) { const u = seg[i] ? d / seg[i] : 0; return [lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)]; }
+      d -= seg[i];
+    }
+    return pts[pts.length - 1];
+  }
+  /* seeded random for reproducible sims */
+  function rng(seed = 1) { let s = seed >>> 0; return () => ((s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 >>> 0) % 1e6) / 1e6; }
+
+  /* ---------- lab: a widget with canvas + knobs ---------- */
+  function fanout(id, spec, fn) {
+    if (typeof id !== 'string') return null;
+    const cl = [...document.querySelectorAll(`[data-clone-of="${id}"]`)];
+    if (!cl.length) return null;
+    let first; cl.forEach(c => { const s = fn(c, Object.assign({}, spec)); first = first || s; }); return first || true;
+  }
+  function lab(id, spec) {
+    const fo = fanout(id, spec, lab); if (fo) return fo === true ? undefined : fo;
+    const el = typeof id === 'string' ? document.getElementById(id) : id;
+    if (!el) return;
+    const cv = el.querySelector('canvas'), c = cv.getContext('2d');
+    if (!cv.parentElement.classList.contains('cvw')) { const wr = document.createElement('div'); wr.className = 'cvw'; cv.before(wr); wr.appendChild(cv); }
+    const S = Object.assign({ el, c, w: 0, h: 0, t: 0, k: {}, playing: !reduce, dirty: true, vis: false, act: {} }, spec);
+    const fmt = (i) => {
+      const v = +i.value, f = i.dataset.f;
+      let s = f === '%' ? Math.round(v * 100) + '%' : f ? v.toFixed(+f) : String(v);
+      if (i.dataset.map) s = i.dataset.map.split('|')[v - (+i.min || 0)] ?? s;
+      return s + (i.dataset.u || '');
+    };
+    function read() {
+      el.querySelectorAll('input[name],select[name]').forEach(i => {
+        S.k[i.name] = i.type === 'checkbox' ? i.checked : (i.type === 'range' || i.type === 'number') ? +i.value : i.value;
+        const o = i.closest('label')?.querySelector('output'); if (o) o.textContent = fmt(i);
+      });
+      el.querySelectorAll('.tabs[data-k]').forEach(t => { S.k[t.dataset.k] = t.querySelector('.on')?.dataset.v; });
+      if (el.dataset.fix) { const [fk, fv] = el.dataset.fix.split('='); S.k[fk] = fv; }
+    }
+    S.read = read;
+    S.set = (name, v) => { const i = el.querySelector(`[name="${name}"]`); if (i) { if (i.type === 'checkbox') i.checked = v; else i.value = v; read(); } };
+    el.addEventListener('input', e => { if (!e.target.name) return; read(); S.change && S.change(e.target.name); S.dirty = true; });
+    el.querySelectorAll('.tabs[data-k] button').forEach(b => b.addEventListener('click', () => {
+      b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      read(); S.change && S.change(b.parentElement.dataset.k); S.dirty = true;
+    }));
+    const pb = el.querySelector('.play');
+    const sync = () => { if (pb) pb.textContent = S.playing ? 'Pause' : 'Play'; };
+    if (pb) pb.addEventListener('click', () => { S.playing = !S.playing; sync(); });
+    S.pause = () => { S.playing = false; sync(); };
+    S.resume = () => { S.playing = true; sync(); };
+    el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { const f = S.act[b.dataset.act]; f && f.call(S, b); S.dirty = true; }));
+    let last = '';
+    const rd = el.querySelector('.read');
+    S.out = html => { if (rd && html !== last) { rd.innerHTML = html; last = html; } };
+    function fit() {
+      const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+      if (!r.width) return;
+      cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+      c.setTransform(d, 0, 0, d, 0, 0); S.w = r.width; S.h = r.height; S.dirty = true;
+      S.resize && S.resize();
+    }
+    const ro = new ResizeObserver(fit); ro.observe(cv);
+    const io = new IntersectionObserver(es => { S.vis = es[0].isIntersecting; }, { rootMargin: '120px' }); io.observe(el);
+    read(); sync(); fit();
+    S.init && S.init();
+    labs.push(S);
+    return S;
+  }
+
+
+  /* ---------- steps: a scripted, reversible animation ----------
+     spec.build(k) -> [{cap, ...state}]  (rebuilt when a knob changes)
+     spec.draw(c,w,h,F,Pv,t,i)  F = current frame, Pv = previous frame, t = 0..1 transition */
+  function steps(id, spec) {
+    const fo = fanout(id, spec, steps); if (fo) return fo === true ? undefined : fo;
+    const el = typeof id === 'string' ? document.getElementById(id) : id; if (!el) return;
+    let host = el.querySelector('.stp');
+    if (!host) { host = document.createElement('div'); host.className = 'stp'; el.querySelector('canvas').after(host); }
+    host.innerHTML = `<div class="cap" aria-live="polite"></div><div class="sc"><button data-s="first" title="First step" aria-label="First step">⏮</button><button data-s="prev" aria-label="Previous step">◀ Back</button><button data-s="next" class="pri" aria-label="Next step">Next ▶</button><button data-s="auto" aria-label="Autoplay">Autoplay</button><input type="range" min="0" value="0" aria-label="Step"><span class="pos"></span></div>`;
+    const cap = host.querySelector('.cap'), rng_ = host.querySelector('input'), pos = host.querySelector('.pos'), ab = host.querySelector('[data-s=auto]');
+    let S;
+    const go = (j, anim = true) => {
+      j = clamp(j, 0, S.frames.length - 1); if (j !== S.i + 1) anim = false; S.prevI = anim ? S.i : j; S.i = j; S.tt = anim ? 0 : 1; S.acc = 0;
+      const F = S.frames[S.i]; cap.innerHTML = `<b>${S.i + 1}.</b> ${F.cap || ''}`; if (anim && !reduce) { cap.classList.remove('fx'); void cap.offsetWidth; cap.classList.add('fx'); } rng_.value = S.i; pos.textContent = `step ${S.i + 1} / ${S.frames.length}`; { const last = S.i >= S.frames.length - 1; host.querySelector('[data-s=next]').disabled = last; host.querySelector('[data-s=prev]').disabled = host.querySelector('[data-s=first]').disabled = S.i === 0; }
+      if (S.i >= S.frames.length - 1 && S.auto) { S.auto = false; ab.textContent = 'Autoplay'; }
+      spec.stat && S.out(spec.stat.call(S, F, S.i, S.frames) || ''); S.dirty = true;
+    };
+    const rebuild = (keep) => { const old = S.i || 0; S.frames = spec.build.call(S, S.k); rng_.max = S.frames.length - 1; go(keep ? Math.min(old, S.frames.length - 1) : 0, false); };
+    S = lab(el, Object.assign({}, spec, {
+      playing: true, i: 0, prevI: 0, tt: 1, acc: 0, auto: false,
+      init() { S = this; spec.init && spec.init.call(this); rebuild(false); },
+      change(k) { spec.change && spec.change.call(this, k); if (k !== 'speed') rebuild(spec.keep && spec.keep.includes(k)); },
+      tick(dt) { if (this.tt < 1) this.tt = Math.min(1, this.tt + dt / (spec.dur || 0.8)); if (this.auto) { this.acc += dt; if (this.acc > (spec.dwell || 1.9) && this.tt >= 1) go(this.i + 1); } spec.tick && spec.tick.call(this, dt); },
+      draw(c, w, h) { const F = this.frames[this.i], Pv = this.frames[this.prevI] || F; spec.draw.call(this, c, w, h, F, Pv, ease(this.tt), this.i); if (this.tt < 1) this.dirty = true; }
+    }));
+    if (!S) return;
+    S.go = go; S.rebuild = rebuild;
+    host.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.s;
+      if (a === 'first') go(0, false); if (a === 'prev') go(S.i - 1); if (a === 'next') go(S.i + 1);
+      if (a === 'auto') { if (S.i >= S.frames.length - 1) go(0, false); S.auto = !S.auto; ab.textContent = S.auto ? 'Pause' : 'Autoplay'; } });
+    rng_.addEventListener('input', e => { e.stopPropagation(); go(+rng_.value, false); });
+    el.tabIndex = 0;
+    el.addEventListener('keydown', e => { if (e.target.closest('input,select')) return; if (e.key === 'ArrowRight') { go(S.i + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') { go(S.i - 1); e.preventDefault(); } });
+    return S;
+  }
+  /* layout helper: interpolate a point between frames */
+  const mixp = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(.05, (now - prev) / 1000); prev = now; M.T = now / 1000; M.dt = dt;
+    for (const S of labs) {
+      if (!S.vis || !S.w) continue;
+      if (S.playing) { const sp = S.k.speed ?? 1; S.t += dt * sp; S.tick && S.tick(dt * sp); S.dirty = true; }
+      if (S.dirty) {
+        S.dirty = false; const c = S.c; M.gen++; M.busy = false;
+        c.clearRect(0, 0, S.w, S.h);
+        try { S.draw && S.draw(c, S.w, S.h); } catch (e) { console.error(S.el.id, e); }
+        if (M.busy) S.dirty = true;
+        const mm = memo.get(c); if (mm && mm.size > 400) for (const [k, e] of mm) if (M.gen - e.g > 3) mm.delete(k);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* sidebar tree, one subsection at a time, progress */
+  addEventListener('DOMContentLoaded', () => {
+    const pg = document.body.dataset.lesson;
+    if (!pg) return;
+    const ld = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
+    const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+    const side = document.getElementById('side'), scrim = document.getElementById('scrim'), sbt = document.getElementById('sbt');
+    const secs = [...document.querySelectorAll('main section.ch, main section.syn')];
+    const ids = secs.map(x => x.id), all = new URLSearchParams(location.search).has('all');
+    const flat = typeof FLAT !== 'undefined' ? FLAT : [];
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    document.querySelectorAll('.fh').forEach(b => b.addEventListener('click', () => {
+      const f = b.parentElement, o = !f.classList.contains('open'); f.classList.toggle('open', o); b.setAttribute('aria-expanded', o);
+    }));
+    const drawer = o => { side.classList.toggle('open', o); scrim.classList.toggle('on', o); sbt.setAttribute('aria-expanded', o); };
+    sbt.addEventListener('click', () => drawer(!side.classList.contains('open')));
+    scrim.addEventListener('click', () => drawer(false));
+    addEventListener('keydown', e => { if (e.key === 'Escape') drawer(false); });
+    side.addEventListener('click', e => { if (e.target.closest('.fl')) drawer(false); });
+    const card = (x, dir) => x ? `<a class="${dir}" href="${x.l === pg ? '' : x.l + '.html'}#${x.s || x.id}"><small>${dir === 'pv' ? '← Previous' : 'Next →'}</small><b>${x.l === pg ? '' : esc(x.num) + ' · '}${esc(x.name)}</b></a>`
+      : `<a class="${dir}" href="overview.html"><small>${dir === 'pv' ? '← Back' : 'Done →'}</small><b>Course overview</b></a>`;
+    const embedded = location.protocol === 'about:'; /* a file preview: the address cannot change there */
+    const slug = {}, unslug = {};
+    flat.forEach(x => { if (x.l === pg && x.s) { slug[x.id] = x.s; unslug[x.s] = x.id; } });
+    function show(h, jump) {
+      if (!secs.length) return;
+      let id = unslug[h] || h;
+      if (!ids.includes(id)) id = ids[0];
+      const want = slug[id] || id;
+      if (h !== want && !embedded) { try { history.replaceState(null, '', location.pathname + location.search + '#' + want); } catch (e) { } }
+      const cur = secs.find(x => x.id === id);
+      if (!all) secs.forEach(x => { x.hidden = x !== cur; });
+      document.querySelectorAll('.fl').forEach(a => { const on = a.dataset.k === pg + '#' + id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+      const fi = flat.findIndex(x => x.l === pg && x.id === id), me = flat[fi];
+      document.getElementById('crumb').textContent = me ? (me.code ? me.code + ' · ' : '') + me.name : '';
+      document.getElementById('pn').innerHTML = all ? '' : card(flat[fi - 1], 'pv') + card(flat[fi + 1], 'nx');
+      if (me) document.title = `${me.num} ${me.name} · ${typeof SITE_TITLE !== 'undefined' ? SITE_TITLE : ''}`;
+      if (jump) scrollTo({ top: 0, behavior: 'instant' });
+    }
+    addEventListener('hashchange', () => show(location.hash.slice(1), true));
+    if (embedded) document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (!a) return; const m = /^(?:([\w-]+)\.html)?(?:#(.*))?$/.exec(a.getAttribute('href')); if (!m) return;
+      e.preventDefault(); if (!m[1] || m[1] === pg) show(m[2] || '', true); });
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    show(location.hash.slice(1), false);
+    if (!all) { scrollTo({ top: 0, behavior: 'instant' }); addEventListener('load', () => scrollTo({ top: 0, behavior: 'instant' })); }
+    const on = side.querySelector('.fl.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  });
+
+  return { P, A, rr, txt, box, line, arrow, send, num, path, dot, lerp, clamp, ease, along, rng, lab, steps, mixp, reduce };
+})();
+
+/* ---------- flow: numbered box-and-arrow sequences (RAG notes addition) ----------
+   spec.W: drawing width in units; node = {x,y,w,h,label,sub,tone,kind,at,dash,la}; step = {cap,on,set,ar:[{a,b|pts,l,tone,dash,off,at,lx,ly,la,same,n}]}
+   Arrows grow, keep their number, and stay visible, so the last frame shows the whole sequence. */
+K.flow = function (id, spec) {
+  const { P, A, rr, txt, send, num, along } = K, U = spec.W || 800;
+  let cnt = 0; spec.steps.forEach(st => (st.ar || []).forEach(q => { if (q.n === undefined) { if (!q.same) cnt++; q.n = cnt; } else if (q.n) cnt = Math.max(cnt, q.n); }));
+  const col = t => ({ b: P.blue, t: P.teal, g: P.gold, r: P.red, v: P.violet, n: P.edge, w: P.edge, m: P.mute, i: P.ink })[t || 'n'];
+  const wrapT = (c, x, y, n, a) => {
+    const L = n.label ? String(n.label).split('\n') : [], S = n.sub ? String(n.sub).split('\n') : [], fs = n.fs || 13, ss = n.ss || 11, lh = fs * 1.28, sh = ss * 1.32;
+    let cy = y - (L.length * lh + S.length * sh) / 2; const al = n.la === 'l' ? 'left' : 'center';
+    L.forEach(s => { txt(c, s, x, cy + lh / 2, { size: fs, w: n.kind === 'text' ? (n.b ? 700 : 500) : 600, align: al, col: n.kind === 'text' ? (n.tone ? col(n.tone) : P.mute) : P.ink }); cy += lh; });
+    S.forEach(s => { txt(c, s, x, cy + sh / 2, { size: ss, align: al, col: P.mute }); cy += sh; });
+  };
+  const pts = (q, N) => {
+    if (q.pts) return q.pts;
+    const a = N[q.a], b = N[q.b], g = 3, off = q.off || 0;
+    const ox0 = Math.max(a.x, b.x), ox1 = Math.min(a.x + a.w, b.x + b.w), oy0 = Math.max(a.y, b.y), oy1 = Math.min(a.y + a.h, b.y + b.h);
+    if (ox1 - ox0 > 12) { const x = (ox0 + ox1) / 2 + off; return a.y < b.y ? [[x, a.y + a.h + g], [x, b.y - g]] : [[x, a.y - g], [x, b.y + b.h + g]]; }
+    if (oy1 - oy0 > 12) { const y = (oy0 + oy1) / 2 + off; return a.x < b.x ? [[a.x + a.w + g, y], [b.x - g, y]] : [[a.x - g, y], [b.x + b.w + g, y]]; }
+    const ca = [a.x + a.w / 2, a.y + a.h / 2], cb = [b.x + b.w / 2, b.y + b.h / 2];
+    if (q.via === 'v') return [[ca[0] + off, cb[1] > ca[1] ? a.y + a.h + g : a.y - g], [ca[0] + off, cb[1]], [cb[0] > ca[0] ? b.x - g : b.x + b.w + g, cb[1]]];
+    return [[cb[0] > ca[0] ? a.x + a.w + g : a.x - g, ca[1] + off], [cb[0], ca[1] + off], [cb[0], cb[1] > ca[1] ? b.y - g : b.y + b.h + g]];
+  };
+  return K.steps(id, { dur: spec.dur || .9, dwell: spec.dwell || 2.6, build: () => spec.steps, stat: spec.stat,
+    draw(c, w, h, F, Pv, t, i) {
+      const s = w / U, tt = Pv === F ? 1 : t, N = {};
+      for (const k in spec.nodes) N[k] = Object.assign({ at: 0 }, spec.nodes[k]);
+      for (let k = 0; k <= i; k++) for (const n in (spec.steps[k].set || {})) Object.assign(N[n], spec.steps[k].set[n]);
+      const on = new Set(F.on || []), T = { X: v => v * s, s, N, i, t: tt, c, w, h, col };
+      const vis = n => n.at <= i, al = n => n.at === i && i > 0 ? tt : 1;
+      for (const k in N) { const n = N[k]; if (n.kind !== 'zone' || !vis(n)) continue; c.save(); c.globalAlpha = al(n);
+        rr(c, n.x * s, n.y, n.w * s, n.h, 12); c.fillStyle = A(col(n.tone), .05); c.fill(); c.strokeStyle = A(col(n.tone), .75); c.lineWidth = 1.4; c.setLineDash([6, 5]); c.stroke(); c.setLineDash([]);
+        if (n.label) txt(c, n.label, (n.x + 10) * s, n.y + 15, { size: 11.5, w: 700, align: 'left', col: n.tone && n.tone !== 'n' ? col(n.tone) : P.mute }); c.restore(); }
+      if (spec.under) spec.under(T);
+      const labs = [];
+      for (let k = 0; k <= i; k++) { const Q = spec.steps[k].ar || [], g = []; let gi = -1; Q.forEach(q => { if (!q.same || gi < 0) gi++; g.push(gi); });
+        Q.forEach((q, j) => { const m = gi + 1, u = k < i ? 1 : K.clamp(tt * m - g[j], 0, 1); if (u <= 0) return;
+          const p = pts(q, N).map(r => [r[0] * s, r[1]]), cl = k === i ? col(q.tone || 'b') : A(col(q.tone || 'b'), .62);
+          send(c, p, u, cl, null, { lw: k === i ? 2.4 : 1.8, dash: q.dash ? [5, 4] : [] }); if (u > .35) labs.push([q, p, k === i, Math.min(1, (u - .35) * 2.5)]); }); }
+      for (const k in N) { const n = N[k]; if (n.kind === 'zone' || !vis(n)) continue; c.save(); c.globalAlpha = al(n);
+        const x = n.x * s, W = (n.w || 0) * s;
+        if (n.kind !== 'text') { const hot = on.has(k), cc = col(n.tone); rr(c, x, n.y, W, n.h, n.r ?? 8); c.fillStyle = P.panel; c.fill(); c.fillStyle = n.tone && n.tone !== 'w' ? A(cc, hot ? .3 : .13) : (hot ? A(P.blue, .2) : P.panel); c.fill();
+          c.strokeStyle = hot && (!n.tone || n.tone === 'n' || n.tone === 'w') ? P.blue : cc; c.lineWidth = hot ? 2.6 : 1.5; c.setLineDash(n.dash ? [5, 4] : []); c.stroke(); c.setLineDash([]); }
+        wrapT(c, n.kind === 'text' ? x : n.la === 'l' ? x + 10 : x + W / 2, n.kind === 'text' ? n.y : n.y + n.h / 2, n); c.restore(); }
+      labs.forEach(([q, p, now, a]) => { const m = along(p, q.at ?? .5), m2 = along(p, Math.min(1, (q.at ?? .5) + .02)), ver = Math.abs(m2[1] - m[1]) > Math.abs(m2[0] - m[0]); c.save(); c.globalAlpha = a;
+        if (q.l) { const L = q.l.split('\n'); let x = m[0] + (q.lx || 0), y = m[1] + (q.ly || 0), g = 'center'; c.font = `600 11px Inter,system-ui,sans-serif`; const wd = Math.max(...L.map(z => c.measureText(z).width));
+          if (ver) { g = q.la === 'l' ? 'right' : 'left'; x += q.la === 'l' ? -16 : 16; } else y += q.la === 'b' ? 20 + (L.length - 1) * 7 : -20 - (L.length - 1) * 7;
+          const x0 = g === 'center' ? x - wd / 2 : g === 'left' ? x : x - wd; rr(c, x0 - 3, y - L.length * 7 - 1, wd + 6, L.length * 14 + 2, 4); c.fillStyle = A(P.panel, .9); c.fill();
+          L.forEach((z, n) => txt(c, z, x, y + (n - (L.length - 1) / 2) * 14, { size: 11, w: 600, align: g, col: now ? P.ink : P.mute })); }
+        if (q.n) num(c, m[0], m[1], q.n, col(q.tone || 'b')); c.restore(); });
+      if (spec.over) spec.over(T);
+    } });
+};
+</script><script>{
+
+const {P,A,rr,txt,box,line,send,num,lerp,clamp}=K;
+K.flow('w1c',{nodes:{
+  rag:{kind:'zone',x:10,y:128,w:780,h:290,label:'RAG system',tone:'b'},
+  p:{x:24,y:40,w:130,h:50,label:'Prompt',sub:'from the user',tone:'w'},
+  llm:{x:470,y:40,w:120,h:50,label:'LLM',tone:'t'},
+  res:{x:666,y:40,w:120,h:50,label:'Response',tone:'w'},
+  r:{x:40,y:184,w:120,h:52,label:'Retriever',tone:'b'},
+  kb:{x:30,y:336,w:140,h:56,label:'Knowledge base',sub:'trusted documents',tone:'g'},
+  d:{x:262,y:184,w:130,h:52,label:'Relevant\ndocuments',tone:'g'},
+  ap:{x:470,y:176,w:290,h:68,label:'Augmented prompt',sub:'question + retrieved articles',tone:'b'},
+  q:{kind:'text',x:470,y:318,label:'“Why are hotels in Vancouver so expensive\nthis coming weekend? Here are the five\nrelevant articles that may help you respond.\n<retrieved articles>”',la:'l',fs:12,at:5}},
+ steps:[
+ {cap:'In normal LLM use, the prompt would go straight to the LLM, which returns a response.',ar:[{a:'p',b:'llm',l:'normal LLM use, without RAG',tone:'m',dash:true,n:0}],on:['p','llm']},
+ {cap:'In a RAG system the prompt “Why are hotels in Vancouver so expensive this coming weekend?” goes to the <b>retriever</b> first.',ar:[{pts:[[89,93],[89,181]],l:'prompt',at:.2}],on:['r']},
+ {cap:'The retriever queries the <b>knowledge base</b>, which holds the trusted documents.',ar:[{a:'r',b:'kb',off:-26,l:'query',la:'l',lx:-2}],on:['kb']},
+ {cap:'The knowledge base returns the documents that match.',ar:[{a:'kb',b:'r',off:26,l:'matching documents',tone:'g'}],on:['r']},
+ {cap:'The retriever passes on only the documents that are relevant to the question.',ar:[{a:'r',b:'d',l:'relevant ones',tone:'g'}],on:['d']},
+ {cap:'The documents are combined with the original question to form the <b>augmented prompt</b>.',ar:[{a:'d',b:'ap',tone:'b'}],on:['ap']},
+ {cap:'The augmented prompt goes to the LLM. The steps so far are the latency that RAG adds.',ar:[{pts:[[530,173],[530,93]],l:'augmented prompt',tone:'b'}],on:['llm']},
+ {cap:'The LLM writes a response grounded in the articles: Taylor Swift is performing her Eras Tour at BC Place Stadium that weekend, December 6 to 8, 2024.',ar:[{a:'llm',b:'res',tone:'t'}],on:['res']}]});
+
+K.steps('w1d',{dur:.8,dwell:2.8,build(){
+  const A1=[['shining',80],['rising',5],['out',4],['bright',1],['exploding',.00002],['snoring',.00001]], A2=[['on',35],[',',25],['through',20],['in',10]];
+  const s0='What a beautiful day, the sun is';
+  return [
+   {st:1,txt:s0,add:[],cap:'<b>Process the current state.</b> The model reads all of the text so far.'},
+   {st:2,txt:s0,add:[],d:A1,cap:'<b>Calculate probabilities.</b> Every token in the vocabulary of about 10,000 to 100,000 tokens gets a probability. “Shining” gets 80%, while “exploding” gets almost nothing.'},
+   {st:3,txt:s0,add:['shining'],d:A1,pick:'shining',cap:'<b>Select the next token.</b> The choice is random but follows the probabilities. This time it is “shining”, which is added to the text.'},
+   {st:1,txt:s0,add:['shining'],cap:'The loop starts again. The text the model reads now includes “shining”.'},
+   {st:2,txt:s0,add:['shining'],d:A2,cap:'The probabilities are completely different, because new tokens have to make sense in the context of the old ones.'},
+   {st:3,txt:s0,add:['shining','in'],d:A2,pick:'in',cap:'“In” is chosen, although its probability is only 10%. “On” was more likely, but the selection is random.'},
+   {st:4,txt:s0,add:['shining','in','the','sky'],d:null,cap:'The loop repeats until the completion is finished: “shining in the sky”. Had the first choice been “warming”, the same prompt could have ended in “our faces”.'}];},
+ draw(c,w,h,F,Pv,t){const s=w/800,tt=Pv===F?1:t;
+  const names=['Process current state','Calculate probabilities','Select next token'];
+  names.forEach((n,k)=>{const y=90+k*104,on=F.st===k+1;box(c,16*s,y,176*s,50,{label:n,size:12,fill:on?A(P.blue,.2):P.panel,stroke:on?P.blue:P.line,lw:on?2.4:1.4});if(k<2)K.arrow(c,104*s,y+53,104*s,y+101,P.mute,1.6);});
+  c.font='600 15px Inter,system-ui,sans-serif';const parts=[F.txt,...F.add];let W=parts.map(x=>c.measureText(x+' ').width),tot=W.reduce((a,b)=>a+b,0)+6*F.add.length,x=(w-tot)/2;const cols=[P.gold,P.teal,P.violet,P.red];
+  parts.forEach((p,k)=>{const ww=c.measureText(p).width;if(k){rr(c,x-1,22,ww+8,26,5);c.fillStyle=A(cols[(k-1)%4],.22);c.fill();c.strokeStyle=cols[(k-1)%4];c.lineWidth=1.2;c.stroke();txt(c,p,x+3,35,{size:15,w:600,align:'left'});x+=ww+13;}else{txt(c,p,x,35,{size:15,w:600,align:'left'});x+=W[0];}});
+  txt(c,'text so far',w/2,62,{size:11,col:P.mute});
+  if(F.d){const L=F.d,x0=250*s,bw=(w-x0-20)/Math.max(6,L.length),base=318,H=170;line(c,x0-8,base,w-16,base,P.mute,1.4);txt(c,'probability of each token',x0-8,104,{size:11,col:P.mute,align:'left'});
+   const mx=L[0][1];L.forEach(([n,p],k)=>{const g=F.st===2&&Pv!==F?tt:1,bh=Math.max(2,p/mx*H)*g,on=F.pick===n,X=x0+k*bw+8;c.fillStyle=on?P.blue:A(P.blue,.32);c.fillRect(X,base-bh,bw-22,bh);txt(c,p<1?p.toFixed(5)+'%':p+'%',X+(bw-22)/2,base-bh-11,{size:11,w:600});txt(c,n===','?'“,”':n,X+(bw-22)/2,base+15,{size:12,w:on?700:500,col:on?P.blue:P.ink});});
+   txt(c,L.length>4?'tokens (thousands more are not shown)':'tokens (only the four most likely are shown)',(x0+w)/2,base+40,{size:11,col:P.mute});}
+  else if(F.st===1)txt(c,'the model reads every token above',(250*s+w)/2,220,{size:12.5,col:P.mute});
+  else{const X=v=>v*s;box(c,X(250),196,X(190),46,{label:'…the sun is',sub:'the same prompt',size:13,fill:P.panel,stroke:P.edge});
+   [['shining in the sky','this completion',P.gold,132],['warming our faces','another possible completion',P.violet,260]].forEach(([l,u,cc,y],k)=>{send(c,[[X(440)+3,219],[X(500),219],[X(500),y+23],[X(560)-3,y+23]],tt,cc);box(c,X(560),y,X(224),46,{label:l,sub:u,size:13,fill:A(cc,.16),stroke:cc});});}}
+});
+
+K.flow('w1t',{nodes:{
+  data:{x:14,y:120,w:150,h:64,label:'Large text\ncollections',tone:'g'},
+  m:{x:268,y:92,w:230,h:120,label:'LLM',sub:'billions of parameters\n(random before training)',tone:'t'},
+  pr:{x:622,y:120,w:160,h:64,label:'Prediction',sub:'',tone:'w',at:2},
+  ch:{x:622,y:256,w:160,h:54,label:'Accurate?',tone:'w',at:3}},
+ steps:[
+ {cap:'Before training, the parameters are not set to anything useful and the LLM generates gibberish, such as “Forward to Saturn’s dance floor!” she yowled, tail transmitting disco beats.',on:['m']},
+ {cap:'Text from the collection is shown to the model with a word missing: “Roses are red, violets are ___”.',ar:[{a:'data',b:'m',l:'“violets are ___”',tone:'g'}],on:['m']},
+ {cap:'The model predicts the missing word.',ar:[{a:'m',b:'pr',l:'predicts',tone:'t'}],on:['pr']},
+ {cap:'The prediction is compared with the word in the original text to see whether it is accurate.',ar:[{a:'pr',b:'ch',l:'check',la:'l',tone:'b'}],on:['ch']},
+ {cap:'The parameters are updated so that the next prediction is a little better.',ar:[{pts:[[619,283],[383,283],[383,215]],l:'update the parameters',tone:'b',at:.45}],on:['m'],set:{m:{sub:'billions of parameters\n(updated)'}}},
+ {cap:'This loop repeats over the whole text collection. The parameters gradually come to store which words appear together, in which order and in which context.',on:['m'],set:{m:{sub:'billions of parameters\n(trained)'}}}]});
+
+const D1e=[['Pizza Basics',.95],['A History of NYC',.6],['Sauce Secrets',.7],['Cooking at Home',.8]], O1e=[0,3,2,1];
+K.steps('w1e',{dur:.9,dwell:2.8,build:()=>[
+  {n:0,cap:'The question “How can I make New York style pizza at home?” reaches the retriever. The knowledge base holds four documents.'},
+  {n:1,cap:'The retriever first works out what the prompt means.'},
+  {n:2,cap:'It then looks in the knowledge base for documents that are similar to that meaning.'},
+  {n:3,cap:'Every document gets a score. “Pizza Basics” is the closest at 0.95. “A History of NYC” shares New York but not cooking, so it gets the lowest score, 0.6.'},
+  {n:4,cap:'The documents are ranked by score. How many of them to pass to the LLM is the trade-off discussed below.'}],
+ draw(c,w,h,F,Pv,t){const s=w/800,tt=Pv===F?1:t,n=F.n,X=v=>v*s,pr=k=>k<n?1:k===n?tt:0;
+  box(c,X(160),14,X(330),46,{label:'How can I make New York style pizza at home?',size:11.5,fill:P.panel,stroke:P.edge});txt(c,'your question',X(320),72,{size:11,col:P.mute});
+  c.setLineDash([6,5]);rr(c,X(170),110,X(300),220,12);c.strokeStyle=P.blue;c.lineWidth=1.4;c.stroke();c.setLineDash([]);txt(c,'Retriever',X(182),126,{size:12,w:700,col:P.blue,align:'left'});
+  box(c,X(190),142,X(260),58,{label:'What does the prompt mean?',size:12.5,fill:n===1?A(P.blue,.24):A(P.blue,.08),stroke:P.blue,lw:n===1?2.6:1.4});
+  box(c,X(190),256,X(260),58,{label:'Which documents are similar?',size:12.5,fill:n===2?A(P.blue,.24):A(P.blue,.08),stroke:P.blue,lw:n===2?2.6:1.4});
+  box(c,X(14),254,X(112),62,{label:'Knowledge',sub:'base',size:12,fill:A(P.gold,.14),stroke:P.gold});
+  if(n>=1){send(c,[[X(280),63],[X(280),139]],pr(1),P.blue);num(c,X(280),96,1,P.blue);}
+  if(n>=2){send(c,[[X(320),203],[X(320),253]],pr(2)*2,P.blue);num(c,X(320),228,2,P.blue);if(pr(2)>.5){send(c,[[X(187),266],[X(129),266]],pr(2)*2-1,P.blue);send(c,[[X(129),304],[X(187),304]],pr(2)*2-1,P.gold);num(c,X(150),266,3,P.blue);num(c,X(150),304,4,P.gold);}}
+  if(n>=3){send(c,[[X(473),220],[X(536),220]],pr(3)*2,P.blue);num(c,X(503),220,5,P.blue);}
+  txt(c,n>=4?'ranked by score':'documents in the knowledge base',X(545),98,{size:11.5,w:700,col:P.mute,align:'left'});
+  D1e.forEach(([d,sc],k)=>{const r=O1e[k],y0=112+k*56,y1=112+r*56,y=n>=4?lerp(y0,y1,tt):y0,a=n>=3?pr(3):0;
+   box(c,X(545),y,X(170),42,{label:d,size:12.5,fill:P.panel,stroke:P.edge});if(a>0){c.save();c.globalAlpha=a;box(c,X(724),y,X(62),42,{label:sc.toFixed(2),size:13,fill:A(P.teal,(sc-.5)*1.1),stroke:P.teal});c.restore();}});}
+});
+
+
+}</script></body></html>
