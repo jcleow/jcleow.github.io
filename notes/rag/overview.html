@@ -333,6 +333,12 @@ pre.code{margin:12px 0 16px;padding:12px 14px;border:1px solid var(--line);borde
 .cvw canvas{min-width:680px}
 @media(max-width:600px){.syn .scroll table:not(.stack),.txt .scroll table:not(.stack){min-width:520px}}
 .lhead .k{letter-spacing:0}
+/* formulas: native MathML, no library */
+.eq{overflow-x:auto;padding:16px 18px}.eq math{font-family:'STIX Two Math','Cambria Math','Latin Modern Math',math,serif;font-size:1.3em;text-align:left;margin:0;width:max-content}
+.eq mtext{font-family:Inter,system-ui,sans-serif;font-size:.82em}
+.eq mfrac{padding-inline:.15em}.eq mfrac>*{padding-block:.18em}
+.eq mfrac mfrac{font-size:1.2em}
+@media(max-width:600px){.eq{padding:12px}.eq math{font-size:1.02em}}
 </style></head><body>
 <style>
 .ix-top .wrap{justify-content:space-between}.ixr{display:flex;align-items:center;gap:14px}.vn{font-style:normal}@media(max-width:600px){.vn{display:none}.prog{white-space:nowrap}}
