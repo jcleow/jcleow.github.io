@@ -1,0 +1,1446 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>M1 Introduction, History and Internet Architecture · CN visual notes</title><meta name="claude:search" content="Interactive visual notes for Computer Networks module M1, Introduction, History and Internet Architecture. Each sub-lecture has an animated canvas with sliders and toggles that demonstrate the mechanism, plus intuition, key formulas and hangout insights. Covers layering, encapsulation, end-to-end principle, NAT, hourglass and EvoArch, learning bridges, spanning tree."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet"><script>try{var t=localStorage.getItem('cn-vn-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><style>:root{color-scheme:light dark;--bg:#f4ebe0;--panel:#fbf7f1;--card:#efe5d6;--ink:#1d1b18;--mute:#6f6961;--line:#dccfbe;--edge:#b6ac9f;--sage:#cfe3b2;--sageink:#12240f;--blue:#3f6b2c;--teal:#2a7a70;--red:#a33a2c;--gold:#b8701f;--violet:#3f6aa8;--grid:rgba(120,92,55,.035);--grid2:rgba(120,92,55,.075);--iso:rgba(18,36,15,.05)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}}:root[data-theme=dark]{color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:-1px -1px;color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+a{color:var(--blue)}
+h1,h2,h3{font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;line-height:1.1;margin:0;letter-spacing:-.01em}
+.brand,.top nav a,button,select,.ctl label,.read,.sub,.chips a,th,.lab .ttl,.foot a{font-family:'JetBrains Mono',ui-monospace,monospace}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1.5px solid var(--edge)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:56px}
+.brand{font-weight:700;text-decoration:none;color:var(--ink);white-space:nowrap}
+.brand span{color:var(--sageink);background:var(--sage);padding:1px 6px;border-radius:4px}
+.top nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+.top nav a{flex:none;text-decoration:none;color:var(--mute);font-size:14px;padding:6px 10px;border-radius:6px}
+.top nav a:hover{color:var(--ink);background:var(--card)}.top nav a.on{color:var(--sageink);background:var(--sage)}
+@media(max-width:900px){.top{position:static}}
+
+/* hero */
+.hero{background:var(--sage);color:var(--sageink);padding:48px 0 40px;border-bottom:1.5px solid var(--ink)}
+.hero .k{font-size:15px;opacity:.85}
+.hero h1{font-size:clamp(30px,4.4vw,46px);margin:6px 0 14px;color:var(--sageink)}
+.hero p{max-width:68ch;margin:0;font-size:17px;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips a{color:var(--ink);background:var(--panel);text-decoration:none;border:1.5px solid var(--ink);border-radius:8px;padding:5px 12px;font-size:13px}
+.chips a:hover{background:var(--bg)}
+
+/* sections */
+section.ch{padding:56px 0 30px;border-bottom:1px solid var(--line)}
+section.ch h2{font-size:clamp(28px,3.6vw,40px);display:flex;gap:14px;align-items:baseline}
+section.ch h2 span{font-weight:700;font-size:.5em;color:var(--sageink);background:var(--sage);border:1.5px solid var(--ink);border-radius:8px;padding:2px 9px;flex:none}
+.sub{color:var(--mute);margin:10px 0 22px;font-size:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px;align-items:start}
+@media(max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}}
+.txt p{margin:0 0 12px}
+.txt ul{margin:0 0 14px;padding-left:20px}
+.txt li{margin:4px 0}
+.intu{border-left:3px solid var(--blue);padding:4px 0 4px 14px;margin:0 0 14px}.intu>b{display:block;margin-bottom:4px}.intu ul{margin:0;padding-left:20px}.intu li{margin:5px 0}
+.fx{background:var(--card);border-radius:10px;padding:14px 16px;margin:14px 0;font-size:15px}
+.fx b{color:var(--blue)}
+.fx .r{color:var(--red);font-weight:600}.fx .t{color:var(--teal);font-weight:600}.fx .g{color:var(--gold);font-weight:600}.fx .v{color:var(--violet);font-weight:600}
+.hang{border:1.5px dashed var(--edge);background:var(--panel);border-radius:10px;padding:12px 16px;font-size:15px;margin:14px 0;color:var(--ink)}
+.hang b:first-child{color:var(--teal)}
+.lab{margin-top:26px;border:1.5px solid var(--edge);border-radius:12px;overflow:hidden;background:var(--panel)}
+.lab .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+.lab .bar .ttl{font-weight:600;font-size:14px;margin-right:auto}
+.lab canvas{display:block;width:100%;height:var(--h,340px);touch-action:manipulation}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 22px;padding:14px 16px;border-top:1px solid var(--line)}
+.ctl label{font-size:13.5px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+.ctl label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+.ctl output{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.ctl .lv{display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--blue);height:28px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}
+select{font-size:15px;padding:6px 8px;border-radius:8px;border:1.5px solid var(--edge);background:var(--panel);color:var(--ink)}
+button{font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid var(--edge);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:36px}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button.pri{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}
+.tabs button.on{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.read{display:flex;flex-wrap:wrap;gap:8px 26px;padding:12px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.read b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums;display:block;font-weight:650}
+.read .w{flex-basis:100%;color:var(--ink);font-size:14.5px}
+.read .hl b{color:var(--blue)}.read .bad b{color:var(--red)}.read .ok b{color:var(--teal)}
+
+/* synthesis + footer */
+.syn{padding:56px 0}
+.syn h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td:first-child{font-weight:600}
+.foot{background:var(--card);border-top:1.5px solid var(--edge);padding:28px 0;margin-top:20px}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.foot a{text-decoration:none;font-weight:600}
+.done{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-top:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}}
+
+/* drafting-paper grids */
+.top{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px)}
+.hero,.ihero{position:relative;isolation:isolate}
+.hero::before,.ihero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+background-image:repeating-linear-gradient(30deg,var(--iso) 0 1px,transparent 1px 28px),repeating-linear-gradient(150deg,var(--iso) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,var(--iso) 0 1px,transparent 1px 48.5px);
+-webkit-mask-image:linear-gradient(100deg,transparent 0%,#000 45%,#000 100%);mask-image:linear-gradient(100deg,transparent 0%,#000 45%,#000 100%)}
+.lab canvas{background-image:radial-gradient(circle,var(--grid2) 1px,transparent 1.3px);background-size:16px 16px;background-position:8px 8px}
+.syn,.foot{position:relative}
+
+/* stepper */
+.stp{border-top:1px solid var(--line);background:var(--bg)}
+.stp .cap{padding:12px 16px 4px;font-size:15px;line-height:1.5;min-height:3.6em}
+.stp .cap b{font-family:'JetBrains Mono',monospace;color:var(--blue)}
+.stp .sc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 16px 12px}
+.stp .sc input{flex:1;min-width:120px}
+.stp .pos{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mute);min-width:96px;text-align:right}
+.lab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.qa{margin:14px 0}.qa summary{cursor:pointer;font-weight:600;font-size:15px;padding:6px 0}
+.qa p{margin:4px 0 10px 18px;font-size:15px;color:var(--ink)}
+.txt h4{font-family:'JetBrains Mono',monospace;font-size:14px;margin:18px 0 6px;color:var(--blue)}
+.mini{width:100%;font-size:14px;margin:10px 0 14px}.mini td,.mini th{padding:6px 8px}
+
+/* canvases keep a readable drawing width; on phones they scroll sideways inside the lab */
+.cvw{overflow-x:auto;overscroll-behavior-x:contain}
+.cvw canvas{min-width:560px}
+@media(max-width:600px){.cvw::after{content:"swipe to see the whole diagram →";display:block;font:12px Inter,sans-serif;color:var(--mute);padding:4px 12px}}
+
+/* ---------- lesson shell: folder tree on the left, one subsection at a time ---------- */
+.top .tw{display:flex;align-items:center;gap:14px;height:56px;padding:0 20px}
+.top .crumb{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.top .alll{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 10px;border-radius:6px}
+.top .alll:hover{background:var(--card)}
+.sbt{display:none;min-height:38px;padding:6px 9px}
+.shell{display:grid;grid-template-columns:318px minmax(0,1fr)}
+.side{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);overflow-y:auto;overscroll-behavior:contain;padding:22px 14px 48px 18px;border-right:1.5px solid var(--edge);font-family:'JetBrains Mono',monospace;scrollbar-width:thin}
+.side .root{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:var(--ink);text-decoration:none;padding:6px 8px;margin-bottom:10px;border-radius:8px}
+.side .root:hover{background:var(--card)}
+.side .root small{margin-left:auto;font-weight:500;color:var(--mute);font-size:12px}
+.fd .fh{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border-radius:8px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:13.5px;font-weight:600;color:var(--ink)}
+.fd .fh:hover{background:var(--card)}
+.fd .fh:focus-visible,.fl:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.fh .chev{flex:none;color:var(--mute);transition:transform .15s}.fd.open .chev{transform:rotate(90deg)}
+.fh .fic{flex:none}
+.fh .nm{flex:1;line-height:1.3}
+
+.fh .ct.full{color:var(--teal);font-weight:700}
+.fd ul{list-style:none;margin:2px 0 8px 14px;padding:2px 0 2px 16px;border-left:1.5px solid var(--edge);display:none}
+.fd.open ul{display:block}
+.fd li{position:relative;margin:2px 0}
+.fd li::before{content:"";position:absolute;left:-16px;top:50%;width:11px;border-top:1.5px solid var(--edge)}
+.fl{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:7px;text-decoration:none;color:var(--ink);font-size:13.5px;line-height:1.3;border:1.5px solid transparent}
+.fl:hover{background:var(--card)}
+.fl .fi{flex:none;color:var(--mute)}.fl .fi .ck{display:none}
+.fl.seen .fi{color:var(--teal)}.fl.seen .fi .ck{display:inline}
+.fl.on{background:var(--sage);color:var(--sageink);border-color:var(--ink);font-weight:600}
+.fl.on .fi{color:var(--sageink)}
+.mainp{min-width:0;padding:30px 40px 0;container-type:inline-size}
+.mainp>*{max-width:1400px;margin-inline:auto}
+.lhead{padding-bottom:4px}
+.lhead .k{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--mute)}
+.lhead h1{font-size:clamp(28px,3.4vw,42px);margin:6px 0 10px}
+.lhead p{margin:0;color:var(--mute);font-size:16.5px;max-width:72ch}
+main section.ch{padding-top:30px}
+main section.syn{padding-top:36px;border-top:1px solid var(--line);margin-top:22px}
+section[hidden]{display:none!important}
+@container (max-width:1180px){.cols{grid-template-columns:minmax(0,1fr)}}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:30px auto 10px}
+.pn a{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1.5px solid var(--edge);border-radius:12px;background:var(--panel);text-decoration:none;color:var(--ink)}
+.pn a:hover{border-color:var(--ink)}
+.pn .nx{text-align:right}
+.pn small{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--mute)}
+.pn b{font-family:'JetBrains Mono',monospace;font-size:15px}
+.foot2{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:22px 0 30px;border-top:1px solid var(--line);margin-top:20px;font-size:14px;color:var(--mute)}
+.foot2 a{font-family:'JetBrains Mono',monospace;font-weight:600;text-decoration:none}
+.scrim{display:none}
+@media(max-width:900px){
+  .sbt{display:inline-flex;align-items:center}
+  .top .alll{display:none}
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;z-index:40;top:0;left:0;bottom:0;height:100vh;height:100dvh;width:min(330px,88vw);background:var(--bg);border-right:1.5px solid var(--ink);transform:translateX(-104%);transition:transform .2s ease;visibility:hidden}
+  .side.open{transform:none;visibility:visible}
+  .scrim{position:fixed;inset:0;z-index:39;background:rgba(20,16,12,.35)}
+  .scrim.on{display:block}
+  .mainp{padding:22px 16px 0}
+  .pn{grid-template-columns:minmax(0,1fr)}.pn .nx{text-align:left}
+}
+
+/* theme toggle */
+.thm{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:5px 11px;font-size:13px;flex:none}
+.thm .moon{display:inline}.thm .sun{display:none}
+.thm.dk .moon{display:none}.thm.dk .sun{display:inline}
+@media(max-width:600px){.thm .tl{display:none}.thm{padding:5px 9px}}
+
+/* navbar search + command palette */
+.sbx{display:inline-flex;align-items:center;gap:9px;min-height:36px;padding:5px 8px 5px 11px;min-width:250px;font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--mute);background:var(--panel);border:1.5px solid var(--edge);border-radius:9px;flex:none;cursor:text}
+.sbx:hover{border-color:var(--ink);color:var(--ink)}
+.sbx .sl{flex:1;text-align:left}
+kbd,.sbx .kb{font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:var(--mute);background:var(--bg);border:1px solid var(--edge);border-radius:5px;padding:1px 6px;line-height:1.5}
+.pal{position:fixed;inset:0;z-index:60}
+.pal[hidden]{display:none}
+.pal-bg{position:absolute;inset:0;background:rgba(20,16,12,.42)}
+.pal-box{position:relative;margin:10vh auto 0;width:min(680px,calc(100vw - 24px));max-height:72vh;display:flex;flex-direction:column;background:var(--panel);border:1.5px solid var(--ink);border-radius:14px;overflow:hidden}
+.pal-in{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);color:var(--mute)}
+.pal-in input{flex:1;font:inherit;font-size:17px;border:0;outline:0;background:transparent;color:var(--ink);min-height:30px}
+.pal-in input::-webkit-search-cancel-button{display:none}
+.pal-list{list-style:none;margin:0;padding:6px;overflow-y:auto;overscroll-behavior:contain}
+.pal-list li a{display:flex;gap:12px;align-items:flex-start;padding:10px 10px;border-radius:9px;text-decoration:none;color:var(--ink);border:1.5px solid transparent}
+.pal-list li.on a{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.pal-list .pb{flex:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;min-width:38px;text-align:center;padding:2px 6px;border:1.5px solid var(--edge);border-radius:7px;background:var(--bg);color:var(--ink)}
+.pal-list li.on .pb{border-color:var(--ink)}
+.pal-list .pt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pal-list .pt b{font-family:'JetBrains Mono',monospace;font-size:14.5px}
+.pal-list .pt small{font-size:12.5px;color:var(--mute)}.pal-list li.on .pt small{color:inherit;opacity:.8}
+.pal-list .ps{font-size:13px;color:var(--mute);line-height:1.45}.pal-list li.on .ps{color:inherit;opacity:.85}
+.pal-list mark{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.pal-none{padding:18px 12px;color:var(--mute);font-size:14.5px}
+.pal-ft{display:flex;gap:18px;padding:9px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mute)}
+.pal-ft kbd{margin-right:3px}
+html.pal-on{overflow:hidden}
+@media(max-width:1100px){.sbx{min-width:0}.sbx .sl{display:none}}
+@media(max-width:600px){.sbx .kb{display:none}.sbx{padding:5px 9px}.pal-box{margin-top:12px;max-height:calc(100dvh - 24px)}.pal-ft{display:none}}
+
+/* lecture notes link */
+.side .notes{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px 8px;border:1px solid var(--line);background:var(--panel);font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none;border-radius:8px}
+.side .notes:hover{background:var(--card)}
+.side .notes small{display:block;font-weight:500;font-size:11.5px;color:var(--mute)}
+.side .notes .ext{margin-left:auto;color:var(--mute)}
+
+.nbtn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:5px 11px;border:1.5px solid var(--edge);border-radius:9px;background:var(--panel);color:var(--ink);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;white-space:nowrap;flex:none}
+.nbtn:hover{border-color:var(--ink)}
+.nbtn .ar{color:var(--mute);font-size:12px}
+@media(max-width:1100px){.nbtn .nl,.nbtn .ar{display:none}.nbtn{padding:5px 9px}}
+.srcl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 20px}
+.srcl a{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border:1.5px solid var(--edge);border-radius:8px;background:var(--panel);color:var(--ink);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600}
+.srcl a:first-child{border-color:var(--blue);color:var(--blue)}
+.srcl a:hover{border-color:var(--ink);color:var(--ink)}
+.srcl a span{color:var(--mute);font-size:11px}
+.stp .cap.fx{animation:capin .35s ease-out}
+@keyframes capin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.fl.gd svg:first-child{flex:none}.fl.gd .ext{margin-left:auto;color:var(--mute)}
+/* additions from the Google Docs lecture notes */
+.gdx{margin:20px 0 16px;padding:12px 16px 6px;border:1px solid var(--line);border-left:3px solid var(--violet);border-radius:10px;background:var(--panel)}
+.gdx h4{margin:2px 0 8px;color:var(--violet)}
+.gdx h5{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;margin:12px 0 4px;color:var(--ink)}
+.gdx ul{margin:0 0 8px;padding-left:20px}.gdx li{margin:4px 0;font-size:15px}
+/* redrawn lecture diagrams */
+.dia{margin:22px 0;padding:0}
+.dia .dw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px}
+.dia svg{display:block;width:100%;height:auto;font-family:Inter,system-ui,sans-serif}
+.dia figcaption{font-size:13.5px;color:var(--mute);margin-top:7px}.dia figcaption b{font-family:'JetBrains Mono',monospace;color:var(--ink)}
+.dia .b{fill:var(--card);stroke:var(--edge);stroke-width:1.5}
+.dia .b.d{stroke-dasharray:5 4}
+.dia .b-b{fill:color-mix(in srgb,var(--blue) 14%,var(--panel));stroke:var(--blue)}
+.dia .b-t{fill:color-mix(in srgb,var(--teal) 14%,var(--panel));stroke:var(--teal)}
+.dia .b-g{fill:color-mix(in srgb,var(--gold) 16%,var(--panel));stroke:var(--gold)}
+.dia .b-r{fill:color-mix(in srgb,var(--red) 13%,var(--panel));stroke:var(--red)}
+.dia .b-v{fill:color-mix(in srgb,var(--violet) 14%,var(--panel));stroke:var(--violet)}
+.dia .b-s{fill:var(--sage);stroke:var(--ink)}
+.dia .b-w{fill:var(--panel);stroke:var(--edge)}
+.dia .z{fill:none;stroke:var(--edge);stroke-width:1.4;stroke-dasharray:6 5}
+.dia .z-b{stroke:var(--blue)}.dia .z-t{stroke:var(--teal)}.dia .z-g{stroke:var(--gold)}.dia .z-r{stroke:var(--red)}.dia .z-v{stroke:var(--violet)}
+.dia .bt{fill:var(--ink)}.dia .bt.w{font-weight:600}.dia .b-s+.bt{fill:var(--sageink)}
+.dia .bs{fill:var(--mute)}
+.dia .zl{font-size:12px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.dia .tx,.dia .tl{fill:var(--mute)}
+.dia .t-n,.dia .t-i{fill:var(--ink)}.dia .t-m{fill:var(--mute)}.dia .t-b{fill:var(--blue)}.dia .t-t{fill:var(--teal)}.dia .t-g{fill:var(--gold)}.dia .t-r{fill:var(--red)}.dia .t-v{fill:var(--violet)}
+.dia .ln{stroke:var(--mute)}.dia .ln.d{stroke-dasharray:5 4}
+.dia .s-b{stroke:var(--blue)}.dia .s-t{stroke:var(--teal)}.dia .s-g{stroke:var(--gold)}.dia .s-r{stroke:var(--red)}.dia .s-v{stroke:var(--violet)}.dia .s-n{stroke:var(--ink)}
+.dia .ah{fill:var(--mute)}.dia .f-b{fill:var(--blue)}.dia .f-t{fill:var(--teal)}.dia .f-g{fill:var(--gold)}.dia .f-r{fill:var(--red)}.dia .f-v{fill:var(--violet)}.dia .f-n{fill:var(--ink)}
+.dia .lb{fill:var(--panel);opacity:.92}
+/* step-by-step walkthroughs */
+.walk{margin:18px 0;padding:12px 16px 8px;border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:10px;background:var(--panel)}
+.walk h4{margin:2px 0 8px;color:var(--teal)}
+.walk ol{margin:0 0 6px;padding-left:22px;counter-reset:none}.walk li{margin:6px 0;font-size:15px}
+.walk li::marker{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--teal)}
+/* required papers */
+.papers ol{padding-left:22px}.papers li{margin:10px 0}
+.papers .pt{font-weight:600}.papers .pm{color:var(--mute);font-size:14px}
+.papers .tag{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:6px;border:1px solid var(--edge);margin-left:6px;color:var(--mute)}
+.papers .tag.opt{border-color:var(--gold);color:var(--gold)}
+.papers a{font-family:'JetBrains Mono',monospace;font-size:12.5px;margin-left:8px}
+@media(max-width:600px){.dia .dw::after{content:"swipe to see the whole figure →";display:block;font:12px Inter,sans-serif;color:var(--mute);padding:4px 2px 0;position:sticky;left:0}}
+/* credits */
+.credits{margin:34px 0 8px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.credits h3{font-size:15px;margin:0 0 8px;color:var(--ink)}
+.credits ul{margin:0;padding-left:20px}.credits li{margin:5px 0;font-size:14.5px;color:var(--mute)}.credits b{color:var(--ink)}
+.credits a{word-break:break-word}
+.fd.attr{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.fd.attr span.fl{cursor:default}.fd.attr span.fl:hover{background:none}
+/* single-column flow: notes and labs inline */
+.cols{display:block!important}
+details.labx{margin:18px 0 22px;border:1px solid var(--edge);border-radius:12px;background:var(--panel)}
+details.labx>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:14px;border-bottom:1px solid var(--line)}
+details.labx:not([open])>summary{border-bottom:0}
+details.labx>summary::-webkit-details-marker{display:none}
+details.labx>summary::before{content:"▾";color:var(--mute);transition:transform .15s}
+details.labx:not([open])>summary::before{transform:rotate(-90deg)}
+details.labx .lk{font-size:11px;padding:1px 7px;border-radius:6px;background:var(--sage);color:var(--sageink);border:1px solid var(--ink)}
+details.labx>.lab{margin:0;border:0;border-radius:0 0 12px 12px}
+/* animated walkthroughs */
+details.wk{margin:20px 0 22px;border:1px solid var(--edge);border-radius:12px;background:var(--panel)}
+details.wk>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:14px}
+details.wk>summary::-webkit-details-marker{display:none}
+details.wk>summary::before{content:"▾";color:var(--mute);transition:transform .15s}
+details.wk:not([open])>summary::before{transform:rotate(-90deg)}
+details.wk .lk{font-size:11px;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--teal) 18%,var(--panel));color:var(--teal);border:1px solid var(--teal)}
+details.wk .wkb{padding:0 14px 10px}
+details.wk .dia{margin:4px 0 8px}
+.wkc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
+.wkc .wpos{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mute);margin-left:auto}
+.wks{margin:0;padding-left:24px}
+.wks li{margin:4px 0;padding:6px 10px;border-radius:8px;font-size:15px;cursor:pointer;color:var(--mute);border:1px solid transparent;transition:background .25s,color .25s}
+.wks li.past{color:var(--ink)}
+.wks li.on{color:var(--ink);background:color-mix(in srgb,var(--teal) 12%,var(--panel));border-color:var(--teal)}
+.wks li::marker{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--teal)}
+.dia g.e{transition:opacity .35s ease}
+.dia svg.act g.e-box:not(.hot),.dia svg.act g.e-arrow:not(.hot){opacity:.25}
+.dia g.hot rect.b,.dia g.hot circle.b,.dia g.hot ellipse.b{stroke-width:2.8}
+.dia svg.pulse g.hot rect.b,.dia svg.pulse g.hot circle.b,.dia svg.pulse g.hot ellipse.b{animation:wkpulse .7s ease-out}
+@keyframes wkpulse{0%{stroke-width:5}100%{stroke-width:2.8}}
+.dia g.e-arrow.hot polyline{stroke-width:2.6;stroke-dasharray:8 6;animation:wkflow .9s linear infinite}
+@keyframes wkflow{to{stroke-dashoffset:-14}}
+@media (prefers-reduced-motion:reduce){.dia g.e-arrow.hot polyline{animation:none}}
+.lhead .vid{display:inline-flex;align-items:center;gap:5px;margin-left:12px;padding:1px 9px;border:1px solid var(--line);border-radius:99px;color:var(--mute);font-weight:500}
+.fl.pp .bk{color:var(--violet)}
+.credpg .credits{margin:8px 0 40px;font-size:16.5px}
+.credpg .credits h3{display:none}
+.credpg .credits li{margin:10px 0}
+.srcl .nbtn{min-height:0;padding:5px 11px;font-size:12.5px;border-radius:8px}
+.srcl .nbtn .nl,.srcl .nbtn .ar{display:inline}
+.dia svg.act g.e-text[data-s]:not(.hot){opacity:.25}
+/* keep visuals at a comfortable size on wide screens */
+details.labx,details.wk{max-width:920px;margin-left:auto;margin-right:auto}
+.txt>figure.dia{max-width:920px;margin-left:auto;margin-right:auto}
+.ch h2.pph{font-size:28px}
+.sc button:disabled,.wkc button:disabled{opacity:.38;cursor:default;pointer-events:none}
+/* clear hierarchy: lesson title > section title */
+.lhead h1{font-size:clamp(32px,4vw,48px)}
+section.ch h2,.syn h2,.ch h2.pph{font-size:clamp(22px,2.4vw,28px)}
+.dia g.e.only:not(.hot){opacity:0!important}
+.dia g.e.only{transition:opacity .45s ease}
+.tabs[hidden]{display:none!important}
+details.labx>summary b.fno{font-family:'JetBrains Mono',monospace;color:var(--mute);font-weight:700;margin-inline-end:4px}
+.txt li>ul{margin:6px 0 4px;padding-inline-start:20px}.txt li>ul>li{margin:3px 0;list-style:circle}
+.cp{margin:22px 0 10px;padding:12px 16px 6px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.cp .cph{margin:0 0 4px;font-size:15px;letter-spacing:.02em;color:var(--teal)}.cp .qa{margin:4px 0}
+</style></head><body data-lesson="m1"><header class="top"><div class="tw"><button class="sbt" id="sbt" type="button" aria-label="Show course contents" aria-controls="side"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><a class="brand" href="overview.html">CN </a><span class="crumb" id="crumb"></span><button class="sbx" type="button" data-search-open aria-label="Search topics" aria-keyshortcuts="Meta+K Control+K"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="sl">Search topics</span><kbd class="kb"><span class="mk">⌘</span>K</kbd></button><a class="alll" href="overview.html">All modules</a><button class="thm" type="button" data-theme-toggle aria-label="Switch to dark mode"><svg class="sun" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9L13 13M13 3l-1.1 1.1M4.1 11.9L3 13"/></g></svg><svg class="moon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A5.8 5.8 0 0 1 5.8 2.5a5.8 5.8 0 1 0 7.7 7.7z" fill="currentColor"/></svg><span class="tl">Dark</span></button></div></header><div class="shell"><aside class="side" id="side" aria-label="Course contents"><a class="root" href="overview.html"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--ink)"/></svg>Course<small>1 module</small></a><div class="tree"><div class="fd open" data-l="m1"><button class="fh" type="button" aria-expanded="true"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold);filter:brightness(1.12)"/></svg><span class="nm">1. Introduction, History and Internet Architecture</span></button><ul><li><a class="fl" data-k="m1#a" href="m1.html#why-networks-matter"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Why networks matter</span></a></li><li><a class="fl" data-k="m1#b" href="m1.html#history"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>History</span></a></li><li><a class="fl" data-k="m1#c" href="m1.html#layering"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Layering</span></a></li><li><a class="fl" data-k="m1#d" href="m1.html#the-five-layers"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The five layers</span></a></li><li><a class="fl" data-k="m1#e" href="m1.html#encapsulation"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Encapsulation</span></a></li><li><a class="fl" data-k="m1#f" href="m1.html#end-to-end-principle"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>End-to-end principle</span></a></li><li><a class="fl" data-k="m1#g" href="m1.html#firewalls-and-nat"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Firewalls and NAT</span></a></li><li><a class="fl" data-k="m1#h" href="m1.html#the-hourglass"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The hourglass</span></a></li><li><a class="fl" data-k="m1#i" href="m1.html#evoarch"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>EvoArch</span></a></li><li><a class="fl" data-k="m1#j" href="m1.html#interconnecting-devices"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Interconnecting devices</span></a></li><li><a class="fl" data-k="m1#k" href="m1.html#learning-bridges"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Learning bridges</span></a></li><li><a class="fl" data-k="m1#l" href="m1.html#spanning-tree"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Spanning tree</span></a></li><li><a class="fl" data-k="m1#syn" href="m1.html#summary"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl pp" data-k="m1#papers" href="m1.html#papers"><svg class="fi bk" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3c2-1 4.3-1 6.5.6 2.2-1.6 4.5-1.6 6.5-.6v10c-2-1-4.3-1-6.5.6-2.2-1.6-4.5-1.6-6.5-.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 3.6v10" stroke="currentColor" stroke-width="1.3"/></svg><span>Papers</span></a></li></ul></div><div class="fd attr" data-l="attr"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--edge)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--edge);filter:brightness(1.12)"/></svg><span class="nm">Attributions</span></button><ul><li><a class="fl gd" href="credits.html"><svg class="fi" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="6" r="4.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.4 9.4L4 15l4-2 4 2-1.4-5.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Credits</span></a></li></ul></div></div></aside><div class="scrim" id="scrim"></div><div class="mainp"><div class="lhead"><div class="k">Module 1 · Internet Architecture</div><h1>Introduction, History and Internet Architecture</h1><p>How the Internet grew out of a small research network, how layers and the end-to-end principle shaped it, and how bridges connect hosts without letting frames loop.</p></div><main><section class="ch" id="a" data-nav="1a · Why networks matter">
+<h2><span>1a</span>Why networks matter</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>The Internet began as a small research network for sharing data, and it now supports almost every part of modern life.</li><li>This course studies why networks behave the way they do, how they fail, and how engineers use evidence to diagnose and improve them.</li></ul></div>
+
+<h4>Growth in users, devices and demands</h4>
+<p>Traffic is only one part of the Internet’s growth. The number of users, devices and applications has grown too, and applications now expect more from the network. In 2025 about 6 billion people used the Internet, and an estimated 21.1 billion Internet of Things devices were connected. Those devices range from phones and laptops to sensors, cameras, vehicles, household appliances, industrial machines and the servers in data centers.</p>
+<h4>New pressure from modern applications</h4>
+<ul>
+<li>Streaming video, real-time calls, games, cloud computing and AI workloads all need higher throughput, lower latency and more reliable connections.</li>
+<li><b>Content Distribution Networks</b> respond by placing content closer to users, which shortens the delay and takes load off the backbone. They also bring new problems of their own: where to place the servers, how to route users to them, what to cache, and how to operate the whole system.</li>
+</ul>
+<h4>AI and networking</h4>
+<ul>
+<li>AI applications add demand for bandwidth, computing power, low-latency access and data-center connectivity.</li>
+<li>AI can also help to run networks, through automation, anomaly detection, performance diagnosis, traffic engineering and troubleshooting.</li>
+<li>The course takes an <b>evidence-first approach</b>. You reason from measurements and system behavior first, and then look at how AI-assisted tools can support, check or refine that reasoning.</li>
+</ul>
+<h4>Networks as social infrastructure</h4>
+<p>Work, education, shopping, messaging and crisis response all run over the Internet. So do cyberattacks, fake news, censorship, surveillance, routing attacks and large connectivity disruptions. Networks are therefore social, economic and political infrastructure as well as technical systems. Studying a disruption, for example, can take network telemetry, routing data, political context and careful measurement together, which is why the field draws on areas as different as operating systems, queueing theory, economics, cryptography and public policy.</p>
+
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Why do Content Distribution Networks help, and what do they make harder?</summary><p>They move content closer to users, so delay falls and the backbone carries less traffic. In exchange, someone has to solve placement, routing, caching and operation.</p></details>
+</div></div>
+</div></section>
+
+<section class="ch" id="b" data-nav="1b · History">
+<h2><span>1b</span>A brief history of the Internet</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>The Internet grew through decades of research, experiments, protocol design and deployment.</li><li>Each milestone left behind an idea that the modern Internet still depends on, such as packet switching, open architecture or scalable naming.</li></ul></div>
+
+<h4>From a vision to the first network</h4>
+<ul>
+<li><b>1962, the Galactic Network.</b> J.C.R. Licklider described globally connected computers that would let people reach data and programs from many places. His idea presented networking as a way for people to collaborate, and not only as a way to connect machines.</li>
+<li><b>Early 1960s, packet switching.</b> Researchers worked out the theory of breaking data into packets and sending them over shared networks. This was a major change from the circuit switching used by telephones, and it suited data traffic better.</li>
+<li><b>1965, the first wide-area experiment.</b> Lawrence Roberts and Thomas Merrill connected a computer in Massachusetts to one in California over a slow dial-up telephone line. The computers could work together over that distance, but the circuit-switched telephone system proved a poor fit, which strengthened the case for packet switching.</li>
+<li><b>1969, ARPANET.</b> The first node was installed at UCLA. Stanford Research Institute, UC Santa Barbara and the University of Utah followed, so four hosts were connected by the end of the year.</li>
+<li><b>1970, the Network Control Protocol (NCP).</b> The Network Working Group finished the first ARPANET host-to-host protocol. Once sites had implemented it, users could start to write network applications.</li>
+<li><b>1972, email.</b> Email quickly became one of the first major applications. It showed that much of the network’s value came from connecting people.</li>
+</ul>
+<figure class="dia"><div class="dw"><svg viewBox="0 0 760 210" role="img" aria-label="The dated milestones in the notes, placed to scale on a time axis." style="min-width:560px"><g class="e e-arrow"><polyline class="ln s-m" points="40,120 738,120" stroke-width="1.8" fill="none"/><polygon class="ah f-m" points="738.0,120.0 729.3,123.9 729.3,116.1"/></g>
+<polyline class="ln s-m" points="50.0,115 50.0,125" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-m" x="50.0" y="138.0" font-size="11" font-weight="500" text-anchor="middle" dominant-baseline="central">1960</text></g>
+<polyline class="ln s-m" points="144.28571428571428,115 144.28571428571428,125" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-m" x="144.28571428571428" y="138.0" font-size="11" font-weight="500" text-anchor="middle" dominant-baseline="central">1962</text></g>
+<polyline class="ln s-m" points="238.57142857142858,115 238.57142857142858,125" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-m" x="238.57142857142858" y="138.0" font-size="11" font-weight="500" text-anchor="middle" dominant-baseline="central">1964</text></g>
+<polyline class="ln s-m" points="332.85714285714283,115 332.85714285714283,125" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-m" x="332.85714285714283" y="138.0" font-size="11" font-weight="500" text-anchor="middle" dominant-baseline="central">1966</text></g>
+<polyline class="ln s-m" points="427.14285714285717,115 427.14285714285717,125" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-m" x="427.14285714285717" y="138.0" font-size="11" font-weight="500" text-anchor="middle" dominant-baseline="central">1968</text></g>
+<polyline class="ln s-m" points="521.4285714285714,115 521.4285714285714,125" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-m" x="521.4285714285714" y="138.0" font-size="11" font-weight="500" text-anchor="middle" dominant-baseline="central">1970</text></g>
+<polyline class="ln s-m" points="615.7142857142857,115 615.7142857142857,125" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-m" x="615.7142857142857" y="138.0" font-size="11" font-weight="500" text-anchor="middle" dominant-baseline="central">1972</text></g>
+<polyline class="ln s-m" points="710.0,115 710.0,125" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-m" x="710.0" y="138.0" font-size="11" font-weight="500" text-anchor="middle" dominant-baseline="central">1974</text></g>
+<g class="e e-text"><text class="tx t-m" x="715" y="100.0" font-size="11" font-weight="500" text-anchor="middle" dominant-baseline="central">year</text></g>
+<g class="e e-box"><rect class="b b-v" x="41.28571428571428" y="22" width="150" height="46" rx="8"/><text class="bt w" x="116.28571428571428" y="38.125" font-size="13" text-anchor="middle" dominant-baseline="central">Galactic Network</text><text class="bs" x="116.28571428571428" y="53.125" font-size="11" text-anchor="middle" dominant-baseline="central">Licklider’s vision</text></g>
+<polyline class="ln s-v" points="144.28571428571428,68 144.28571428571428,120" stroke-width="1.6" fill="none"/>
+<g class="e e-box"><rect class="b b-g" x="205.71428571428572" y="22" width="160" height="46" rx="8"/><text class="bt w" x="285.7142857142857" y="38.125" font-size="13" text-anchor="middle" dominant-baseline="central">Wide-area experiment</text><text class="bs" x="285.7142857142857" y="53.125" font-size="11" text-anchor="middle" dominant-baseline="central">Roberts and Merrill</text></g>
+<polyline class="ln s-g" points="285.7142857142857,68 285.7142857142857,120" stroke-width="1.6" fill="none"/>
+<g class="e e-box"><rect class="b b-b" x="399.2857142857143" y="22" width="150" height="46" rx="8"/><text class="bt w" x="474.2857142857143" y="38.125" font-size="13" text-anchor="middle" dominant-baseline="central">ARPANET</text><text class="bs" x="474.2857142857143" y="53.125" font-size="11" text-anchor="middle" dominant-baseline="central">four hosts by year end</text></g>
+<polyline class="ln s-b" points="474.2857142857143,68 474.2857142857143,120" stroke-width="1.6" fill="none"/>
+<g class="e e-box"><rect class="b b-t" x="446.42857142857144" y="156" width="150" height="46" rx="8"/><text class="bt w" x="521.4285714285714" y="172.125" font-size="13" text-anchor="middle" dominant-baseline="central">NCP</text><text class="bs" x="521.4285714285714" y="187.125" font-size="11" text-anchor="middle" dominant-baseline="central">host-to-host protocol</text></g>
+<polyline class="ln s-t" points="521.4285714285714,146 521.4285714285714,156" stroke-width="1.6" fill="none"/>
+<polyline class="ln s-t" points="521.4285714285714,120 521.4285714285714,130" stroke-width="1.6" fill="none"/>
+<g class="e e-box"><rect class="b b-r" x="560.7142857142857" y="22" width="150" height="46" rx="8"/><text class="bt w" x="635.7142857142857" y="38.125" font-size="13" text-anchor="middle" dominant-baseline="central">Email</text><text class="bs" x="635.7142857142857" y="53.125" font-size="11" text-anchor="middle" dominant-baseline="central">early major application</text></g>
+<polyline class="ln s-r" points="615.7142857142857,68 615.7142857142857,120" stroke-width="1.6" fill="none"/></svg></div><figcaption><b>Figure 1b.1.</b> The dated milestones in the notes, placed to scale on a time axis.</figcaption></figure>
+<h4>From one network to a network of networks</h4>
+<ul>
+<li><b>Open architecture networking</b> dropped the idea that every network must share one internal design. Each network can be built independently and then joined to the others through a common internetworking architecture. This is why wired, wireless, satellite and radio networks can all be part of one Internet.</li>
+<li><b>TCP/IP</b> was developed because researchers needed protocols that could connect many independent networks. It gave those networks a shared protocol layer and became the foundation of the modern Internet.</li>
+<li><b>DNS</b> replaced the single table of host names and addresses, which became too hard to maintain as the network grew. It translates domain names into IP addresses in a distributed way that scales.</li>
+<li><b>The World Wide Web</b> made it easy to publish, link and read information, and brought the Internet to a much wider public.</li>
+</ul>
+
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>What did the 1965 experiment show about the telephone system?</summary><p>Time-shared computers could communicate over a long distance, but circuit switching was not well suited to computer networking. That helped to motivate packet switching.</p></details>
+<details class="qa"><summary>What does open architecture networking allow?</summary><p>Networks with different internal designs can be built separately and still be connected through one common internetworking architecture.</p></details>
+</div></div>
+</div></section>
+
+<section class="ch" id="c" data-nav="1c · Layering">
+<h2><span>1c</span>Layering and the OSI model</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>A network is a complex system of hosts, links, switches, routers, protocols and applications. Layers divide that complexity into parts that can be understood one at a time.</li><li>Each layer uses the service of the layer below it and offers a service to the layer above it.</li></ul></div>
+
+<h4>Layers and their services</h4>
+<p>Two email clients can exchange messages even when one host uses Wi-Fi and the other uses Ethernet. This works because the Internet architecture gives both hosts a common structure of layers. What a layer offers to the layer above it is called its <b>service model</b>. One layer may offer local delivery over a single link, for example, while another offers end-to-end communication between applications.</p>
+<h4>The airline analogy</h4>
+<p>An air passenger buys a ticket, checks baggage, goes through the gate, takes off, flies, lands, leaves through a gate and claims the baggage. Every step provides a service that the next step relies on. The passenger does not need to know how baggage is routed or how air-traffic control works, because those tasks belong to other layers.</p>
+<figure class="dia"><div class="dw"><svg viewBox="0 0 760 300" role="img" aria-label="The airline analogy. Each row is one layer, and the same service sits at both ends of the trip." style="min-width:560px"><g class="e e-box"><rect class="b b-r" x="20" y="34" width="160" height="36" rx="8"/><text class="bt w" x="100.0" y="52.0" font-size="13" text-anchor="middle" dominant-baseline="central">Ticket (purchase)</text></g>
+<g class="e e-box"><rect class="b b-r" x="580" y="34" width="160" height="36" rx="8"/><text class="bt w" x="660.0" y="52.0" font-size="13" text-anchor="middle" dominant-baseline="central">Ticket (complain)</text></g>
+<g class="e e-box"><rect class="b b-g" x="20" y="80" width="160" height="36" rx="8"/><text class="bt w" x="100.0" y="98.0" font-size="13" text-anchor="middle" dominant-baseline="central">Baggage (check)</text></g>
+<g class="e e-box"><rect class="b b-g" x="580" y="80" width="160" height="36" rx="8"/><text class="bt w" x="660.0" y="98.0" font-size="13" text-anchor="middle" dominant-baseline="central">Baggage (claim)</text></g>
+<g class="e e-box"><rect class="b b-v" x="20" y="126" width="160" height="36" rx="8"/><text class="bt w" x="100.0" y="144.0" font-size="13" text-anchor="middle" dominant-baseline="central">Gates (load)</text></g>
+<g class="e e-box"><rect class="b b-v" x="580" y="126" width="160" height="36" rx="8"/><text class="bt w" x="660.0" y="144.0" font-size="13" text-anchor="middle" dominant-baseline="central">Gates (unload)</text></g>
+<g class="e e-box"><rect class="b b-b" x="20" y="172" width="160" height="36" rx="8"/><text class="bt w" x="100.0" y="190.0" font-size="13" text-anchor="middle" dominant-baseline="central">Runway takeoff</text></g>
+<g class="e e-box"><rect class="b b-b" x="580" y="172" width="160" height="36" rx="8"/><text class="bt w" x="660.0" y="190.0" font-size="13" text-anchor="middle" dominant-baseline="central">Runway landing</text></g>
+<g class="e e-box"><rect class="b b-t" x="20" y="218" width="160" height="36" rx="8"/><text class="bt w" x="100.0" y="236.0" font-size="13" text-anchor="middle" dominant-baseline="central">Airplane routing</text></g>
+<g class="e e-box"><rect class="b b-t" x="580" y="218" width="160" height="36" rx="8"/><text class="bt w" x="660.0" y="236.0" font-size="13" text-anchor="middle" dominant-baseline="central">Airplane routing</text></g>
+<g class="e e-box"><rect class="b b-t" x="200" y="218" width="170" height="36" rx="8"/><text class="bt w" x="285.0" y="236.0" font-size="13" text-anchor="middle" dominant-baseline="central">Airplane routing</text></g>
+<g class="e e-box"><rect class="b b-t" x="390" y="218" width="170" height="36" rx="8"/><text class="bt w" x="475.0" y="236.0" font-size="13" text-anchor="middle" dominant-baseline="central">Airplane routing</text></g>
+<g class="e e-text"><text class="tx t-n" x="100" y="16.0" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">Departure</text></g>
+<g class="e e-text"><text class="tx t-n" x="660" y="16.0" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">Arrival</text></g>
+<g class="e e-text"><text class="tx t-m" x="380" y="274.0" font-size="12.5" font-weight="600" text-anchor="middle" dominant-baseline="central">Intermediate air-traffic control centers</text></g>
+<g class="e e-text"><text class="tx t-m" x="380" y="120.0" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">The control centers in between</text><text class="tx t-m" x="380" y="136.25" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">handle only airplane routing.</text></g></svg></div><figcaption><b>Figure 1c.1.</b> The airline analogy. Each row is one layer, and the same service sits at both ends of the trip.</figcaption></figure>
+<h4>What layering gives us</h4>
+<ul>
+<li><b>Scalability</b>: each layer has a focused job, so the system can grow without every component having to understand every detail.</li>
+<li><b>Modularity</b>: a layer can change its implementation as long as it keeps offering the same service. An application keeps working when the access technology changes from Ethernet to Wi-Fi or 5G.</li>
+<li><b>Interoperability</b>: equipment and software from different vendors work together because they follow common interfaces and standards.</li>
+<li><b>Easier troubleshooting</b>: when something fails, an engineer can ask whether the fault is in the physical connection, local delivery, routing, transport or the application.</li>
+</ul>
+<h4>What layering costs</h4>
+<ul>
+<li><b>Cross-layer dependencies</b>: a layer sometimes needs information that belongs to another layer, which makes strict separation difficult.</li>
+<li><b>Duplicated functionality</b>: the same function can appear twice. Error recovery, for example, can happen in a lower layer and again in a higher one.</li>
+<li><b>Added overhead</b>: each layer may add its own header and processing.</li>
+</ul>
+<h4>Seven layers and five layers</h4>
+<p>The International Organization for Standardization proposed the <b>OSI model</b>, a reference model with seven layers. The Internet protocol stack is usually described with five. It folds the presentation and session layers into the application layer, so each application handles its own data formatting and session management.</p>
+<p>Applications reach the transport layer through the <b>socket interface</b>. The developer decides what the application needs and how it uses the transport services below the socket.</p>
+<figure class="dia"><div class="dw"><svg viewBox="0 0 760 330" role="img" aria-label="The seven-layer OSI model beside the five-layer Internet protocol stack." style="min-width:560px"><g class="e e-text"><text class="tx t-n" x="170" y="18.0" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">OSI model, seven layers</text></g>
+<g class="e e-text"><text class="tx t-n" x="590" y="18.0" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">Internet protocol stack, five layers</text></g>
+<g class="e e-box"><rect class="b b-r" x="60" y="36" width="220" height="34" rx="8"/><text class="bt w" x="170.0" y="53.0" font-size="13" text-anchor="middle" dominant-baseline="central">Application</text></g>
+<g class="e e-box"><rect class="b b-g" x="60" y="76" width="220" height="34" rx="8"/><text class="bt w" x="170.0" y="93.0" font-size="13" text-anchor="middle" dominant-baseline="central">Presentation</text></g>
+<g class="e e-box"><rect class="b b-v" x="60" y="116" width="220" height="34" rx="8"/><text class="bt w" x="170.0" y="133.0" font-size="13" text-anchor="middle" dominant-baseline="central">Session</text></g>
+<g class="e e-box"><rect class="b b-b" x="60" y="156" width="220" height="34" rx="8"/><text class="bt w" x="170.0" y="173.0" font-size="13" text-anchor="middle" dominant-baseline="central">Transport</text></g>
+<g class="e e-box"><rect class="b b-t" x="60" y="196" width="220" height="34" rx="8"/><text class="bt w" x="170.0" y="213.0" font-size="13" text-anchor="middle" dominant-baseline="central">Network</text></g>
+<g class="e e-box"><rect class="b b-n" x="60" y="236" width="220" height="34" rx="8"/><text class="bt w" x="170.0" y="253.0" font-size="13" text-anchor="middle" dominant-baseline="central">Data Link</text></g>
+<g class="e e-box"><rect class="b b-w" x="60" y="276" width="220" height="34" rx="8"/><text class="bt w" x="170.0" y="293.0" font-size="13" text-anchor="middle" dominant-baseline="central">Physical</text></g>
+<g class="e e-box"><rect class="b b-r" x="480" y="36" width="220" height="114" rx="8"/><text class="bt w" x="590.0" y="79.25" font-size="13" text-anchor="middle" dominant-baseline="central">Application</text><text class="bs" x="590.0" y="94.25" font-size="11" text-anchor="middle" dominant-baseline="central">also does the work of the</text><text class="bs" x="590.0" y="108.0" font-size="11" text-anchor="middle" dominant-baseline="central">presentation and session layers</text></g>
+<g class="e e-box"><rect class="b b-b" x="480" y="156" width="220" height="34" rx="8"/><text class="bt w" x="590.0" y="173.0" font-size="13" text-anchor="middle" dominant-baseline="central">Transport</text></g>
+<g class="e e-box"><rect class="b b-t" x="480" y="196" width="220" height="34" rx="8"/><text class="bt w" x="590.0" y="213.0" font-size="13" text-anchor="middle" dominant-baseline="central">Network</text></g>
+<g class="e e-box"><rect class="b b-n" x="480" y="236" width="220" height="34" rx="8"/><text class="bt w" x="590.0" y="253.0" font-size="13" text-anchor="middle" dominant-baseline="central">Data Link</text></g>
+<g class="e e-box"><rect class="b b-w" x="480" y="276" width="220" height="34" rx="8"/><text class="bt w" x="590.0" y="293.0" font-size="13" text-anchor="middle" dominant-baseline="central">Physical</text></g>
+<g class="e e-arrow"><polyline class="ln s-m d" points="284,53 476,53" stroke-width="1.8" fill="none"/><polygon class="ah f-m" points="476.0,53.0 467.3,56.9 467.3,49.1"/></g>
+<g class="e e-arrow"><polyline class="ln s-m d" points="284,93 476,93" stroke-width="1.8" fill="none"/><polygon class="ah f-m" points="476.0,93.0 467.3,96.9 467.3,89.1"/></g>
+<g class="e e-arrow"><polyline class="ln s-m d" points="284,133 476,133" stroke-width="1.8" fill="none"/><polygon class="ah f-m" points="476.0,133.0 467.3,136.9 467.3,129.1"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="284,173 476,173" stroke-width="1.8" fill="none"/><polygon class="ah f-m" points="476.0,173.0 467.3,176.9 467.3,169.1"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="284,213 476,213" stroke-width="1.8" fill="none"/><polygon class="ah f-m" points="476.0,213.0 467.3,216.9 467.3,209.1"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="284,253 476,253" stroke-width="1.8" fill="none"/><polygon class="ah f-m" points="476.0,253.0 467.3,256.9 467.3,249.1"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="284,293 476,293" stroke-width="1.8" fill="none"/><polygon class="ah f-m" points="476.0,293.0 467.3,296.9 467.3,289.1"/></g>
+<polyline class="ln s-r" points="470,153 710,153" stroke-width="2.4" fill="none"/>
+<rect class="lb" x="329.0" y="143.525" width="102.0" height="18.950000000000003" rx="4"/>
+<text class="tl t-r" x="380" y="153.0" font-size="11.5" text-anchor="middle" dominant-baseline="central">socket interface</text></svg></div><figcaption><b>Figure 1c.2.</b> The seven-layer OSI model beside the five-layer Internet protocol stack.</figcaption></figure>
+
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>What is the service model of a layer?</summary><p>It describes what that layer offers to the layer directly above it.</p></details>
+<details class="qa"><summary>Which OSI layers are missing from the five-layer stack, and who does their work?</summary><p>The presentation and session layers. Their work is done inside the application, or by protocols and libraries that the application uses.</p></details>
+</div></div>
+</div></section>
+
+<section class="ch" id="d" data-nav="1d · The five layers">
+<h2><span>1d</span>What each layer does</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>The upper layers support applications on the end hosts, and the lower layers move data across the network and its links.</li><li>The packet of information has a different name at each layer, so its name tells you which layer you are looking at.</li></ul></div>
+
+<h4>The layers side by side</h4>
+<div class="scroll"><table class="stack"><thead><tr><th>Layer</th><th>Service</th><th>Examples</th><th>Packet name</th></tr></thead><tbody>
+<tr><td>Application</td><td data-l="Service">Supports network applications such as browsers and email clients</td><td data-l="Examples">HTTP, SMTP, FTP, DNS</td><td data-l="Packet name">Message</td></tr>
+<tr><td>Transport</td><td data-l="Service">End-to-end communication between applications on different hosts</td><td data-l="Examples">TCP, UDP</td><td data-l="Packet name">Segment</td></tr>
+<tr><td>Network</td><td data-l="Service">Moves packets from one host to another across the Internet</td><td data-l="Examples">IP, routing protocols</td><td data-l="Packet name">Datagram</td></tr>
+<tr><td>Data link</td><td data-l="Service">Moves frames from one node to the next node over one link</td><td data-l="Examples">Ethernet, Wi-Fi, PPP</td><td data-l="Packet name">Frame</td></tr>
+<tr><td>Physical</td><td data-l="Service">Transfers raw bits over the medium</td><td data-l="Examples">Twisted-pair copper, coaxial cable, fiber, radio</td><td data-l="Packet name">Bits</td></tr>
+</tbody></table></div>
+<h4>Application, presentation and session</h4>
+<ul>
+<li>The <b>application layer</b> offers different services to different programs. HTTP carries web traffic, SMTP sends email, FTP transfers files between hosts, and DNS translates domain names into IP addresses.</li>
+<li>The <b>presentation layer</b> in the OSI model formats data before the application receives it. It might format a video stream, or translate integers between big endian and little endian byte order.</li>
+<li>The <b>session layer</b> in the OSI model groups related streams that belong to one interaction. In a teleconference it would keep the audio and video streams tied to the same call.</li>
+</ul>
+<h4>Transport: TCP and UDP</h4>
+<ul>
+<li><b>TCP</b> is connection-oriented, so the two endpoints set up a connection before they exchange data. It offers three further services:
+<ul>
+<li><b>Reliable delivery</b> retransmits data that was lost.</li>
+<li><b>Flow control</b> keeps the sender from overwhelming the receiver.</li>
+<li><b>Congestion control</b> slows the sender down when the network appears congested.</li>
+</ul></li>
+<li><b>UDP</b> is connectionless and makes a best effort to deliver. It has no built-in reliability, flow control or congestion control. That keeps it lightweight, but an application that uses UDP must handle any reliability or timing it needs.</li>
+</ul>
+<h4>Network: IP and routing</h4>
+<p>The source host hands a segment and a destination address to the network layer, which adds a header and creates a datagram. The <b>Internet Protocol (IP)</b> defines the structure of that datagram and its addresses. All Internet hosts and routers use it, so it is often called the glue that holds the Internet together. IP does not choose the whole path in advance. Routing protocols help to work out the routes that datagrams can take.</p>
+<h4>Data link and physical</h4>
+<ul>
+<li>A <b>node</b> can be a host, a router or a switch. At every hop, the network layer passes the datagram down to the data link layer, which carries it in a frame to the next node.</li>
+<li>Some link protocols deliver reliably, but <b>only across one link</b>. TCP’s reliability covers the whole path from the source host to the destination host.</li>
+<li>The physical layer depends on the medium. Ethernet can run over copper or over fiber, so the link layer stays the same while the physical details differ.</li>
+</ul>
+
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>How does link-layer reliability differ from TCP reliability?</summary><p>Link-layer reliability covers one link between two neighboring nodes. TCP reliability covers the whole path between the source host and the destination host.</p></details>
+<details class="qa"><summary>What must an application do for itself when it uses UDP?</summary><p>It must provide any reliability, flow control, congestion control or timing that it needs, because UDP only makes a best effort to deliver.</p></details>
+</div></div>
+</div></section>
+
+<section class="ch" id="e" data-nav="1e · Encapsulation">
+<h2><span>1e</span>Encapsulation across the network</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>Data goes down the layers at the sender and gains a header at each one. It goes up the layers at the receiver and loses a header at each one.</li><li>Switches and routers open only the layers that they need to forward the packet.</li></ul></div>
+
+<h4>Headers and payloads</h4>
+<ul>
+<li>At each layer a packet has two parts. The <b>payload</b> is whatever came down from the layer above, and the <b>header</b> is the control information that the current layer adds.</li>
+<li>The transport header (HT) can help to deliver data to the right application process, to detect errors or to support reliability.</li>
+<li>The network header (HN) holds the source and destination IP addresses, which routers use to forward the datagram.</li>
+<li>The link header (HL) is used to carry the frame over one link.</li>
+<li>Adding headers on the way down is called <b>encapsulation</b>. Removing them on the way up is called <b>de-encapsulation</b>.</li>
+</ul>
+<h4>Following one message</h4>
+<p>The message M below travels from a source host to a destination host. Its path passes through a link-layer switch and a router.</p>
+<h4>Which devices use which layers</h4>
+<ul>
+<li>A <b>Layer 2 switch</b> implements the physical and data link layers. It forwards frames by their MAC addresses.</li>
+<li>A <b>router</b> implements the physical, data link and network layers. It forwards datagrams by their IP addresses.</li>
+<li><b>End hosts</b> implement all five layers, because they create and consume the application data.</li>
+</ul>
+<p>This design keeps most of the intelligence at the edges of the network and leaves the core to concentrate on forwarding. The end-to-end principle in the next section makes the same choice explicit.</p>
+
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Why does a router not need the transport or application layer to forward a packet?</summary><p>It needs only enough header information to choose the next hop, and the network header already holds the destination IP address.</p></details>
+<details class="qa"><summary>What are a segment’s payload and header?</summary><p>The payload is the application message, and the header is the transport header HT.</p></details>
+</div></div>
+<div class="lab" id="w1e"><div class="bar"><span class="ttl">One message from source to destination</span></div><canvas style="--h:440px;min-width:0" role="img" aria-label="One message from source to destination"></canvas><div class="stp"></div><div class="read"></div></div>
+</div></section>
+
+<section class="ch" id="f" data-nav="1f · End-to-end principle">
+<h2><span>1f</span>The end-to-end principle</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>The network core should stay simple and general, and the end systems should provide the functions that are specific to an application.</li><li>Only the endpoints know what an application really needs, so only they can implement some functions completely and correctly.</li></ul></div>
+
+<h4>The argument</h4>
+<p>Saltzer, Reed and Clark made this argument in their paper <i>End-to-End Arguments in System Design</i>. Some functions cannot be completed correctly without the knowledge and help of the application at the endpoints. The network should therefore avoid building many application-specific features into its core. It should offer a simple, shared communication service, and applications should add what they need at the edges.</p>
+<p>The principle also assumes <b>direct addressability</b>. Every device has its own public IP address, and any device can send packets straight to any other.</p>
+<h4>Two applications with different needs</h4>
+<ul>
+<li>A <b>file transfer</b> cares about correctness. Every byte should arrive, and the bytes should be delivered in order.</li>
+<li>A <b>video call</b> cares more about low delay. It can tolerate a small amount of loss, but a long delay makes the call feel broken.</li>
+</ul>
+<p>If the core enforced one behavior for everyone, it would serve at least one of these applications badly. A simple core lets each application choose its own trade-off.</p>
+<h4>Room for innovation at the edge</h4>
+<p>Developers can build new services without waiting for changes inside the network core, so new applications and protocols can appear quickly. Meanwhile the lower layers can concentrate on the shared job of moving packets across links and networks.</p>
+
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Why would one universal behavior in the core be a problem?</summary><p>Applications need different things. Rules that suit a file transfer could add delay that breaks a video call, and the application could not opt out.</p></details>
+</div></div>
+</div></section>
+
+<section class="ch" id="g" data-nav="1g · Firewalls and NAT">
+<h2><span>1g</span>Violations of the end-to-end principle: firewalls and NAT</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>Some devices in the middle of the network do more than forward packets, so they break the end-to-end principle.</li><li>They exist for practical reasons, such as security, policy enforcement and the shortage of IPv4 addresses.</li></ul></div>
+
+<h4>Firewalls</h4>
+<p>A firewall monitors the traffic that enters or leaves a network, and allows or blocks it according to security rules. It may drop traffic that looks malicious or that breaks a network policy. This violates the end-to-end principle because the firewall sits between two communicating hosts and decides whether their traffic may pass.</p>
+<h4>Why NAT exists</h4>
+<ul>
+<li>There are not enough public IPv4 addresses for every device. An Internet service provider may therefore give a home router one public address, which all the devices in the home share.</li>
+<li>Inside the home, devices use <b>private addresses</b> from ranges such as 10.0.0.0/8 or 192.168.0.0/16. These addresses mean something only inside that network, so many homes can reuse the same ranges.</li>
+<li><b>Network Address Translation (NAT)</b> runs on the home router and translates between the private network and the public Internet.</li>
+</ul>
+<h4>How NAT rewrites addresses</h4>
+<p>The router keeps a <b>translation table</b>, which maps each public address and port to the private address and port behind it. The numbers in the lab match the four steps on the lecture slide.</p>
+<h4>Why NAT breaks the principle</h4>
+<p>In the original model, every host is globally addressable and can be contacted directly. A host behind a NAT is not. An outside host usually cannot start a connection to it unless the NAT already has a mapping or a special configuration. Communication between the two endpoints now depends on a box in the middle that rewrites addresses and ports.</p>
+<h4>Working around NAT</h4>
+<ul>
+<li><b>STUN</b> (Session Traversal Utilities for NAT) helps a host to discover the public IP address and port that a NAT has assigned to its traffic.</li>
+<li><b>UDP hole punching</b> can help two hosts behind NATs to set up UDP communication in both directions.</li>
+</ul>
+<p>Both techniques let applications work, but they also show how much complexity NAT adds to end-to-end communication.</p>
+
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Which fields does the NAT rewrite on the way out, and which on the way back?</summary><p>On the way out it rewrites the source IP address and often the source port. On the way back it rewrites the destination address and port, using the entry in its table.</p></details>
+<details class="qa"><summary>Why can many homes use 10.0.0.4 at the same time?</summary><p>It is a private address. It has meaning only inside each home network and is not routed directly on the public Internet.</p></details>
+</div></div>
+<div class="lab" id="w1g"><div class="bar"><span class="ttl">A request and its reply through a NAT</span></div><canvas style="--h:460px;min-width:0" role="img" aria-label="A request and its reply through a NAT"></canvas><div class="stp"></div><div class="read"></div></div>
+</div></section>
+
+<section class="ch" id="h" data-nav="1h · The hourglass">
+<h2><span>1h</span>The hourglass shape of the Internet</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>There are many technologies at the bottom of the stack and many applications at the top, but only a few core protocols in the middle.</li><li>The narrow middle lets everything interoperate, and for the same reason it is very hard to change.</li></ul></div>
+
+<h4>The narrow waist</h4>
+<p>Ethernet, Wi-Fi, fiber and cellular networks all sit at the lower layers. The web, email, video streaming and real-time communication sit at the top. Between them are only a few protocols, mainly IP, TCP and UDP. This narrow part is called the <b>waist</b> of the hourglass.</p>
+<figure class="dia"><div class="dw"><svg viewBox="0 0 760 400" role="img" aria-label="The Internet protocol stack drawn as dependencies. Each arrow runs from a protocol to one that is built on top of it." style="min-width:560px"><g class="e e-box"><rect class="b b-g" x="32.0" y="14" width="96" height="30" rx="8"/><text class="bt w" x="80.0" y="29.0" font-size="12" text-anchor="middle" dominant-baseline="central">Thunderbird</text></g>
+<g class="e e-box"><rect class="b b-g" x="157.0" y="14" width="96" height="30" rx="8"/><text class="bt w" x="205.0" y="29.0" font-size="12" text-anchor="middle" dominant-baseline="central">Silverlight</text></g>
+<g class="e e-box"><rect class="b b-g" x="277.0" y="14" width="96" height="30" rx="8"/><text class="bt w" x="325.0" y="29.0" font-size="12" text-anchor="middle" dominant-baseline="central">Firefox</text></g>
+<g class="e e-box"><rect class="b b-g" x="412.0" y="14" width="96" height="30" rx="8"/><text class="bt w" x="460.0" y="29.0" font-size="12" text-anchor="middle" dominant-baseline="central">Skype</text></g>
+<g class="e e-box"><rect class="b b-g" x="517.0" y="14" width="96" height="30" rx="8"/><text class="bt w" x="565.0" y="29.0" font-size="12" text-anchor="middle" dominant-baseline="central">Kazaa</text></g>
+<g class="e e-box"><rect class="b b-g" x="632.0" y="14" width="96" height="30" rx="8"/><text class="bt w" x="680.0" y="29.0" font-size="12" text-anchor="middle" dominant-baseline="central">MPlayer</text></g>
+<g class="e e-box"><rect class="b b-r" x="83.0" y="82" width="74" height="30" rx="8"/><text class="bt w" x="120.0" y="97.0" font-size="12" text-anchor="middle" dominant-baseline="central">SMTP</text></g>
+<g class="e e-box"><rect class="b b-r" x="198.0" y="82" width="74" height="30" rx="8"/><text class="bt w" x="235.0" y="97.0" font-size="12" text-anchor="middle" dominant-baseline="central">POP</text></g>
+<g class="e e-box"><rect class="b b-r" x="308.0" y="82" width="74" height="30" rx="8"/><text class="bt w" x="345.0" y="97.0" font-size="12" text-anchor="middle" dominant-baseline="central">HTTP</text></g>
+<g class="e e-box"><rect class="b b-r" x="588.0" y="82" width="74" height="30" rx="8"/><text class="bt w" x="625.0" y="97.0" font-size="12" text-anchor="middle" dominant-baseline="central">RTP</text></g>
+<g class="e e-box"><rect class="b b-r" x="425" y="82" width="130" height="30" rx="8"/><text class="bt w" x="490.0" y="97.0" font-size="12" text-anchor="middle" dominant-baseline="central">Skype/Kazaa P2P</text></g>
+<g class="e e-box"><rect class="b b-b" x="250.0" y="150" width="80" height="30" rx="8"/><text class="bt w" x="290.0" y="165.0" font-size="12" text-anchor="middle" dominant-baseline="central">TCP</text></g>
+<g class="e e-box"><rect class="b b-b" x="430.0" y="150" width="80" height="30" rx="8"/><text class="bt w" x="470.0" y="165.0" font-size="12" text-anchor="middle" dominant-baseline="central">UDP</text></g>
+<g class="e e-box"><rect class="b b-t" x="330.0" y="214" width="100" height="30" rx="8"/><text class="bt w" x="380.0" y="229.0" font-size="12" text-anchor="middle" dominant-baseline="central">IPv4</text></g>
+<g class="e e-box"><rect class="b b-n" x="170.0" y="280" width="90" height="30" rx="8"/><text class="bt w" x="215.0" y="295.0" font-size="12" text-anchor="middle" dominant-baseline="central">PPP</text></g>
+<g class="e e-box"><rect class="b b-n" x="280.0" y="280" width="90" height="30" rx="8"/><text class="bt w" x="325.0" y="295.0" font-size="12" text-anchor="middle" dominant-baseline="central">Ethernet</text></g>
+<g class="e e-box"><rect class="b b-n" x="395.0" y="280" width="90" height="30" rx="8"/><text class="bt w" x="440.0" y="295.0" font-size="12" text-anchor="middle" dominant-baseline="central">802.11</text></g>
+<g class="e e-box"><rect class="b b-n" x="515.0" y="280" width="90" height="30" rx="8"/><text class="bt w" x="560.0" y="295.0" font-size="12" text-anchor="middle" dominant-baseline="central">DOCSIS</text></g>
+<g class="e e-box"><rect class="b b-v" x="36.0" y="356" width="108" height="30" rx="8"/><text class="bt w" x="90.0" y="371.0" font-size="12" text-anchor="middle" dominant-baseline="central">Coaxial cable</text></g>
+<g class="e e-box"><rect class="b b-v" x="181.0" y="356" width="108" height="30" rx="8"/><text class="bt w" x="235.0" y="371.0" font-size="12" text-anchor="middle" dominant-baseline="central">Twisted pair</text></g>
+<g class="e e-box"><rect class="b b-v" x="336.0" y="356" width="108" height="30" rx="8"/><text class="bt w" x="390.0" y="371.0" font-size="12" text-anchor="middle" dominant-baseline="central">Optical fiber</text></g>
+<g class="e e-box"><rect class="b b-v" x="476.0" y="356" width="108" height="30" rx="8"/><text class="bt w" x="530.0" y="371.0" font-size="12" text-anchor="middle" dominant-baseline="central">CDMA</text></g>
+<g class="e e-box"><rect class="b b-v" x="606.0" y="356" width="108" height="30" rx="8"/><text class="bt w" x="660.0" y="371.0" font-size="12" text-anchor="middle" dominant-baseline="central">TDMA</text></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="120.0,81 80.0,46" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="80.0,46.0 88.4,48.6 83.7,54.0"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="235.0,81 80.0,46" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="80.0,46.0 88.6,44.3 87.1,51.3"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="345.0,81 205.0,46" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="205.0,46.0 213.7,44.5 211.9,51.4"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="345.0,81 325.0,46" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="325.0,46.0 332.1,51.2 325.9,54.8"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="490.0,81 460.0,46" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="460.0,46.0 468.0,49.8 462.5,54.5"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="490.0,81 565.0,46" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="565.0,46.0 559.2,52.7 556.2,46.1"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="625.0,81 680.0,46" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="680.0,46.0 675.1,53.4 671.3,47.3"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="290.0,149 120.0,114" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="120.0,114.0 128.6,112.1 127.2,119.1"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="290.0,149 235.0,114" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="235.0,114.0 243.7,115.3 239.9,121.4"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="290.0,149 345.0,114" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="345.0,114.0 340.1,121.4 336.3,115.3"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="290.0,149 490.0,114" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="490.0,114.0 482.7,118.9 481.4,111.8"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="470.0,149 490.0,114" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="490.0,114.0 489.1,122.8 482.9,119.2"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="470.0,149 625.0,114" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="625.0,114.0 617.9,119.3 616.4,112.3"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="380.0,213 290.0,182" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="290.0,182.0 298.8,181.2 296.4,188.0"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="380.0,213 470.0,182" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="470.0,182.0 463.6,188.0 461.2,181.2"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="215.0,279 380.0,246" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="380.0,246.0 372.8,251.1 371.4,244.1"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="325.0,279 380.0,246" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="380.0,246.0 374.9,253.2 371.2,247.1"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="440.0,279 380.0,246" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="380.0,246.0 388.8,246.7 385.3,253.0"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="560.0,279 380.0,246" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="380.0,246.0 388.6,243.9 387.3,251.0"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="90.0,355 325.0,312" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="325.0,312.0 317.7,317.0 316.4,309.9"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="90.0,355 560.0,312" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="560.0,312.0 552.3,316.3 551.7,309.2"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="235.0,355 215.0,312" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="215.0,312.0 221.7,317.8 215.1,320.8"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="235.0,355 325.0,312" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="325.0,312.0 319.3,318.7 316.2,312.2"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="390.0,355 215.0,312" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="215.0,312.0 223.7,310.4 222.0,317.4"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="390.0,355 325.0,312" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="325.0,312.0 333.7,313.4 329.7,319.4"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="390.0,355 560.0,312" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="560.0,312.0 553.1,317.5 551.3,310.5"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="530.0,355 440.0,312" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="440.0,312.0 448.8,312.2 445.7,318.7"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="530.0,355 560.0,312" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="560.0,312.0 558.3,320.7 552.4,316.5"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="660.0,355 440.0,312" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="440.0,312.0 448.6,310.0 447.2,317.1"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="660.0,355 560.0,312" stroke-width="1.3" fill="none"/><polygon class="ah f-m" points="560.0,312.0 568.8,311.9 566.0,318.5"/></g>
+<g class="e e-text"><text class="tx t-t" x="700" y="229.0" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">the waist</text></g>
+<g class="e e-arrow"><polyline class="ln s-t d" points="662,229 436,229" stroke-width="1.8" fill="none"/><polygon class="ah f-t" points="436.0,229.0 444.7,225.1 444.7,232.9"/></g></svg></div><figcaption><b>Figure 1h.1.</b> The Internet protocol stack drawn as dependencies. Each arrow runs from a protocol to one that is built on top of it.</figcaption></figure>
+<p>The stack was not always so narrow. In the early 1990s IPv4 competed with other network-layer protocols, including Novell’s IPX and X.25. IPv4 became dominant over time. After that, many link technologies could carry IP packets, many applications could be built on IP, and different networks could connect through one common protocol.</p>
+<h4>Innovation above and below the waist</h4>
+<ul>
+<li>New link and physical technologies appear often at the bottom, such as new generations of Wi-Fi, fiber and cellular networks.</li>
+<li>New applications and services appear often at the top, such as streaming video, cloud services, social networks and AI applications.</li>
+<li>IPv4, TCP and UDP have stayed stable. This gives everyone a shared foundation, but it also causes <b>ossification</b>: core protocols resist change even when better alternatives exist.</li>
+</ul>
+<h4>Why core protocols are hard to replace</h4>
+<p>A protocol becomes hard to replace once many other systems depend on it. A new protocol may be technically better, but it struggles unless applications, operating systems, routers, firewalls and network operators all adopt it. Future architectures therefore have to plan for deployment, compatibility, coexistence and a smooth transition, as well as for performance.</p>
+
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>What is ossification?</summary><p>Core protocols become resistant to change because so many other systems depend on them, even when better alternatives may exist.</p></details>
+<details class="qa"><summary>How is the narrow waist both a strength and a limitation?</summary><p>It gives all technologies and applications one common foundation, so they interoperate. The same dependence makes that foundation difficult to modify or replace.</p></details>
+</div></div>
+</div></section>
+
+<section class="ch" id="i" data-nav="1i · EvoArch">
+<h2><span>1i</span>EvoArch: how the hourglass emerges</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>A protocol survives when valuable protocols and applications depend on it, and not only because it is technically good.</li><li>Repeated rounds of dependence and competition can produce an hourglass that nobody planned.</li></ul></div>
+
+<h4>The model</h4>
+<p>Saamer Akhshabi and Constantine Dovrolis proposed the <b>Evolutionary Architecture model (EvoArch)</b> to study how protocol stacks change over time. It represents a stack as a layered directed acyclic network. The nodes are protocols, and the edges are the dependencies between protocols in neighboring layers.</p>
+<ul>
+<li>A protocol’s <b>substrates</b> are the lower-layer protocols that it uses. For a transport protocol that runs over IP, IP is a substrate.</li>
+<li>A protocol’s <b>products</b> are the higher-layer protocols and applications that depend on it. The applications that use TCP are products of TCP.</li>
+<li>Each layer has a <b>generality</b>. Lower layers offer general services, such as moving bits, so many protocols above are likely to choose them. Higher layers are more specialized.</li>
+<li>A protocol’s <b>evolutionary value</b> depends on the value of its products. TCP’s value is high because many widely used applications depend on it. A better transport protocol would still have a low value if few important applications used it.</li>
+<li>Two protocols in the same layer <b>compete</b> when they share enough of the same products. The one with a much lower value is more likely to disappear.</li>
+</ul>
+<h4>A toy network with four layers</h4>
+<p>The slide’s example has four protocols in most layers and three in layer 2, called q, u and w. In this example, each protocol’s value equals the sum of the values of its products.</p>
+<h4>Running the simulation</h4>
+<ol>
+<li>Each round adds new protocols, places them in layers, and connects them to protocols below according to the generality of the lower layer.</li>
+<li>The model updates every protocol’s value from its products.</li>
+<li>Protocols compete within their layers, and those with lower values are more likely to die.</li>
+<li>When a protocol dies, any protocol that depended only on it may die as well, so one death can cascade.</li>
+</ol>
+<p>The rounds continue until the network reaches a target size. The surviving stack is often an hourglass. The bottom stays broad because many technologies can offer general services, and the top stays broad because many applications can be created. The middle narrows because a few protocols gain high values and beat their competitors.</p>
+<h4>What it says about TCP/IP</h4>
+<ul>
+<li>Early TCP/IP did not compete directly with every existing communication technology. It supported useful applications such as FTP, email and Telnet, and its value rose as more applications came to depend on it.</li>
+<li>TCP and UDP act as an <b>evolutionary shield</b> for IPv4. Most applications rely on them, so new transport protocols find it hard to survive. Without successful new transport protocols, a new network-layer protocol gains little support.</li>
+<li>A new architecture designed from scratch could also evolve into an hourglass. One lesson is to aim for a wider waist, with several general protocols that do not overlap, so that they compete less and later change is easier.</li>
+</ul>
+
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Why can a technically better transport protocol still fail in EvoArch?</summary><p>Its evolutionary value comes from its products. If few important applications use it, its value stays low and it loses to competitors such as TCP.</p></details>
+<details class="qa"><summary>How do TCP and UDP shield IPv4?</summary><p>New transport protocols struggle against them, so there are few successful transport protocols that could support or depend on a replacement for IPv4.</p></details>
+</div></div>
+<div class="lab" id="w1i"><div class="bar"><span class="ttl">Values and competition in a toy network</span></div><canvas style="--h:400px;min-width:0" role="img" aria-label="Values and competition in a toy network"></canvas><div class="stp"></div><div class="read"></div></div>
+</div></section>
+
+<section class="ch" id="j" data-nav="1j · Interconnecting devices">
+<h2><span>1j</span>Devices that connect hosts and networks</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>What a device can do depends on the highest layer it understands.</li><li>A hub repeats bits, a switch reads MAC addresses, and a router reads IP addresses.</li></ul></div>
+
+<h4>Devices by layer</h4>
+<div class="scroll"><table class="stack"><thead><tr><th>Device</th><th>Layer</th><th>Works with</th><th>What it does</th><th>Limitation</th></tr></thead><tbody>
+<tr><td>Repeater, hub</td><td data-l="Layer">1, physical</td><td data-l="Works with">Signals and bits</td><td data-l="What it does">Repeats the bits from one port out of all the other ports</td><td data-l="Limitation">All hosts share one collision domain</td></tr>
+<tr><td>Bridge, Layer 2 switch</td><td data-l="Layer">2, data link</td><td data-l="Works with">MAC addresses</td><td data-l="What it does">Tries to forward each frame only toward its destination</td><td data-l="Limitation">Output links and buffers are finite, so frames can be dropped</td></tr>
+<tr><td>Router, Layer 3 switch</td><td data-l="Layer">3, network</td><td data-l="Works with">IP addresses</td><td data-l="What it does">Moves packets between different networks</td><td data-l="Limitation">Covered in later modules</td></tr>
+</tbody></table></div>
+<h4>Hubs and the collision domain</h4>
+<p>Hubs and repeaters are simple and inexpensive, and they can connect Ethernet segments. They know nothing about addresses or destinations. All the hosts on a hub compete for the same medium, so collisions and performance problems become more likely as more hosts send traffic.</p>
+<h4>Switches and their buffers</h4>
+<p>A switch that knows which port leads to a host can send a frame out of that port alone. It still has limited resources. When frames arrive faster than an output link can send them, the switch stores them in a buffer, and it may drop frames once the buffer is full.</p>
+<h4>Routers between networks</h4>
+<p>When a host at home sends traffic to a web server in another network, a router helps to move the packets from the local network toward the wider Internet.</p>
+
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Why does performance fall as hosts are added to a hub?</summary><p>All of them share one collision domain and compete for the same medium, so collisions become more likely.</p></details>
+<details class="qa"><summary>When does a switch drop frames?</summary><p>When frames arrive faster than the output link can transmit them for long enough to fill the buffer.</p></details>
+</div></div>
+</div></section>
+
+<section class="ch" id="k" data-nav="1k · Learning bridges">
+<h2><span>1k</span>Learning bridges</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>A bridge can work out where hosts are by watching the frames that pass through it.</li><li>The source address of a frame teaches the bridge something, and the destination address tells it where to forward.</li></ul></div>
+
+<h4>The forwarding table</h4>
+<p>A bridge receives frames on one port and forwards them to one or more other ports. A <b>learning bridge</b> keeps a <b>forwarding table</b> that maps MAC addresses to ports. With a table entry for the destination, it can send the frame out of one port instead of all of them.</p>
+<h4>How the bridge learns</h4>
+<ol>
+<li>When a frame arrives, the bridge reads its <b>source MAC address</b> and notes the port on which it arrived. It records that pair in the table.</li>
+<li>The bridge then looks up the <b>destination MAC address</b>.</li>
+<li>If the destination is in the table, the bridge forwards the frame only on that port.</li>
+<li>If the destination is not in the table, the bridge <b>floods</b> the frame out of every port except the one on which it arrived.</li>
+</ol>
+<p>The lab uses the slide’s network. Hosts A, B and C are on port 1, and hosts X, Y and Z are on port 2.</p>
+<h4>Why flooding is acceptable</h4>
+<p>Flooding looks inefficient, but it lets the bridge discover hosts. The destination usually replies, and the reply reveals its port. The table becomes more accurate as the bridge sees more traffic, so most forwarding becomes selective.</p>
+
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Which address does the bridge learn from, and which does it use to forward?</summary><p>It learns from the source MAC address together with the arrival port, and it forwards by looking up the destination MAC address.</p></details>
+</div></div>
+<div class="lab" id="w1k"><div class="bar"><span class="ttl">A bridge fills its forwarding table</span></div><canvas style="--h:400px;min-width:0" role="img" aria-label="A bridge fills its forwarding table"></canvas><div class="stp"></div><div class="read"></div></div>
+</div></section>
+
+<section class="ch" id="l" data-nav="1l · Spanning tree">
+<h2><span>1l</span>Loops and the spanning tree algorithm</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>Extra links protect a network against failures, but they also create loops in which frames can circulate.</li><li>The spanning tree algorithm keeps every physical link and uses only a loop-free set of them for forwarding.</li></ul></div>
+
+<h4>Why loops are a problem</h4>
+<p>Designers add redundant links so that another path is available when one fails. Those links can form cycles, and Layer 2 frames have no hop limit as IP packets do. Four things can go wrong:</p>
+<ul>
+<li>Frames may loop indefinitely.</li>
+<li>Bridges may forward the same traffic again and again.</li>
+<li>The network may become congested.</li>
+<li>Forwarding tables may become unstable, because one source address seems to move between ports.</li>
+</ul>
+<p>The lab uses the slide’s extended LAN. Bridges B1 to B7 connect the LAN segments A to K. No bridge has learned the destination yet, so every bridge floods.</p>
+<h4>The spanning tree idea</h4>
+<p>Treat the network as a graph in which the bridges are nodes and the links are edges. A <b>spanning tree</b> is a subset of the links that keeps all the bridges connected and contains no cycles. The algorithm is distributed: there is no central controller, and the bridges reach agreement by exchanging messages with their neighbors.</p>
+<h4>Configuration messages</h4>
+<p>Each message has three fields, written as &lt;sender, root, distance&gt;: the ID of the sending bridge, the ID of the bridge it believes is the root, and its distance to that root. Every bridge starts by assuming that it is the root, so bridge 3 first sends &lt;3, 3, 0&gt;. A bridge keeps the best configuration it has seen, by these rules:</p>
+<ol>
+<li>Prefer the smaller root ID.</li>
+<li>If the root IDs are equal, prefer the shorter distance to the root.</li>
+<li>If the distances are equal too, prefer the smaller sender ID.</li>
+</ol>
+<h4>Agreeing on a root</h4>
+<p>The label beside each bridge is the message that it would send. The numbered arrows show the messages that change a neighbor’s mind in each round.</p>
+<h4>Choosing the forwarding ports</h4>
+<p>A bridge keeps forwarding on ports that lie on its best path to the root or that connect other parts of the network to the tree. It stops forwarding on a port when the message received there shows that a neighbor has a better path to the root. Using that port as well could create a loop.</p>
+<h4>Convergence</h4>
+<p>The algorithm has converged when all the bridges agree on the root, each has chosen its best path, no port changes state, and no neighbor sends a better message. If a link fails or a bridge goes offline later, the bridges exchange new configuration messages and compute the tree again. The unused links are still physically there, so the network keeps its redundancy.</p>
+
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Why is a loop worse for Layer 2 frames than for IP packets?</summary><p>IP packets have a hop limit. Layer 2 frames do not, so a frame in a loop can circulate indefinitely.</p></details>
+<details class="qa"><summary>Bridge 3 holds &lt;3, 2, 1&gt; and receives &lt;2, 1, 1&gt; and &lt;5, 1, 1&gt;. What does it believe next?</summary><p>Both messages name root 1, which is smaller than 2, and both senders are one hop from it. The tie goes to the smaller sender ID, bridge 2, so bridge 3 now holds &lt;3, 1, 2&gt;.</p></details>
+<details class="qa"><summary>Does the algorithm remove links?</summary><p>No. It decides which ports forward and which are blocked, and the physical links stay in place.</p></details>
+</div></div>
+<div class="lab" id="w1l"><div class="bar"><span class="ttl">One frame flooding through a network with loops</span></div><canvas style="--h:480px;min-width:0" role="img" aria-label="One frame flooding through a network with loops"></canvas><div class="stp"></div><div class="read"></div></div>
+<div class="lab" id="w1m"><div class="bar"><span class="ttl">Bridges agree on the root</span></div><canvas style="--h:480px;min-width:0" role="img" aria-label="Bridges agree on the root"></canvas><div class="stp"></div><div class="read"></div></div>
+<div class="lab" id="w1n"><div class="bar"><span class="ttl">Bridges block ports that would form loops</span></div><canvas style="--h:480px;min-width:0" role="img" aria-label="Bridges block ports that would form loops"></canvas><div class="stp"></div><div class="read"></div></div>
+</div></section>
+
+<section class="syn" id="syn"><h2>Summary</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Idea</th><th>What it says</th><th>What to watch for</th></tr></thead><tbody>
+<tr><td>Layering</td><td data-l="What it says">Each layer uses the service below it and offers a service to the layer above it</td><td data-l="Watch for">Duplicated functions, cross-layer dependencies and added overhead</td></tr>
+<tr><td>Encapsulation</td><td data-l="What it says">Each layer adds a header at the sender, and the matching layer removes it at the receiver</td><td data-l="Watch for">Switches read up to Layer 2, and routers read up to Layer 3</td></tr>
+<tr><td>End-to-end principle</td><td data-l="What it says">The core stays simple, and the endpoints provide application-specific functions</td><td data-l="Watch for">Firewalls and NAT violate it for practical reasons</td></tr>
+<tr><td>Hourglass and EvoArch</td><td data-l="What it says">Dependence and competition leave a few highly valued protocols in the middle</td><td data-l="Watch for">The waist ossifies and becomes hard to replace</td></tr>
+<tr><td>Learning bridges</td><td data-l="What it says">Source addresses fill the table, and destination addresses select the port</td><td data-l="Watch for">Unknown destinations are flooded</td></tr>
+<tr><td>Spanning tree</td><td data-l="What it says">Bridges agree on the smallest ID as root and block ports that would form loops</td><td data-l="Watch for">The tree is computed again when the topology changes</td></tr>
+</tbody></table></div></section>
+<section class="ch" id="papers" data-nav="Papers"><h2 class="pph">Papers</h2><p class="sub">The two papers that this module’s notes draw on, with the section each one supports.</p><div class="txt papers"><ol><li><span class="pt">End-to-End Arguments in System Design</span><br><span class="pm">Saltzer, Reed, Clark · for 1f</span></li><li><span class="pt">The Evolution of Layered Protocol Stacks Leads to an Hourglass-Shaped Architecture</span><br><span class="pm">Akhshabi, Dovrolis · for 1h and 1i</span></li></ol></div></section>
+</main><nav class="pn" id="pn" aria-label="Previous and next subsection"></nav><footer class="foot2"><a href="overview.html">← Course overview</a><span>CN visual notes · CS 6250</span></footer></div></div><script>const FLAT=[{"l": "m1", "num": "M1", "title": "Introduction, History and Internet Architecture", "id": "a", "code": "1a", "name": "Why networks matter", "s": "why-networks-matter"}, {"l": "m1", "num": "M1", "title": "Introduction, History and Internet Architecture", "id": "b", "code": "1b", "name": "History", "s": "history"}, {"l": "m1", "num": "M1", "title": "Introduction, History and Internet Architecture", "id": "c", "code": "1c", "name": "Layering", "s": "layering"}, {"l": "m1", "num": "M1", "title": "Introduction, History and Internet Architecture", "id": "d", "code": "1d", "name": "The five layers", "s": "the-five-layers"}, {"l": "m1", "num": "M1", "title": "Introduction, History and Internet Architecture", "id": "e", "code": "1e", "name": "Encapsulation", "s": "encapsulation"}, {"l": "m1", "num": "M1", "title": "Introduction, History and Internet Architecture", "id": "f", "code": "1f", "name": "End-to-end principle", "s": "end-to-end-principle"}, {"l": "m1", "num": "M1", "title": "Introduction, History and Internet Architecture", "id": "g", "code": "1g", "name": "Firewalls and NAT", "s": "firewalls-and-nat"}, {"l": "m1", "num": "M1", "title": "Introduction, History and Internet Architecture", "id": "h", "code": "1h", "name": "The hourglass", "s": "the-hourglass"}, {"l": "m1", "num": "M1", "title": "Introduction, History and Internet Architecture", "id": "i", "code": "1i", "name": "EvoArch", "s": "evoarch"}, {"l": "m1", "num": "M1", "title": "Introduction, History and Internet Architecture", "id": "j", "code": "1j", "name": "Interconnecting devices", "s": "interconnecting-devices"}, {"l": "m1", "num": "M1", "title": "Introduction, History and Internet Architecture", "id": "k", "code": "1k", "name": "Learning bridges", "s": "learning-bridges"}, {"l": "m1", "num": "M1", "title": "Introduction, History and Internet Architecture", "id": "l", "code": "1l", "name": "Spanning tree", "s": "spanning-tree"}, {"l": "m1", "num": "M1", "title": "Introduction, History and Internet Architecture", "id": "syn", "code": "", "name": "Summary", "s": "summary"}, {"l": "m1", "num": "M1", "title": "Introduction, History and Internet Architecture", "id": "papers", "code": "", "name": "Papers", "s": "papers"}];const SITE_TITLE="CN visual notes";const THEME_KEY="cn-vn-theme";const PLACE={"w1e": "Following one message", "w1g": "How NAT rewrites addresses", "w1i": "A toy network", "w1k": "How the bridge learns", "w1l": "Why loops are a problem", "w1m": "Agreeing on a root", "w1n": "Choosing the forwarding ports"};</script><script>const SEARCH=[{"l": "m1", "num": "M1", "lt": "Introduction, History and Internet Architecture", "id": "a", "s": "why-networks-matter", "code": "1a", "name": "Why networks matter", "h": "Why networks matter", "sub": "", "k": "Growth in users, devices and demands New pressure from modern applications AI and networking Networks as social infrastructure Intuition: Content Distribution Networks evidence-first approach"}, {"l": "m1", "num": "M1", "lt": "Introduction, History and Internet Architecture", "id": "b", "s": "history", "code": "1b", "name": "History", "h": "A brief history of the Internet", "sub": "", "k": "From a vision to the first network From one network to a network of networks Intuition: 1962, the Galactic Network. Early 1960s, packet switching. 1965, the first wide-area experiment. 1969, ARPANET. 1972, email. Figure 1b.1. Open architecture networking TCP/IP DNS The World Wide Web"}, {"l": "m1", "num": "M1", "lt": "Introduction, History and Internet Architecture", "id": "c", "s": "layering", "code": "1c", "name": "Layering", "h": "Layering and the OSI model", "sub": "", "k": "Layers and their services The airline analogy What layering gives us What layering costs Seven layers and five layers Intuition: service model Figure 1c.1. Scalability Modularity Interoperability Easier troubleshooting Cross-layer dependencies Duplicated functionality Added overhead OSI model socket interface Figure 1c.2."}, {"l": "m1", "num": "M1", "lt": "Introduction, History and Internet Architecture", "id": "d", "s": "the-five-layers", "code": "1d", "name": "The five layers", "h": "What each layer does", "sub": "", "k": "The layers side by side Application, presentation and session Transport: TCP and UDP Network: IP and routing Data link and physical Intuition: application layer presentation layer session layer TCP Reliable delivery Flow control Congestion control UDP Internet Protocol (IP) node only across one link"}, {"l": "m1", "num": "M1", "lt": "Introduction, History and Internet Architecture", "id": "e", "s": "encapsulation", "code": "1e", "name": "Encapsulation", "h": "Encapsulation across the network", "sub": "", "k": "Headers and payloads Following one message Which devices use which layers Intuition: payload header encapsulation de-encapsulation Layer 2 switch router End hosts"}, {"l": "m1", "num": "M1", "lt": "Introduction, History and Internet Architecture", "id": "f", "s": "end-to-end-principle", "code": "1f", "name": "End-to-end principle", "h": "The end-to-end principle", "sub": "", "k": "The argument Two applications with different needs Room for innovation at the edge Intuition: direct addressability file transfer video call"}, {"l": "m1", "num": "M1", "lt": "Introduction, History and Internet Architecture", "id": "g", "s": "firewalls-and-nat", "code": "1g", "name": "Firewalls and NAT", "h": "Violations of the end-to-end principle: firewalls and NAT", "sub": "", "k": "Firewalls Why NAT exists How NAT rewrites addresses Why NAT breaks the principle Working around NAT Intuition: private addresses Network Address Translation (NAT) translation table STUN UDP hole punching"}, {"l": "m1", "num": "M1", "lt": "Introduction, History and Internet Architecture", "id": "h", "s": "the-hourglass", "code": "1h", "name": "The hourglass", "h": "The hourglass shape of the Internet", "sub": "", "k": "The narrow waist Innovation above and below the waist Why core protocols are hard to replace Intuition: waist Figure 1h.1. ossification"}, {"l": "m1", "num": "M1", "lt": "Introduction, History and Internet Architecture", "id": "i", "s": "evoarch", "code": "1i", "name": "EvoArch", "h": "EvoArch: how the hourglass emerges", "sub": "", "k": "The model A toy network with four layers Running the simulation What it says about TCP/IP Intuition: substrates products generality evolutionary value compete evolutionary shield"}, {"l": "m1", "num": "M1", "lt": "Introduction, History and Internet Architecture", "id": "j", "s": "interconnecting-devices", "code": "1j", "name": "Interconnecting devices", "h": "Devices that connect hosts and networks", "sub": "", "k": "Devices by layer Hubs and the collision domain Switches and their buffers Routers between networks Intuition:"}, {"l": "m1", "num": "M1", "lt": "Introduction, History and Internet Architecture", "id": "k", "s": "learning-bridges", "code": "1k", "name": "Learning bridges", "h": "Learning bridges", "sub": "", "k": "The forwarding table How the bridge learns Why flooding is acceptable Intuition: learning bridge forwarding table source MAC address destination MAC address floods"}, {"l": "m1", "num": "M1", "lt": "Introduction, History and Internet Architecture", "id": "l", "s": "spanning-tree", "code": "1l", "name": "Spanning tree", "h": "Loops and the spanning tree algorithm", "sub": "", "k": "Why loops are a problem The spanning tree idea Configuration messages Agreeing on a root Choosing the forwarding ports Convergence Intuition: spanning tree"}, {"l": "m1", "num": "M1", "lt": "Introduction, History and Internet Architecture", "id": "syn", "s": "summary", "code": "", "name": "Summary", "h": "Introduction, History and Internet Architecture — summary", "sub": "Summary table: Layering, Encapsulation, End-to-end principle, Hourglass and EvoArch, Learning bridges, Spanning tree", "k": "layering encapsulation end-to-end principle NAT hourglass and EvoArch learning bridges spanning tree"}, {"l": "m1", "num": "M1", "lt": "Introduction, History and Internet Architecture", "id": "papers", "s": "papers", "code": "", "name": "Papers", "h": "Papers", "sub": "The two papers that this module’s notes draw on, with the section each one supports.", "k": ""}];</script><script>/* Visual notes — tiny canvas + knob toolkit (no dependencies) */
+const K = (() => {
+  /* ---------- layout: one lab per tab, inline with the notes, collapsible ---------- */
+  (function layout() {
+    if (!document.body || !document.body.dataset.lesson) return;
+    const PL = (typeof PLACE !== 'undefined') ? PLACE : {};
+    const words = t => (t || '').toLowerCase().replace(/&amp;/g, '&').match(/[a-z0-9][a-z0-9\-']+/g) || [];
+    const STOP = new Set(['the', 'and', 'of', 'a', 'an', 'in', 'on', 'to', 'for', 'with', 'one', 'two', 'by', 'at', 'is', 'vs', 'how', 'why', 'what']);
+    const wrap = (labEl, title) => {
+      const d = document.createElement('details'); d.className = 'labx'; d.open = true;
+      const sm = document.createElement('summary'); sm.innerHTML = title;
+      d.append(sm, labEl); return d;
+    };
+    const endOfBlock = h => { let n = h.nextElementSibling;
+      while (n && !(n.tagName === 'H4' || n.matches('details.qa, details.wk, figure.dia, .walk, .fx'))) n = n.nextElementSibling; return n; };
+    document.querySelectorAll('main section.ch').forEach(sec => {
+      const txt = sec.querySelector('.txt'); if (!txt) return;
+      const labs = [...sec.querySelectorAll(':scope .lab')];
+      const heads = () => [...txt.querySelectorAll(':scope > h4')];
+      const firstTail = () => txt.querySelector(':scope > details.qa, :scope > figure.dia, :scope > details.wk, :scope > .walk');
+      labs.forEach(lab => {
+        const ttl = lab.querySelector('.bar .ttl'); const base = ttl ? ttl.textContent.trim() : 'Lab';
+        const tabs = lab.querySelector('.bar .tabs[data-k]');
+        const parts = [];
+        if (tabs) {
+          [...tabs.querySelectorAll('button[data-v]')].forEach(btn => {
+            const c = lab.cloneNode(true), v = btn.dataset.v;
+            c.id = lab.id + '-' + v; c.dataset.cloneOf = lab.id; c.dataset.fix = tabs.dataset.k + '=' + v;
+            c.querySelector('.bar .tabs[data-k]').remove();
+            parts.push({ el: c, key: c.id, title: tabs.querySelectorAll("button[data-v]").length>1?`${base}: ${btn.textContent.trim()}`:base, q: btn.textContent + ' ' + base });
+          });
+          lab.remove();
+        } else parts.push({ el: lab, key: lab.id, title: base, q: base });
+        parts.forEach(pt => {
+          const t = pt.el.querySelector('.bar .ttl'); if (t) t.remove();
+          const bar = pt.el.querySelector('.bar'); if (bar && !bar.children.length) bar.remove();
+          const box = wrap(pt.el, pt.title);
+          let anchor = null; const want = PL[pt.key];
+          const hs = heads();
+          if (want === 'end') anchor = null;
+          else if (want) anchor = hs.find(h => h.textContent.toLowerCase().includes(want.toLowerCase())) || null;
+          else {
+            const q = new Set(words(pt.q).filter(w => !STOP.has(w))); let best = 0;
+            hs.forEach(h => { const sc = words(h.textContent).filter(w => q.has(w)).length; if (sc > best) { best = sc; anchor = h; } });
+          }
+          const before = anchor ? endOfBlock(anchor) : firstTail();
+          if (before) before.before(box); else txt.append(box);
+        });
+      });
+      /* one numbering for every figure in the section, animations and step-through diagrams alike, in reading order */
+      const code = ((sec.querySelector('h2 span') || {}).textContent || '').trim();
+      if (code) { let n = 0;
+        txt.querySelectorAll('details.labx, figure.dia').forEach(el => { n++; const lab = `Figure ${code}.${n}.`;
+          if (el.matches('details.labx')) { const sm = el.querySelector(':scope > summary'); sm.innerHTML = `<b class="fno">${lab}</b> ` + sm.innerHTML; }
+          else { const fc = el.querySelector('figcaption'); if (fc) { const b = fc.querySelector('b'); if (b && /^Figure /.test(b.textContent)) b.textContent = lab; else fc.insertAdjacentHTML('afterbegin', `<b>${lab}</b> `); } }
+        }); }
+    });
+  })();
+  const root = document.documentElement;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const P = {};
+  const names = ['bg', 'ink', 'mute', 'line', 'card', 'panel', 'edge', 'sage', 'sageink', 'blue', 'red', 'teal', 'gold', 'violet'];
+  const labs = [];
+  function pal() {
+    const cs = getComputedStyle(root);
+    names.forEach(n => P[n] = cs.getPropertyValue('--' + n).trim());
+    labs.forEach(s => s.dirty = true);
+  }
+  pal();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', pal);
+  new MutationObserver(pal).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
+  /* light / dark toggle: saved choice wins, otherwise follow the system */
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : sysDark.matches;
+  function syncBtns() { const d = isDark(); document.querySelectorAll('[data-theme-toggle]').forEach(b => { b.setAttribute('aria-label', d ? 'Switch to light mode' : 'Switch to dark mode'); b.setAttribute('aria-pressed', d); const l = b.querySelector('.tl'); if (l) l.textContent = d ? 'Light' : 'Dark'; b.classList.toggle('dk', d); }); }
+  addEventListener('DOMContentLoaded', () => { syncBtns(); document.querySelectorAll('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark'; root.dataset.theme = next; try { localStorage.setItem(typeof THEME_KEY !== 'undefined' ? THEME_KEY : 'vn-theme', next); } catch (e) { } syncBtns(); })); });
+  sysDark.addEventListener('change', syncBtns);
+
+  /* search palette: navbar button or Cmd/Ctrl+K */
+  addEventListener('DOMContentLoaded', () => {
+    if (typeof SEARCH === 'undefined') return;
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    document.querySelectorAll('.sbx .mk').forEach(e => e.textContent = mac ? '⌘' : 'Ctrl ');
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const dlg = document.createElement('div'); dlg.className = 'pal'; dlg.hidden = true;
+    dlg.innerHTML = `<div class="pal-bg" data-close></div><div class="pal-box" role="dialog" aria-modal="true" aria-label="Search topics">
+      <div class="pal-in"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <input type="search" placeholder="Search topics, e.g. NAT, hourglass, spanning tree" aria-label="Search topics" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pal-list"><kbd>esc</kbd></div>
+      <ul class="pal-list" id="pal-list" role="listbox"></ul><div class="pal-ft"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div></div>`;
+    document.body.appendChild(dlg);
+    const inp = dlg.querySelector('input'), list = dlg.querySelector('.pal-list');
+    const here = document.body.dataset.lesson;
+    const docs = SEARCH.map(d => ({ d, t: (d.h + ' ' + d.name).toLowerCase(), all: (d.num + ' ' + d.lt + ' ' + d.code + ' ' + d.h + ' ' + d.name + ' ' + d.sub + ' ' + d.k).toLowerCase() }));
+    let res = [], sel = 0, last = null;
+    const mark = (txt, ws) => { let h = esc(txt); ws.forEach(w => { if (w.length > 1) h = h.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>'); }); return h; };
+    function run() {
+      const q = inp.value.trim().toLowerCase(), ws = q.split(/\s+/).filter(Boolean);
+      if (!ws.length) res = docs.slice().sort((a, b) => (b.d.l === here) - (a.d.l === here));
+      else res = docs.filter(x => ws.every(w => x.all.includes(w))).map(x => ({ ...x, s: ws.reduce((s, w) => s + (x.t.includes(w) ? 10 : 0) + (x.d.k.toLowerCase().includes(w) ? 3 : 0) + (x.d.sub.toLowerCase().includes(w) ? 2 : 0), 0) + (x.d.l === here ? 1 : 0) })).sort((a, b) => b.s - a.s);
+      sel = 0;
+      list.innerHTML = res.length ? res.slice(0, 60).map((x, i) => { const d = x.d; const snip = d.sub.length > 150 ? d.sub.slice(0, 150) + '…' : d.sub;
+        return `<li role="option" id="po${i}" data-i="${i}"><a href="${d.l === here ? '' : d.l + '.html'}#${d.s || d.id}"><span class="pb">${esc(d.code || 'Σ')}</span><span class="pt"><b>${mark(d.h, ws)}</b><small>${esc(d.num)} · ${esc(d.lt)}</small>${snip ? `<span class="ps">${mark(snip, ws)}</span>` : ''}</span></a></li>`; }).join('')
+        : `<li class="pal-none">No subsection mentions “${esc(inp.value.trim())}”. Try a shorter word.</li>`;
+      hl();
+    }
+    function hl() { list.querySelectorAll('li[data-i]').forEach(li => { const on = +li.dataset.i === sel; li.classList.toggle('on', on); li.setAttribute('aria-selected', on); if (on) li.scrollIntoView({ block: 'nearest' }); }); inp.setAttribute('aria-activedescendant', res.length ? 'po' + sel : ''); }
+    function open() { if (!dlg.hidden) return; last = document.activeElement; dlg.hidden = false; document.documentElement.classList.add('pal-on'); inp.value = ''; run(); inp.focus(); setTimeout(() => inp.focus(), 0); }
+    function close() { if (dlg.hidden) return; dlg.hidden = true; document.documentElement.classList.remove('pal-on'); if (last && last.focus) last.focus(); }
+    function go() { const a = list.querySelector(`li[data-i="${sel}"] a`); if (a) { close(); a.click(); } }
+    inp.addEventListener('input', run);
+    inp.addEventListener('keydown', e => {
+      const n = Math.min(res.length, 60);
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (n) { sel = (sel + 1) % n; hl(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (n) { sel = (sel - 1 + n) % n; hl(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); go(); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+      e.stopPropagation();
+    });
+    list.addEventListener('mousemove', e => { const li = e.target.closest('li[data-i]'); if (li && +li.dataset.i !== sel) { sel = +li.dataset.i; hl(); } });
+    list.addEventListener('click', e => { if (e.target.closest('a')) close(); });
+    dlg.addEventListener('click', e => { if (e.target.hasAttribute('data-close')) close(); });
+    document.querySelectorAll('[data-search-open]').forEach(b => b.addEventListener('click', open));
+    addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); e.stopPropagation(); dlg.hidden ? open() : close(); }
+      else if (e.key === '/' && dlg.hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); open(); }
+    }, true);
+  });
+
+  /* animated step-by-step walkthroughs */
+  addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('details.wk').forEach(wk => {
+      const lis = [...wk.querySelectorAll('.wks > li')], svg = wk.querySelector('svg'), pos = wk.querySelector('.wpos'), ab = wk.querySelector('[data-w=auto]');
+      const els = svg ? [...svg.querySelectorAll('g.e')] : [];
+      let i = 0, timer = null;
+      function show(j) {
+        i = Math.max(0, Math.min(lis.length - 1, j));
+        lis.forEach((li, k) => { li.classList.toggle('on', k === i); li.classList.toggle('past', k < i); });
+        if (svg) {
+          const hot = els.filter(e => (e.dataset.s || '').split(' ').includes(String(i)));
+          svg.classList.toggle('act', hot.length > 0);
+          els.forEach(e => e.classList.toggle('hot', hot.includes(e)));
+          svg.classList.remove('pulse'); void svg.getBoundingClientRect(); svg.classList.add('pulse');
+        }
+        if (pos) pos.textContent = `step ${i + 1} / ${lis.length}`;
+        const q = k => wk.querySelector(`[data-w=${k}]`); if (q('next')) { q('next').disabled = i >= lis.length - 1; q('prev').disabled = q('first').disabled = i === 0; }
+      }
+      const stop = () => { clearInterval(timer); timer = null; if (ab) ab.textContent = 'Autoplay'; };
+      wk.querySelector('.wkc').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return; const a = b.dataset.w;
+        if (a === 'first') { stop(); show(0); } if (a === 'prev') { stop(); show(i - 1); } if (a === 'next') { stop(); show(i + 1); }
+        if (a === 'auto') { if (timer) return stop(); if (i >= lis.length - 1) show(0); ab.textContent = 'Pause';
+          timer = setInterval(() => { if (i >= lis.length - 1) return stop(); show(i + 1); }, reduce ? 4000 : 2800); }
+      });
+      lis.forEach((li, k) => li.addEventListener('click', () => { stop(); show(k); }));
+      wk.addEventListener('toggle', () => { if (!wk.open) stop(); });
+      show(0);
+    });
+  });
+
+  /* ---------- drawing helpers ---------- */
+  function A(col, a) {
+    if (!col) return col;
+    if (col[0] === '#') {
+      let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join('');
+      const n = parseInt(h, 16);
+      return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+    }
+    return col;
+  }
+  /* motion state shared by the drawing helpers */
+  const M = { T: 0, dt: 0.016, busy: false };
+  function rgba(col) {
+    if (!col || typeof col !== 'string') return null;
+    if (col[0] === '#') { let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join(''); if (h.length !== 6) return null; const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, 1]; }
+    const m = col.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(',').map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1];
+  }
+  const css = v => `rgba(${v[0] | 0},${v[1] | 0},${v[2] | 0},${+v[3].toFixed(3)})`;
+  const memo = new WeakMap();
+  /* ease a colour toward its target, remembered per box position, so state changes fade instead of snapping */
+  function tween(c, key, target) {
+    if (reduce) return target; const tv = rgba(target); if (!tv) return target;
+    let m = memo.get(c); if (!m) { m = new Map(); memo.set(c, m); }
+    const e = m.get(key); if (!e) { m.set(key, { v: tv.slice(), g: M.gen }); return target; }
+    e.g = M.gen; const k = 1 - Math.exp(-M.dt / 0.09); let far = false;
+    for (let i = 0; i < 4; i++) { const d = tv[i] - e.v[i]; e.v[i] += d * k; if (Math.abs(d) > (i === 3 ? 0.01 : 1.5)) far = true; }
+    if (far) M.busy = true; else e.v = tv.slice();
+    return css(e.v);
+  }
+  M.gen = 0;
+  function rr(c, x, y, w, h, r = 8) {
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); else c.rect(x, y, w, h);
+  }
+  function txt(c, s, x, y, o = {}) {
+    c.font = `${o.w || 500} ${o.size || 12}px Inter,system-ui,sans-serif`;
+    c.fillStyle = o.col || P.ink; c.textAlign = o.align || 'center'; c.textBaseline = o.base || 'middle';
+    /* a step label written as "3  text" gets its number in a circle, like the numbered arrows */
+    const m = typeof s === 'string' && /^(\d{1,2})\s{2}(.+)$/.exec(s);
+    if (!m) { c.fillText(s, x, y); return; }
+    const sz = o.size || 12, r = Math.max(7.5, sz * 0.72), rest = m[2], tw = c.measureText(rest).width, W = 2 * r + 5 + tw, al = o.align || 'center';
+    const x0 = al === 'center' ? x - W / 2 : al === 'right' || al === 'end' ? x - W : x, cy = o.base === 'bottom' ? y - r : o.base === 'top' ? y + r : y, col = o.col || P.ink;
+    c.beginPath(); c.arc(x0 + r, cy, r, 0, Math.PI * 2); c.fillStyle = 'rgba(0,0,0,0.18)'; c.fill(); c.strokeStyle = col; c.lineWidth = 1.4; c.stroke();
+    c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${Math.max(9, sz - 1.5)}px Inter,system-ui,sans-serif`; c.fillText(m[1], x0 + r, cy + 0.5);
+    c.font = `${o.w || 500} ${sz}px Inter,system-ui,sans-serif`; c.textAlign = 'left'; c.fillText(rest, x0 + 2 * r + 5, cy);
+  }
+  function lum(col) {
+    let r, g, b, a = 1; const bg = isDark() ? 0.08 : 0.95;
+    if (col[0] === '#') { let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join(''); const n = parseInt(h, 16); r = n >> 16 & 255; g = n >> 8 & 255; b = n & 255; }
+    else { const m = col.match(/[\d.]+/g); if (!m) return 0; [r, g, b] = m.map(Number); a = m[3] != null ? +m[3] : 1; }
+    const L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; return a * L + (1 - a) * bg;
+  }
+  function box(c, x, y, w, h, o = {}) {
+    const key = `${Math.round(x)}|${Math.round(y)}|${Math.round(w)}|${Math.round(h)}`;
+    rr(c, x, y, w, h, o.r ?? 8);
+    if (o.fill !== false) { c.fillStyle = tween(c, 'f' + key, o.fill || P.card); c.fill(); }
+    if (o.stroke !== false) { const sc = tween(c, 's' + key, o.stroke || P.line); c.strokeStyle = sc; c.lineWidth = o.lw || 1.5; c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]);
+      }
+    let lc = o.col || P.ink;
+    /* white text on a light chip (gold, teal, green in the dark theme) is hard to read: switch to dark text when the chip is light */
+    if ((lc === '#fff' || lc === '#ffffff') && o.fill) { const L = lum(o.fill); if (L > 0.42) lc = '#1d1b17'; }
+    if (o.label != null) txt(c, o.label, x + w / 2, y + h / 2 + (o.sub ? -7 : 0), { col: lc, size: o.size || 13, w: o.label && /^\d{1,2}\s{2}/.test(o.label) ? 700 : 600 });
+    if (o.sub) txt(c, o.sub, x + w / 2, y + h / 2 + 10, { col: o.subcol || P.mute, size: o.subsize || 11 });
+  }
+  function line(c, x1, y1, x2, y2, col, lw = 1.5, dash) {
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2);
+    c.strokeStyle = col || P.mute; c.lineWidth = lw; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]);
+  }
+  function arrow(c, x1, y1, x2, y2, col, lw = 1.5, dash) {
+    line(c, x1, y1, x2, y2, col, lw, dash);
+    const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 1.5;
+    c.beginPath(); c.moveTo(x2, y2);
+    c.lineTo(x2 - s * Math.cos(a - .45), y2 - s * Math.sin(a - .45));
+    c.lineTo(x2 - s * Math.cos(a + .45), y2 - s * Math.sin(a + .45));
+    c.closePath(); c.fillStyle = col || P.mute; c.fill();
+  }
+  function dot(c, x, y, r, col, stroke) {
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = col; c.fill();
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1.5; c.stroke(); }
+  }
+  /* a message: an arrow that grows along a path from its sender to its receiver (no free-flying dots) */
+  function send(c, pts, t, col, label, o = {}) {
+    if (pts.length === 2 && Array.isArray(pts[0]) === false) pts = [pts];
+    let L = 0; const seg = [];
+    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+    let d = clamp(t, 0, 1) * L; const part = [pts[0]];
+    for (let i = 0; i < seg.length && d > 0; i++) { if (d >= seg[i]) { part.push(pts[i + 1]); d -= seg[i]; } else { const u = d / seg[i]; part.push([lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)]); d = 0; } }
+    const lw = o.lw || 2.2; c.beginPath(); c.moveTo(part[0][0], part[0][1]); part.slice(1).forEach(p => c.lineTo(p[0], p[1]));
+    c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]);
+    if (part.length > 1) { const q = part[part.length - 1], r = part[part.length - 2], a = Math.atan2(q[1] - r[1], q[0] - r[0]), s = 6 + lw * 1.5;
+      c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0] - s * Math.cos(a - .45), q[1] - s * Math.sin(a - .45)); c.lineTo(q[0] - s * Math.cos(a + .45), q[1] - s * Math.sin(a + .45)); c.closePath(); c.fillStyle = col; c.fill(); }
+    if (label && t > .25) { const m = along(pts, o.at ?? .5), wd = label.length * 6.2 + 14; c.save(); c.globalAlpha = Math.min(1, (t - .25) * 3);
+      box(c, m[0] - wd / 2 + (o.dx || 0), m[1] - 10 + (o.dy ?? -14), wd, 20, { label, fill: col, stroke: false, col: '#fff', size: 10, r: 5 }); c.restore(); }
+  }
+  /* a numbered step marker for message sequences */
+  function num(c, x, y, n, col, faded) { c.beginPath(); c.arc(x, y, 10, 0, Math.PI * 2); c.fillStyle = faded ? P.panel : col; c.fill(); c.strokeStyle = col; c.lineWidth = 1.5; c.stroke(); txt(c, String(n), x, y, { size: 10.5, w: 700, col: faded ? col : '#fff' }); }
+  /* polyline with an arrowhead, for messages that already happened */
+  function path(c, pts, col, lw = 1.8, dash) { c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); const q = pts[pts.length - 1], r = pts[pts.length - 2]; arrow(c, r[0], r[1], q[0], q[1], col, lw); }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+  /* position along polyline pts at t∈[0,1] */
+  function along(pts, t) {
+    let L = 0; const seg = [];
+    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+    let d = clamp(t, 0, 1) * L;
+    for (let i = 0; i < seg.length; i++) {
+      if (d <= seg[i] || i === seg.length - 1) { const u = seg[i] ? d / seg[i] : 0; return [lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)]; }
+      d -= seg[i];
+    }
+    return pts[pts.length - 1];
+  }
+  /* seeded random for reproducible sims */
+  function rng(seed = 1) { let s = seed >>> 0; return () => ((s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 >>> 0) % 1e6) / 1e6; }
+
+  /* ---------- lab: a widget with canvas + knobs ---------- */
+  function fanout(id, spec, fn) {
+    if (typeof id !== 'string') return null;
+    const cl = [...document.querySelectorAll(`[data-clone-of="${id}"]`)];
+    if (!cl.length) return null;
+    let first; cl.forEach(c => { const s = fn(c, Object.assign({}, spec)); first = first || s; }); return first || true;
+  }
+  function lab(id, spec) {
+    const fo = fanout(id, spec, lab); if (fo) return fo === true ? undefined : fo;
+    const el = typeof id === 'string' ? document.getElementById(id) : id;
+    if (!el) return;
+    const cv = el.querySelector('canvas'), c = cv.getContext('2d');
+    if (!cv.parentElement.classList.contains('cvw')) { const wr = document.createElement('div'); wr.className = 'cvw'; cv.before(wr); wr.appendChild(cv); }
+    const S = Object.assign({ el, c, w: 0, h: 0, t: 0, k: {}, playing: !reduce, dirty: true, vis: false, act: {} }, spec);
+    const fmt = (i) => {
+      const v = +i.value, f = i.dataset.f;
+      let s = f === '%' ? Math.round(v * 100) + '%' : f ? v.toFixed(+f) : String(v);
+      if (i.dataset.map) s = i.dataset.map.split('|')[v - (+i.min || 0)] ?? s;
+      return s + (i.dataset.u || '');
+    };
+    function read() {
+      el.querySelectorAll('input[name],select[name]').forEach(i => {
+        S.k[i.name] = i.type === 'checkbox' ? i.checked : (i.type === 'range' || i.type === 'number') ? +i.value : i.value;
+        const o = i.closest('label')?.querySelector('output'); if (o) o.textContent = fmt(i);
+      });
+      el.querySelectorAll('.tabs[data-k]').forEach(t => { S.k[t.dataset.k] = t.querySelector('.on')?.dataset.v; });
+      if (el.dataset.fix) { const [fk, fv] = el.dataset.fix.split('='); S.k[fk] = fv; }
+    }
+    S.read = read;
+    S.set = (name, v) => { const i = el.querySelector(`[name="${name}"]`); if (i) { if (i.type === 'checkbox') i.checked = v; else i.value = v; read(); } };
+    el.addEventListener('input', e => { if (!e.target.name) return; read(); S.change && S.change(e.target.name); S.dirty = true; });
+    el.querySelectorAll('.tabs[data-k] button').forEach(b => b.addEventListener('click', () => {
+      b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      read(); S.change && S.change(b.parentElement.dataset.k); S.dirty = true;
+    }));
+    const pb = el.querySelector('.play');
+    const sync = () => { if (pb) pb.textContent = S.playing ? 'Pause' : 'Play'; };
+    if (pb) pb.addEventListener('click', () => { S.playing = !S.playing; sync(); });
+    S.pause = () => { S.playing = false; sync(); };
+    S.resume = () => { S.playing = true; sync(); };
+    el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { const f = S.act[b.dataset.act]; f && f.call(S, b); S.dirty = true; }));
+    let last = '';
+    const rd = el.querySelector('.read');
+    S.out = html => { if (rd && html !== last) { rd.innerHTML = html; last = html; } };
+    function fit() {
+      const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+      if (!r.width) return;
+      cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+      c.setTransform(d, 0, 0, d, 0, 0); S.w = r.width; S.h = r.height; S.dirty = true;
+      S.resize && S.resize();
+    }
+    const ro = new ResizeObserver(fit); ro.observe(cv);
+    const io = new IntersectionObserver(es => { S.vis = es[0].isIntersecting; }, { rootMargin: '120px' }); io.observe(el);
+    read(); sync(); fit();
+    S.init && S.init();
+    labs.push(S);
+    return S;
+  }
+
+
+  /* ---------- steps: a scripted, reversible animation ----------
+     spec.build(k) -> [{cap, ...state}]  (rebuilt when a knob changes)
+     spec.draw(c,w,h,F,Pv,t,i)  F = current frame, Pv = previous frame, t = 0..1 transition */
+  function steps(id, spec) {
+    const fo = fanout(id, spec, steps); if (fo) return fo === true ? undefined : fo;
+    const el = typeof id === 'string' ? document.getElementById(id) : id; if (!el) return;
+    let host = el.querySelector('.stp');
+    if (!host) { host = document.createElement('div'); host.className = 'stp'; el.querySelector('canvas').after(host); }
+    host.innerHTML = `<div class="cap" aria-live="polite"></div><div class="sc"><button data-s="first" title="First step" aria-label="First step">⏮</button><button data-s="prev" aria-label="Previous step">◀ Back</button><button data-s="next" class="pri" aria-label="Next step">Next ▶</button><button data-s="auto" aria-label="Autoplay">Autoplay</button><input type="range" min="0" value="0" aria-label="Step"><span class="pos"></span></div>`;
+    const cap = host.querySelector('.cap'), rng_ = host.querySelector('input'), pos = host.querySelector('.pos'), ab = host.querySelector('[data-s=auto]');
+    let S;
+    const go = (j, anim = true) => {
+      j = clamp(j, 0, S.frames.length - 1); if (j !== S.i + 1) anim = false; S.prevI = anim ? S.i : j; S.i = j; S.tt = anim ? 0 : 1; S.acc = 0;
+      const F = S.frames[S.i]; cap.innerHTML = `<b>${S.i + 1}.</b> ${F.cap || ''}`; if (anim && !reduce) { cap.classList.remove('fx'); void cap.offsetWidth; cap.classList.add('fx'); } rng_.value = S.i; pos.textContent = `step ${S.i + 1} / ${S.frames.length}`; { const last = S.i >= S.frames.length - 1; host.querySelector('[data-s=next]').disabled = last; host.querySelector('[data-s=prev]').disabled = host.querySelector('[data-s=first]').disabled = S.i === 0; }
+      if (S.i >= S.frames.length - 1 && S.auto) { S.auto = false; ab.textContent = 'Autoplay'; }
+      spec.stat && S.out(spec.stat.call(S, F, S.i, S.frames) || ''); S.dirty = true;
+    };
+    const rebuild = (keep) => { const old = S.i || 0; S.frames = spec.build.call(S, S.k); rng_.max = S.frames.length - 1; go(keep ? Math.min(old, S.frames.length - 1) : 0, false); };
+    S = lab(el, Object.assign({}, spec, {
+      playing: true, i: 0, prevI: 0, tt: 1, acc: 0, auto: false,
+      init() { S = this; spec.init && spec.init.call(this); rebuild(false); },
+      change(k) { spec.change && spec.change.call(this, k); if (k !== 'speed') rebuild(spec.keep && spec.keep.includes(k)); },
+      tick(dt) { if (this.tt < 1) this.tt = Math.min(1, this.tt + dt / (spec.dur || 0.8)); if (this.auto) { this.acc += dt; if (this.acc > (spec.dwell || 1.9) && this.tt >= 1) go(this.i + 1); } spec.tick && spec.tick.call(this, dt); },
+      draw(c, w, h) { const F = this.frames[this.i], Pv = this.frames[this.prevI] || F; spec.draw.call(this, c, w, h, F, Pv, ease(this.tt), this.i); if (this.tt < 1) this.dirty = true; }
+    }));
+    if (!S) return;
+    S.go = go; S.rebuild = rebuild;
+    host.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.s;
+      if (a === 'first') go(0, false); if (a === 'prev') go(S.i - 1); if (a === 'next') go(S.i + 1);
+      if (a === 'auto') { if (S.i >= S.frames.length - 1) go(0, false); S.auto = !S.auto; ab.textContent = S.auto ? 'Pause' : 'Autoplay'; } });
+    rng_.addEventListener('input', e => { e.stopPropagation(); go(+rng_.value, false); });
+    el.tabIndex = 0;
+    el.addEventListener('keydown', e => { if (e.target.closest('input,select')) return; if (e.key === 'ArrowRight') { go(S.i + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') { go(S.i - 1); e.preventDefault(); } });
+    return S;
+  }
+  /* layout helper: interpolate a point between frames */
+  const mixp = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(.05, (now - prev) / 1000); prev = now; M.T = now / 1000; M.dt = dt;
+    for (const S of labs) {
+      if (!S.vis || !S.w) continue;
+      if (S.playing) { const sp = S.k.speed ?? 1; S.t += dt * sp; S.tick && S.tick(dt * sp); S.dirty = true; }
+      if (S.dirty) {
+        S.dirty = false; const c = S.c; M.gen++; M.busy = false;
+        c.clearRect(0, 0, S.w, S.h);
+        try { S.draw && S.draw(c, S.w, S.h); } catch (e) { console.error(S.el.id, e); }
+        if (M.busy) S.dirty = true;
+        const mm = memo.get(c); if (mm && mm.size > 400) for (const [k, e] of mm) if (M.gen - e.g > 3) mm.delete(k);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* sidebar tree, one subsection at a time, progress */
+  addEventListener('DOMContentLoaded', () => {
+    const pg = document.body.dataset.lesson;
+    if (!pg) return;
+    const ld = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
+    const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+    const side = document.getElementById('side'), scrim = document.getElementById('scrim'), sbt = document.getElementById('sbt');
+    const secs = [...document.querySelectorAll('main section.ch, main section.syn')];
+    const ids = secs.map(x => x.id), all = new URLSearchParams(location.search).has('all');
+    const flat = typeof FLAT !== 'undefined' ? FLAT : [];
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    document.querySelectorAll('.fh').forEach(b => b.addEventListener('click', () => {
+      const f = b.parentElement, o = !f.classList.contains('open'); f.classList.toggle('open', o); b.setAttribute('aria-expanded', o);
+    }));
+    const drawer = o => { side.classList.toggle('open', o); scrim.classList.toggle('on', o); sbt.setAttribute('aria-expanded', o); };
+    sbt.addEventListener('click', () => drawer(!side.classList.contains('open')));
+    scrim.addEventListener('click', () => drawer(false));
+    addEventListener('keydown', e => { if (e.key === 'Escape') drawer(false); });
+    side.addEventListener('click', e => { if (e.target.closest('.fl')) drawer(false); });
+    const card = (x, dir) => x ? `<a class="${dir}" href="${x.l === pg ? '' : x.l + '.html'}#${x.s || x.id}"><small>${dir === 'pv' ? '← Previous' : 'Next →'}</small><b>${x.l === pg ? '' : esc(x.num) + ' · '}${esc(x.name)}</b></a>`
+      : `<a class="${dir}" href="overview.html"><small>${dir === 'pv' ? '← Back' : 'Done →'}</small><b>Course overview</b></a>`;
+    const slug = {}, unslug = {};
+    flat.forEach(x => { if (x.l === pg && x.s) { slug[x.id] = x.s; unslug[x.s] = x.id; } });
+    function show(h, jump) {
+      if (!secs.length) return;
+      let id = unslug[h] || h;
+      if (!ids.includes(id)) id = ids[0];
+      const want = slug[id] || id;
+      if (h !== want) history.replaceState(null, '', location.pathname + location.search + '#' + want);
+      const cur = secs.find(x => x.id === id);
+      if (!all) secs.forEach(x => { x.hidden = x !== cur; });
+      document.querySelectorAll('.fl').forEach(a => { const on = a.dataset.k === pg + '#' + id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+      const fi = flat.findIndex(x => x.l === pg && x.id === id), me = flat[fi];
+      document.getElementById('crumb').textContent = me ? (me.code ? me.code + ' · ' : '') + me.name : '';
+      document.getElementById('pn').innerHTML = all ? '' : card(flat[fi - 1], 'pv') + card(flat[fi + 1], 'nx');
+      if (me) document.title = `${me.num} ${me.name} · ${typeof SITE_TITLE !== 'undefined' ? SITE_TITLE : ''}`;
+      if (jump) scrollTo({ top: 0, behavior: 'instant' });
+    }
+    addEventListener('hashchange', () => show(location.hash.slice(1), true));
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    show(location.hash.slice(1), false);
+    if (!all) { scrollTo({ top: 0, behavior: 'instant' }); addEventListener('load', () => scrollTo({ top: 0, behavior: 'instant' })); }
+    const on = side.querySelector('.fl.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  });
+
+  return { P, A, rr, txt, box, line, arrow, send, num, path, dot, lerp, clamp, ease, along, rng, lab, steps, mixp, reduce };
+})();
+</script><script>{
+
+const {P,A,box,txt,line,arrow,send,num,path,dot,lerp,clamp,mixp}=K;
+/* an arrow that grows on the step it appears and then stays */
+const grow=(c,pts,cur,t,col,lw=2.4)=>{ if(cur) send(c,pts,t,col,null,{lw}); else path(c,pts,col,lw); };
+
+/* ---------- 1e encapsulation: the slide's layout, source and destination left, switch and router right ---------- */
+K.steps('w1e',{
+  build(){return [
+    {at:['src',0],cap:'The application on the source host creates the <b>message</b> M.'},
+    {at:['src',1],cap:'The transport layer adds its header HT. The result is a <b>segment</b>.'},
+    {at:['src',2],cap:'The network layer adds HN, which holds the source and destination IP addresses. The result is a <b>datagram</b>.'},
+    {at:['src',3],cap:'The data link layer adds HL. The result is a <b>frame</b>.'},
+    {at:['src',4],hop:1,cap:'The physical layer sends the frame as bits. Arrow 1 takes it over the first link to the switch.'},
+    {at:['sw',3],cap:'The switch implements only the physical and link layers. It reads the MAC addresses in HL to choose an output port, and it leaves HN, HT and M alone.'},
+    {at:['sw',4],hop:2,cap:'The switch sends the frame on. Arrow 2 takes it to the router.'},
+    {at:['rt',2],cap:'The router’s link layer removes HL. Its network layer then reads the IP addresses in HN to choose the next hop. It does not look at HT or M.'},
+    {at:['rt',3],hop:3,cap:'The router’s link layer adds a link header for the next link, and arrow 3 takes the frame to the destination.'},
+    {at:['dst',3],cap:'De-encapsulation begins. The destination’s link layer receives the frame and removes HL.'},
+    {at:['dst',2],cap:'The network layer processes the datagram and removes HN.'},
+    {at:['dst',1],cap:'The transport layer processes the segment and removes HT.'},
+    {at:['dst',0],cap:'The application receives the original message M. Every header was removed by the layer that matches the one that added it.'}];},
+  draw(c,w,h,F,Pv,t,i){
+    const sm=w<560, bw=sm?15:34, sw=sm?62:120, sr=sm?52:120, rh=sm?27:28, fs=sm?8.5:12;
+    const L=['Application','Transport','Network','Link','Physical'], C=[P.red,P.gold,P.violet,P.blue,P.teal];
+    const H=['HL','HN','HT','M'], hc={HL:P.blue,HN:P.violet,HT:P.gold,M:P.red};
+    const lx=sm?bw*4+4:bw*4+40, rx=w-(sm?bw*4+4:bw*4+40)-sr, y1=34, y2=h-34-5*rh+4;
+    const D={src:{x:lx,w:sw,y:y1,top:0,n:'Source host'},dst:{x:lx,w:sw,y:y2,top:0,n:'Destination host'},sw:{x:rx,w:sr,y:y1,top:3,n:'Link-layer switch'},rt:{x:rx,w:sr,y:y2,top:2,n:'Router'}};
+    const row=(d,k)=>D[d].y+k*rh, mid=(d,k)=>row(d,k)+rh/2-2;
+    const fr=this.frames.slice(0,i+1), seen=(d,k)=>fr.some(f=>f.at[0]===d&&f.at[1]===k), hop=n=>fr.some(f=>f.hop===n);
+    const blocks=(d,k,list,left)=>{const x0=left?D[d].x-2-list.length*bw:D[d].x+D[d].w+2; list.forEach((s,j)=>box(c,x0+j*bw,row(d,k),bw-1,rh-5,{label:s,fill:A(hc[s],.22),stroke:hc[s],lw:1,size:fs,r:3}));};
+    for(const d in D){const q=D[d]; txt(c,q.n,q.x+q.w/2,row(d,q.top)-13,{size:sm?10.5:13,w:700});
+      for(let k=q.top;k<5;k++){const on=F.at[0]===d&&F.at[1]===k; box(c,q.x,row(d,k),q.w,rh-4,{label:L[k],fill:A(C[k],on?.42:.12),stroke:C[k],lw:on?2.6:1.2,size:sm?9:12,r:4});}}
+    [0,1,2,3].forEach(k=>{if(seen('src',k))blocks('src',k,H.slice(3-k),true); if(seen('dst',k))blocks('dst',k,H.slice(3-k),true);});
+    if(hop(1))blocks('sw',4,H,true); if(hop(2)){blocks('sw',4,H,false); blocks('rt',3,H,false);}
+    if(seen('rt',2)){blocks('rt',2,H.slice(1),false);} if(hop(3)){blocks('rt',2,H.slice(1),true); blocks('rt',3,H,true);}
+    const s=D.src,q=D.sw,r=D.rt,e=D.dst, by=row('src',5)+12, px=sm?6:16;
+    const hops=[[[s.x+s.w/2,row('src',5)-3],[s.x+s.w/2,by],[q.x+q.w*.3,by],[q.x+q.w*.3,row('sw',5)-2]],
+      [[q.x+q.w*.7,row('sw',5)-3],[q.x+q.w*.7,row('rt',2)-24]],
+      [[r.x+r.w/2,row('rt',5)-3],[r.x+r.w/2,row('rt',5)+12],[e.x+e.w/2,row('rt',5)+12],[e.x+e.w/2,row('dst',5)-2]]];
+    hops.forEach((p,n)=>{if(!hop(n+1))return; const cur=F.hop===n+1&&Pv!==F; grow(c,p,cur,t,P.ink,2.2);
+      const m=n===1?[p[0][0],(p[0][1]+p[1][1])/2]:[(p[1][0]+p[2][0])/2,p[1][1]]; num(c,m[0],m[1],n+1,P.ink);});
+  }});
+
+/* ---------- 1g NAT: the slide's four steps, drawn vertically so the addresses fit ---------- */
+K.steps('w1g',{
+  build(){return [
+    {n:0,cap:'Three hosts share a home network. The router has the private address 10.0.0.7 on the home side and the single public address 120.70.39.4 on the Internet side. Its translation table is empty.'},
+    {n:1,cap:'Host 10.0.0.4 sends a packet from source port 3345 to port 80 on the Internet host 110.19.130.155.'},
+    {n:1,e:1,cap:'The NAT picks port 5001 on its public address and records the mapping from 120.70.39.4, port 5001, to 10.0.0.4, port 3345.'},
+    {n:2,e:1,cap:'The NAT replaces the source address and port and sends the packet on. The Internet host sees only the router’s public address.'},
+    {n:3,e:1,cap:'The reply comes back addressed to 120.70.39.4, port 5001, because that is the source that the Internet host saw.'},
+    {n:4,e:1,cap:'The NAT finds port 5001 in its table, replaces the destination with 10.0.0.4, port 3345, and delivers the reply inside the home network.'}];},
+  draw(c,w,h,F,Pv,t,i){
+    const sm=w<560, sp=Math.min(170,(w-20)/3), hx=k=>w/2+(k-1)*sp, W=Math.min(520,w-16), x0=w/2-W/2, x=hx(0), xa=x-13, xb=x+13;
+    const sv=[12,42], nat=[158,104], ho=[h-62,40];
+    box(c,x0,nat[0]+nat[1]/2,W,h-nat[0]-nat[1]/2-4,{fill:A(P.teal,.05),stroke:P.teal,dash:[5,5],lw:1.2});
+    txt(c,'Private home network, 10.0.0.0/8',w/2,h-12,{size:11,col:P.teal,w:600});
+    box(c,x0,sv[0],W,sv[1],{label:'Internet host 110.19.130.155, port 80',fill:A(P.violet,.14),stroke:P.violet,size:sm?12:13});
+    box(c,x0,nat[0],W,nat[1],{fill:P.panel,stroke:P.gold,lw:2});
+    txt(c,'Home router with NAT',w/2,nat[0]+15,{size:12.5,w:700});
+    const cw=W/2-14, ty=nat[0]+28;
+    box(c,x0+12,ty,cw,22,{label:'Internet side',fill:A(P.gold,.22),stroke:P.gold,lw:1,r:3,size:11}); box(c,x0+W/2+2,ty,cw,22,{label:'Home side',fill:A(P.gold,.22),stroke:P.gold,lw:1,r:3,size:11});
+    const hot=F.e&&(!Pv.e||F.n===4||F.n===2);
+    [['120.70.39.4 : 5001',x0+12],['10.0.0.4 : 3345',x0+W/2+2]].forEach(([s,xx])=>box(c,xx,ty+24,cw,22,{label:F.e?s:'empty',fill:F.e?A(P.gold,hot?.3:.08):P.card,stroke:P.gold,lw:1,r:3,size:11,dash:F.e?[]:[4,4],col:F.e?P.ink:P.mute}));
+    txt(c,'public address 120.70.39.4',x0+W-12,nat[0]-11,{size:10.5,align:'right',col:P.mute}); txt(c,'private address 10.0.0.7',x0+W-12,nat[0]+nat[1]-13,{size:10.5,align:'right',col:P.mute});
+    [4,5,6].forEach((a,k)=>box(c,hx(k)-Math.min(68,sp/2-6),ho[0],Math.min(136,sp-12),ho[1],{label:'10.0.0.'+a,sub:'host',fill:k===0?A(P.teal,.2):P.panel,stroke:k===0?P.teal:P.line,lw:k===0?2:1.4,size:12,subsize:10}));
+    const top=[sv[0]+sv[1]+2,nat[0]-2], bot=[nat[0]+nat[1]+2,ho[0]-2], lx=xb+16;
+    const M=[[1,[[xa,bot[1]],[xa,bot[0]]],bot[0]+30,'10.0.0.4 : 3345','110.19.130.155 : 80',P.blue,''],[2,[[xa,top[1]],[xa,top[0]]],top[0]+26,'120.70.39.4 : 5001','110.19.130.155 : 80',P.blue,'s'],
+      [3,[[xb,top[0]],[xb,top[1]]],top[0]+64,'110.19.130.155 : 80','120.70.39.4 : 5001',P.red,''],[4,[[xb,bot[1]*0+bot[0]],[xb,bot[1]]],bot[0]+72,'110.19.130.155 : 80','10.0.0.4 : 3345',P.red,'d']];
+    M.forEach(([n,p,y,s,d,col,ch])=>{if(F.n<n)return; const cur=F.n===n&&Pv.n<n; grow(c,p,cur,t,col); num(c,lx+8,y,n,col);
+      txt(c,'Source  '+s,lx+26,y-8,{size:11,align:'left',w:ch==='s'?700:500,col:ch==='s'?P.gold:P.ink}); txt(c,'Dest.  '+d,lx+26,y+8,{size:11,align:'left',w:ch==='d'?700:500,col:ch==='d'?P.gold:P.ink});});
+  }});
+
+/* ---------- 1i EvoArch toy network: values are the slide's ---------- */
+K.steps('w1i',{
+  build(){return [
+    {v:4,cap:'Each circle is a protocol, and each line leads up from a protocol to one of its products. The left column gives the generality S of each layer, which falls from 0.9 at the bottom to 0 at the top. The top-layer protocols start with a value of 1.'},
+    {v:3,cap:'Layer 3 adds up its products. The two middle protocols each have two products of value 1, so their value is 2.'},
+    {v:2,cap:'In layer 2, q has products worth 1, 2 and 1, so its value is <b>4</b>. The products of u are worth 2, 2 and 1, so its value is <b>5</b>. The only product of w is worth 1, so its value is <b>1</b>.'},
+    {v:1,cap:'Layer 1 has high values because its services are general and almost every protocol in layer 2 builds on them.'},
+    {v:1,f:'u',cap:'Look at u alone. The four protocols below it are its <b>substrates</b>, and the three protocols above it are its <b>products</b>.'},
+    {v:1,f:'w',cap:'The only product of w is also a product of q and u, so w competes with them. The values of q and u are close, so both may survive. The value of w is far lower than that of u, so w is likely to disappear.'},
+    {v:1,dead:1,cap:'Here w has died. Its product survives because it also depends on q and u. Three layer 1 protocols lose a product worth 1, so their values fall from 10 to 9.'}];},
+  draw(c,w,h,F,Pv,t,i){
+    const sm=w<560, lab=sm?62:130, sp=Math.min(150,(w-lab-34)/3.35), x0=lab+(w-lab-sp*3)/2+(sm?2:0), Y=k=>h-38-(k-1)*((h-76)/3), r=sm?15:18;
+    const N={}; [4,3,1].forEach(k=>[0,1,2,3].forEach(j=>N[k+''+j]=[x0+j*sp,Y(k)])); ['q','u','w'].forEach((n,j)=>N[n]=[x0+(j+.5)*sp,Y(2)]);
+    const E=[['30','40'],['31','41'],['31','42'],['32','42'],['32','43'],['33','43'],['q','30'],['q','31'],['q','33'],['u','31'],['u','32'],['u','33'],['w','33'],
+      ['10','q'],['10','u'],['11','q'],['11','u'],['11','w'],['12','q'],['12','u'],['12','w'],['13','q'],['13','u'],['13','w']];
+    const lay=n=>'quw'.includes(n)?2:+n[0], V={40:1,41:1,42:1,43:1,30:1,31:2,32:2,33:1,q:4,u:5,w:1,10:9,11:F.dead?9:10,12:F.dead?9:10,13:F.dead?9:10};
+    const foc=e=>F.f==='u'?e.includes('u'):F.f==='w'?(e[1]==='33'):(!F.f&&!F.dead&&lay(e[0])===F.v);
+    [[4,'0'],[3,'0.3'],[2,'0.6'],[1,'0.9']].forEach(([k,s])=>{if(sm){txt(c,'Layer '+k,6,Y(k)-8,{size:10.5,align:'left',w:700}); txt(c,`S(${k}) = ${s}`,6,Y(k)+7,{size:10,align:'left',col:P.mute});} else box(c,10,Y(k)-19,118,38,{label:'Layer '+k,sub:`S(${k}) = ${s}`,fill:A(P.teal,.12),stroke:P.teal,lw:1.2,size:12});});
+    E.forEach(e=>{const g=F.dead&&e.includes('w'), on=foc(e), a=N[e[0]], b=N[e[1]], d=Math.hypot(b[0]-a[0],b[1]-a[1]), u=[(b[0]-a[0])/d,(b[1]-a[1])/d];
+      const col=g?A(P.red,.55):on?(F.f==='w'&&e[0]==='w'?P.red:P.blue):A(P.mute,F.f?.25:.5);
+      arrow(c,a[0]+u[0]*(r+1),a[1]+u[1]*(r+1),b[0]-u[0]*(r+2),b[1]-u[1]*(r+2),col,on?2.4:1.2,g?[4,4]:null);});
+    for(const n in N){const [x,y]=N[n], k=lay(n), dead=F.dead&&n==='w', shown=k>=F.v;
+      const rel=F.f==='u'?(n==='u'||E.some(e=>e.includes('u')&&e.includes(n))):F.f==='w'?'quw'.includes(n)||n==='33':true;
+      const chg=F.dead&&k===1&&n!=='10', col=dead?P.red:n==='w'&&F.f==='w'?P.red:n==='u'&&F.f==='u'?P.blue:chg?P.blue:P.gold;
+      dot(c,x,y,r,P.panel); c.save(); if(dead)c.setLineDash([4,4]); dot(c,x,y,r,A(col,dead?.05:rel?.3:.08),A(col,rel?1:.35)); c.restore();
+      txt(c,dead?'gone':shown?String(V[n]):'?',x,y,{size:dead?9.5:13,w:700,col:dead?P.red:shown?P.ink:P.mute}); if(k===2)txt(c,n,x+r+13,y,{size:14,w:700});}
+  }});
+
+/* ---------- 1k learning bridge: the slide's two segments and six hosts ---------- */
+K.steps('w1k',{
+  build(){const T0={}; return [
+    {T:{},n:0,cap:'The bridge has just started, so its forwarding table is empty.'},
+    {T:{},n:1,cap:'Host A sends a frame to host X. The frame crosses A’s segment and arrives at the bridge on <b>port 1</b>.'},
+    {T:{A:1},hot:'A',n:1,cap:'The bridge learns from the <b>source</b> address. It records that A is reachable through port 1.'},
+    {T:{A:1},n:2,cap:'The destination X is not in the table, so the bridge <b>floods</b> the frame out of every port except port 1. Here that means port 2, and X, Y and Z all see it.'},
+    {T:{A:1},n:3,cap:'X replies to A. The reply arrives at the bridge on <b>port 2</b>.'},
+    {T:{A:1,X:2},hot:'X',n:3,cap:'The bridge learns from the reply. It records that X is reachable through port 2.'},
+    {T:{A:1,X:2},hot:'A',n:4,cap:'The destination A <b>is</b> in the table, so the bridge forwards the reply on port 1 alone. It does not need to flood. B and C see the frame too, because they share the segment with A.'},
+    {T:{A:1,B:1,C:1,X:2,Y:2,Z:2},n:4,cap:'After every host has sent some traffic, the table is complete. The bridge can now forward each frame selectively.'}];},
+  draw(c,w,h,F,Pv,t,i){
+    const sm=w<560, tw=sm?92:190, dw=w-tw-(sm?16:60), hw=sm?38:70, g=dw/(sm?4.6:4.8), X1=k=>(sm?4:24)+hw/2+k*g, X2=k=>dw-hw/2-(2-k)*g-(sm?0:6);
+    const ya=30, s1=112, br=h/2, s2=h-112, yb=h-64, bx=dw/2, bw=sm?74:120;
+    const seg=(y,a,b,l,lx,al)=>{line(c,a,y,b,y,P.gold,5); };
+    seg(s1,X1(0)-hw/2,Math.max(X1(2)+hw/2,bx+20)); seg(s2,Math.min(X2(0)-hw/2,bx-20),X2(2)+hw/2);
+    ['A','B','C'].forEach((n,k)=>{line(c,X1(k),ya+36,X1(k),s1-3,P.mute,1.4); box(c,X1(k)-hw/2,ya,hw,36,{label:n,fill:A(P.blue,F.hot===n?.4:.14),stroke:P.blue,size:14});});
+    ['X','Y','Z'].forEach((n,k)=>{line(c,X2(k),s2+3,X2(k),yb,P.mute,1.4); box(c,X2(k)-hw/2,yb,hw,36,{label:n,fill:A(P.teal,F.hot===n?.4:.14),stroke:P.teal,size:14});});
+    line(c,bx,s1+3,bx,br-20,P.mute,1.4); line(c,bx,br+20,bx,s2-3,P.mute,1.4);
+    box(c,bx-bw/2,br-20,bw,40,{label:'Bridge',fill:A(P.gold,.25),stroke:P.gold,lw:2,size:13});
+    txt(c,'Port 1',bx+(sm?20:26),br-32,{size:11,align:'left',col:P.mute}); txt(c,'Port 2',bx+(sm?20:26),br+33,{size:11,align:'left',col:P.mute});
+    const o=6, M=[[1,[[[X1(0)-o,ya+37],[X1(0)-o,s1-o],[bx-o,s1-o],[bx-o,br-22]]],P.blue,[X1(0)+(bx-X1(0))*.35,s1-o]],
+      [2,[0,1,2].map(k=>[[bx-o,br+22],[bx-o,s2-o],[X2(k)-o,s2-o],[X2(k)-o,yb-1]]),P.blue,[bx-o,(br+20+s2)/2]],
+      [3,[[[X2(0)+o,yb-1],[X2(0)+o,s2+o+3],[bx+o,s2+o+3],[bx+o,br+22]]],P.red,[X2(0)+(bx-X2(0))*(sm?.5:.5),s2+o+3]],
+      [4,[0,1,2].map(k=>[[bx+o,br-22],[bx+o,s1+o+3],[X1(k)+o,s1+o+3],[X1(k)+o,ya+38]]),P.red,[bx+o,(br-20+s1)/2+4]]];
+    M.forEach(([n,ps,col,m])=>{if(F.n<n)return; const cur=F.n===n&&Pv.n<n; ps.forEach(p=>grow(c,p,cur,t,col,2)); });
+    M.forEach(([n,ps,col,m])=>{if(F.n>=n)num(c,m[0],m[1],n,col);});
+    const tx=w-tw-(sm?2:14), rh=sm?30:32, ty=h/2-rh*3.5+10; txt(c,sm?'Table':'Forwarding table',tx+tw/2,ty-14,{size:12.5,w:700});
+    box(c,tx,ty,tw/2,rh,{label:'Host',fill:A(P.gold,.25),stroke:P.gold,r:0,lw:1,size:12}); box(c,tx+tw/2,ty,tw/2,rh,{label:'Port',fill:A(P.gold,.25),stroke:P.gold,r:0,lw:1,size:12});
+    const ks=Object.keys(F.T); for(let k=0;k<6;k++){const n=ks[k], y=ty+rh*(k+1), on=n&&F.hot===n;
+      [n||'empty',n?String(F.T[n]):'empty'].forEach((s,j)=>box(c,tx+j*tw/2,y,tw/2,rh,{label:s,fill:n?(on?A(P.gold,.4):P.panel):P.card,stroke:P.line,r:0,lw:1,dash:n?[]:[3,3],size:n?13:10.5,col:n?P.ink:P.mute}));}
+  }});
+
+/* ---------- 1l the extended LAN from the slides, shared by three labs ---------- */
+const SEG={A:[.25,.05,.58,.05],B:[.62,.15,.92,.15],C:[.03,.26,.42,.26],D:[.45,.37,.65,.37],E:[.08,.5,.42,.5],F:[.62,.5,.9,.5],G:[.08,.75,.43,.75],H:[.6,.75,.9,.75],I:[.16,.96,.8,.96],K:[.965,.24,.965,.42],J:[.965,.77,.965,.93]};
+const BR={1:[.53,.625],2:[.2,.38],3:[.33,.155],4:[.72,.855],5:[.55,.21],6:[.25,.855],7:[.78,.325]};
+const LK={1:{D:[.53,.37],E:[.4,.5],F:[.65,.5],G:[.41,.75],H:[.64,.75]},2:{C:[.2,.26],E:[.2,.5]},3:{A:[.33,.05],C:[.33,.26]},4:{H:[.72,.75],I:[.72,.96],J:[.965,.855]},5:{A:[.5,.05],B:[.65,.15],D:[.55,.37]},6:{G:[.25,.75],I:[.25,.96]},7:{B:[.78,.15],F:[.78,.5],K:[.965,.325]}};
+const LAN={
+  p(w,h,q){const W=Math.min(w-16,640); return [w/2-W/2+q[0]*W,14+q[1]*(h-28)];},
+  edge(a,b,r){const d=Math.hypot(b[0]-a[0],b[1]-a[1])||1; return [a[0]+(b[0]-a[0])*r/d,a[1]+(b[1]-a[1])*r/d];},
+  r:15,
+  links(c,w,h,st){for(const b in LK)for(const s in LK[b]){const k=st?st(b,s):0, a=this.p(w,h,BR[b]), q=this.p(w,h,LK[b][s]); line(c,a[0],a[1],q[0],q[1],k===2?P.red:k===1?P.blue:P.mute,k===1?3:k===2?1.8:1.4,k===2?[4,5]:null);
+    if(k===2){const m=mixp(a,q,.62); c.save(); c.translate(m[0],m[1]); [[-5,-5,5,5],[-5,5,5,-5]].forEach(z=>line(c,...z,P.red,2.4)); c.restore();}}},
+  segs(c,w,h,hot){for(const s in SEG){const [x1,y1,x2,y2]=SEG[s], a=this.p(w,h,[x1,y1]), b=this.p(w,h,[x2,y2]); line(c,a[0],a[1],b[0],b[1],hot&&hot(s)?P.red:P.gold,hot&&hot(s)?6:4);
+    x1===x2?txt(c,s,b[0],b[1]+11,{size:12,w:700}):txt(c,s,'FH'.includes(s)||s==='B'?b[0]-6:a[0]+5,a[1]-11,{size:12,w:700});}},
+  bridges(c,w,h,tone,lab){for(const b in BR){const a=this.p(w,h,BR[b]), col=tone?tone(b):P.gold; dot(c,a[0],a[1],this.r,P.panel); dot(c,a[0],a[1],this.r,A(col,.32),col); txt(c,'B'+b,a[0],a[1],{size:11.5,w:700});
+    if(lab){const s=lab(b), pos={1:[20,0,'left'],2:[20,0,'left'],3:[-20,0,'right'],4:[-20,0,'right'],5:[-19,6,'right'],6:[20,0,'left'],7:[-19,0,'right']}[b]; txt(c,s,a[0]+pos[0],a[1]+pos[1],{size:11,w:700,align:pos[2],col});}}},
+  /* from bridge a over segment s to bridge b */
+  via(w,h,a,s,b){const pa=this.p(w,h,BR[a]),pb=this.p(w,h,BR[b]),qa=this.p(w,h,LK[a][s]),qb=this.p(w,h,LK[b][s]); return [this.edge(pa,qa,this.r+1),qa,qb,this.edge(pb,qb,this.r+3)];}
+};
+const on1=s=>Object.keys(LK).filter(b=>LK[b][s]);
+
+K.steps('w1l',{
+  build(){/* flood one frame hop by hop: a copy on a segment is heard by every bridge there except the one that sent it */
+    let cur=[['A',null]]; const F=[{ev:[],segs:['A'],n:1,cap:'A host on segment A sends one frame. Bridges B3 and B5 are attached to segment A, so both hear it.'}];
+    const caps=['B3 copies the frame to segment C. B5 copies it to segments B and D. One frame has become three.',
+      'The bridges on those segments flood it again. B1 receives a copy from segment D and also one from segment E, so the same source address seems to be in two places and B1’s table becomes unstable.',
+      'The copies meet and cross. Bridges now forward frames that they have already seen, because nothing in a Layer 2 frame tells them to stop.',
+      'Copies are back on segment A, where the frame started, so the whole process begins again. There is no hop limit, and the number of copies keeps growing.'];
+    for(let k=0;k<4;k++){const nx=[],ev=[]; cur.forEach(([s,from])=>on1(s).forEach(b=>{if(b===from)return; Object.keys(LK[b]).forEach(o=>{if(o!==s){nx.push([o,b]); ev.push(s+b+o);}});})); cur=nx; F.push({ev:[...new Set(ev)],segs:[...new Set(nx.map(x=>x[0]))],n:nx.length,cap:caps[k]});}
+    return F;},
+  stat(F,i){return i?`Hop ${i}: the bridges put <b>${F.n}</b> copies of the frame on the segments.`:'Start: <b>1</b> frame on segment A.';},
+  draw(c,w,h,F,Pv,t,i){LAN.links(c,w,h); LAN.segs(c,w,h,s=>F.segs.includes(s));
+    const old=new Set(); this.frames.slice(0,i).forEach(f=>f.ev.forEach(e=>old.add(e)));
+    const pts=e=>{const b=e[1],p=LAN.p(w,h,BR[b]); return [LAN.p(w,h,LK[b][e[0]]),p,LAN.p(w,h,LK[b][e[2]])];};
+    old.forEach(e=>{if(!F.ev.includes(e))path(c,pts(e),A(P.blue,.35),1.8);}); F.ev.forEach(e=>grow(c,pts(e),Pv!==F,t,P.red,2.2)); LAN.bridges(c,w,h);}
+});
+
+const MSG=[[],[[1,'E',2],[1,'H',4],[1,'D',5],[1,'G',6],[1,'F',7],[2,'C',3]],[[2,'C',3]]];
+const BEL=[b=>`<${b}, ${b}, 0>`,b=>b==='1'?'<1, 1, 0>':b==='3'?'<3, 2, 1>':`<${b}, 1, 1>`,b=>b==='1'?'<1, 1, 0>':b==='3'?'<3, 1, 2>':`<${b}, 1, 1>`];
+K.steps('w1m',{
+  build(){return [{cap:'Every bridge starts by believing that it is the root, at distance 0. Bridge 3 would send &lt;3, 3, 0&gt;.'},
+    {cap:'<b>Round 1.</b> B1 has the smallest ID, so B2, B4, B5, B6 and B7 accept it as the root at distance 1. B3 is not next to B1. It hears from B2 and B5 and accepts B2 as the root for now, because 2 is the smallest ID it has seen.'},
+    {cap:'<b>Round 2.</b> B2 and B5 now report that B1 is the root, one hop away from each of them. B3 accepts B1 at distance 2. Both offers are equally good, so B3 prefers the smaller sender ID, B2. Every bridge now agrees on the root.'}];},
+  draw(c,w,h,F,Pv,t,i){LAN.links(c,w,h); LAN.segs(c,w,h);
+    for(let n=1;n<=i;n++)MSG[n].forEach(([a,s,b])=>{const p=LAN.via(w,h,a,s,b), cur=n===i&&Pv!==F; if(n===1&&i===2&&b===3)return; grow(c,p,cur,t,n===i?P.blue:A(P.blue,.4),2.4);});
+    LAN.bridges(c,w,h,b=>BEL[i](b).startsWith(`<${b}, 1,`)?P.blue:b==='3'&&i===1?P.violet:P.gold,b=>BEL[i](b));
+    for(let n=1;n<=i;n++)MSG[n].forEach(([a,s,b])=>{if(n===1&&i===2&&b===3)return; const q=LAN.p(w,h,LK[b][s]); num(c,(q[0]+LAN.p(w,h,LK[a][s])[0])/2,q[1],n,P.blue);});}
+});
+
+const OFF=[[],['3A','3C'],['3A','3C','6G','6I'],['3A','3C','6G','6I','7B'],['3A','3C','6G','6I','7B']];
+K.steps('w1n',{
+  build(){return [{cap:'All the bridges agree that B1 is the root. The labels show the message that each one now sends. Every port is still forwarding, so the loops are still there.'},
+    {f:['3'],s:['A','C'],cap:'B3 is two hops from the root. On segment A it hears B5, and on segment C it hears B2, and both are only one hop away. Neither segment needs B3, so B3 stops forwarding on both ports.'},
+    {f:['6'],s:['G','I'],cap:'On segment G, B6 hears the root itself. On segment I, B6 and B4 are both one hop from the root, and B4 has the smaller ID. B6 stops forwarding on both ports.'},
+    {f:['7'],s:['B'],cap:'On segment B, B7 and B5 are both one hop from the root, and B5 has the smaller ID. B7 blocks its port to segment B. It keeps the port to F, which leads to the root, and the port to K, which no other bridge serves.'},
+    {done:1,cap:'The thick green links are the <b>spanning tree</b>. Every segment is still connected, and there are no loops. The blocked links stay in place and can be used if the bridges compute the tree again after a failure.'}];},
+  draw(c,w,h,F,Pv,t,i){const off=OFF[i]; LAN.links(c,w,h,(b,s)=>off.includes(b+s)?2:F.done?1:0); LAN.segs(c,w,h,s=>(F.s||[]).includes(s));
+    LAN.bridges(c,w,h,b=>(F.f||[]).includes(b)?P.red:b==='1'?P.blue:P.gold,b=>BEL[2](b)); }
+});
+
+
+}</script></body></html>
