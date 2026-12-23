@@ -401,6 +401,47 @@ A <b>position vector</b>, which records where the token stands in the prompt.
 <p>A model does this many times in parallel, using <b>attention heads</b>. One head may track relations between objects, and another may track where things are in space. In reality each head learns abstract patterns, not rules defined by humans. Smaller models may use 8 or 16 attention heads, while larger ones might use over 100.</p>
 <h4>Masked attention in the decoder</h4>
 <p>An encoder and a decoder-only LLM are built from almost the same blocks of attention and feed forward. The main difference is a <b>mask</b> on the attention step of the decoder. It gives every later token a share of 0%, so a token can only look at itself and the tokens before it.</p>
+<figure class="dia"><div class="dw"><svg viewBox="0 0 800 556" role="img" aria-label="One block of an encoder and one block of a decoder-only LLM, read from bottom to top. Only the attention step differs. The dashed lines are residual connections, and the block is repeated in every layer." style="min-width:560px"><text class="tx t-n" x="215" y="14" font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="central">Encoder block</text>
+<text class="tx t-m" x="215" y="40" font-size="12" font-weight="500" text-anchor="middle" dominant-baseline="central">one refined vector for every token</text>
+<g class="e e-arrow"><polyline class="ln s-n" points="215,93 215,56" stroke-width="1.8" fill="none"/><polygon class="ah f-n" points="215,56 211.1,64.7 218.9,64.7"/></g>
+<rect class="z z-n" x="65" y="80" width="270" height="430" rx="12"/>
+<g class="e e-box"><rect class="b b-w" x="120" y="96" width="190" height="40" rx="8"/><text class="bt w" x="215" y="116" font-size="13" text-anchor="middle" dominant-baseline="central">Add</text></g>
+<g class="e e-box"><rect class="b b-g" x="120" y="162" width="190" height="40" rx="8"/><text class="bt w" x="215" y="182" font-size="13" text-anchor="middle" dominant-baseline="central">Feed forward</text></g>
+<g class="e e-box"><rect class="b b-w" x="120" y="228" width="190" height="40" rx="8"/><text class="bt w" x="215" y="248" font-size="13" text-anchor="middle" dominant-baseline="central">Layer norm</text></g>
+<g class="e e-box"><rect class="b b-w" x="120" y="308" width="190" height="40" rx="8"/><text class="bt w" x="215" y="328" font-size="13" text-anchor="middle" dominant-baseline="central">Add</text></g>
+<g class="e e-box"><rect class="b b-b" x="120" y="374" width="190" height="40" rx="8"/><text class="bt w" x="215" y="394" font-size="13" text-anchor="middle" dominant-baseline="central">Self-attention</text></g>
+<g class="e e-box"><rect class="b b-w" x="120" y="440" width="190" height="40" rx="8"/><text class="bt w" x="215" y="460" font-size="13" text-anchor="middle" dominant-baseline="central">Layer norm</text></g>
+<g class="e e-arrow"><polyline class="ln s-n" points="215,159 215,139" stroke-width="1.8" fill="none"/><polygon class="ah f-n" points="215,139 211.1,147.7 218.9,147.7"/></g>
+<g class="e e-arrow"><polyline class="ln s-n" points="215,225 215,205" stroke-width="1.8" fill="none"/><polygon class="ah f-n" points="215,205 211.1,213.7 218.9,213.7"/></g>
+<g class="e e-arrow"><polyline class="ln s-n" points="215,305 215,271" stroke-width="1.8" fill="none"/><polygon class="ah f-n" points="215,271 211.1,279.7 218.9,279.7"/></g>
+<g class="e e-arrow"><polyline class="ln s-n" points="215,371 215,351" stroke-width="1.8" fill="none"/><polygon class="ah f-n" points="215,351 211.1,359.7 218.9,359.7"/></g>
+<g class="e e-arrow"><polyline class="ln s-n" points="215,437 215,417" stroke-width="1.8" fill="none"/><polygon class="ah f-n" points="215,417 211.1,425.7 218.9,425.7"/></g>
+<g class="e e-arrow"><polyline class="ln s-n" points="215,528 215,483" stroke-width="1.8" fill="none"/><polygon class="ah f-n" points="215,483 211.1,491.7 218.9,491.7"/></g>
+<polyline class="ln s-m d" points="215,496 87,496 87,328 117,328" stroke-width="1.5" fill="none"/><polygon class="ah f-m" points="117,328 109,324.4 109,331.6"/><circle class="b b-n" cx="215" cy="496" r="3.5"/>
+<polyline class="ln s-m d" points="215,288 87,288 87,116 117,116" stroke-width="1.5" fill="none"/><polygon class="ah f-m" points="117,116 109,112.4 109,119.6"/><circle class="b b-n" cx="215" cy="288" r="3.5"/>
+<text class="tx t-m" x="215" y="542" font-size="12" font-weight="500" text-anchor="middle" dominant-baseline="central">tokens as vectors</text>
+<text class="tx t-n" x="615" y="14" font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="central">Decoder block</text>
+<text class="tx t-m" x="615" y="40" font-size="12" font-weight="500" text-anchor="middle" dominant-baseline="central">used to predict the next token</text>
+<g class="e e-arrow"><polyline class="ln s-n" points="615,93 615,56" stroke-width="1.8" fill="none"/><polygon class="ah f-n" points="615,56 611.1,64.7 618.9,64.7"/></g>
+<rect class="z z-n" x="465" y="80" width="270" height="430" rx="12"/>
+<g class="e e-box"><rect class="b b-w" x="520" y="96" width="190" height="40" rx="8"/><text class="bt w" x="615" y="116" font-size="13" text-anchor="middle" dominant-baseline="central">Add</text></g>
+<g class="e e-box"><rect class="b b-g" x="520" y="162" width="190" height="40" rx="8"/><text class="bt w" x="615" y="182" font-size="13" text-anchor="middle" dominant-baseline="central">Feed forward</text></g>
+<g class="e e-box"><rect class="b b-w" x="520" y="228" width="190" height="40" rx="8"/><text class="bt w" x="615" y="248" font-size="13" text-anchor="middle" dominant-baseline="central">Layer norm</text></g>
+<g class="e e-box"><rect class="b b-w" x="520" y="308" width="190" height="40" rx="8"/><text class="bt w" x="615" y="328" font-size="13" text-anchor="middle" dominant-baseline="central">Add</text></g>
+<g class="e e-box"><rect class="b b-r" x="520" y="374" width="190" height="40" rx="8"/><text class="bt w" x="615" y="394" font-size="13" text-anchor="middle" dominant-baseline="central">Masked self-attention</text></g>
+<g class="e e-box"><rect class="b b-w" x="520" y="440" width="190" height="40" rx="8"/><text class="bt w" x="615" y="460" font-size="13" text-anchor="middle" dominant-baseline="central">Layer norm</text></g>
+<g class="e e-arrow"><polyline class="ln s-n" points="615,159 615,139" stroke-width="1.8" fill="none"/><polygon class="ah f-n" points="615,139 611.1,147.7 618.9,147.7"/></g>
+<g class="e e-arrow"><polyline class="ln s-n" points="615,225 615,205" stroke-width="1.8" fill="none"/><polygon class="ah f-n" points="615,205 611.1,213.7 618.9,213.7"/></g>
+<g class="e e-arrow"><polyline class="ln s-n" points="615,305 615,271" stroke-width="1.8" fill="none"/><polygon class="ah f-n" points="615,271 611.1,279.7 618.9,279.7"/></g>
+<g class="e e-arrow"><polyline class="ln s-n" points="615,371 615,351" stroke-width="1.8" fill="none"/><polygon class="ah f-n" points="615,351 611.1,359.7 618.9,359.7"/></g>
+<g class="e e-arrow"><polyline class="ln s-n" points="615,437 615,417" stroke-width="1.8" fill="none"/><polygon class="ah f-n" points="615,417 611.1,425.7 618.9,425.7"/></g>
+<g class="e e-arrow"><polyline class="ln s-n" points="615,528 615,483" stroke-width="1.8" fill="none"/><polygon class="ah f-n" points="615,483 611.1,491.7 618.9,491.7"/></g>
+<polyline class="ln s-m d" points="615,496 487,496 487,328 517,328" stroke-width="1.5" fill="none"/><polygon class="ah f-m" points="517,328 509,324.4 509,331.6"/><circle class="b b-n" cx="615" cy="496" r="3.5"/>
+<polyline class="ln s-m d" points="615,288 487,288 487,116 517,116" stroke-width="1.5" fill="none"/><polygon class="ah f-m" points="517,116 509,112.4 509,119.6"/><circle class="b b-n" cx="615" cy="288" r="3.5"/>
+<text class="tx t-m" x="615" y="542" font-size="12" font-weight="500" text-anchor="middle" dominant-baseline="central">tokens as vectors</text>
+</svg></div><figcaption><b>Figure 4a.</b> One block of an encoder and one block of a decoder-only LLM, read from bottom to top. Only the attention step differs. The dashed lines are residual connections, and the block is repeated in every layer.</figcaption></figure>
+<p>In both blocks, <b>layer norm</b> keeps the numbers in a steady range. Each <b>residual connection</b> adds the result of a step to the vector that went into it, so the token keeps what it already knew. The figure places layer norm before each step, as most recent LLMs do. The original transformer and BERT place it after the addition.</p>
+<p>The next figure shows what the mask changes inside the attention step.</p>
 <figure class="dia"><div class="dw"><svg viewBox="0 0 800 292" role="img" aria-label="Which tokens each token can look at. Each row is the token that is looking, and each column is a token it could look at. In the decoder, every later token is hidden, so “dog” cannot look at “sat” or “next”." style="min-width:560px"><text class="tx t-n" x="240" y="20" font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="central">Encoder</text>
 <text class="tx t-m" x="240" y="42" font-size="12" font-weight="500" text-anchor="middle" dominant-baseline="central">every token sees the whole text</text>
 <text class="tx t-n" x="160" y="70" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="central">the</text>
