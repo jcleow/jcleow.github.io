@@ -1,0 +1,1339 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>L04 Consistent Global States · DC visual notes</title><meta name="claude:search" content="Interactive visual notes for Distributed Computing lesson L04, Consistent Global States. Each sub-lecture has an animated canvas with sliders and toggles that demonstrate the mechanism, plus intuition, key formulas and hangout insights. Covers cuts and runs, ghost deadlock, consistent cuts, lattice of global states, Chandy-Lamport snapshots."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet"><script>try{var t=localStorage.getItem('dc-vn-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><style>:root{color-scheme:light dark;--bg:#f4ebe0;--panel:#fbf7f1;--card:#efe5d6;--ink:#1d1b18;--mute:#6f6961;--line:#dccfbe;--edge:#b6ac9f;--sage:#cfe3b2;--sageink:#12240f;--blue:#3f6b2c;--teal:#2a7a70;--red:#a33a2c;--gold:#b8701f;--violet:#3f6aa8;--grid:rgba(120,92,55,.035);--grid2:rgba(120,92,55,.075);--iso:rgba(18,36,15,.05)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}}:root[data-theme=dark]{color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:-1px -1px;color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+a{color:var(--blue)}
+h1,h2,h3{font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;line-height:1.1;margin:0;letter-spacing:-.01em}
+.brand,.top nav a,button,select,.ctl label,.read,.sub,.chips a,th,.lab .ttl,.foot a{font-family:'JetBrains Mono',ui-monospace,monospace}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1.5px solid var(--edge)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:56px}
+.brand{font-weight:700;text-decoration:none;color:var(--ink);white-space:nowrap}
+.brand span{color:var(--sageink);background:var(--sage);padding:1px 6px;border-radius:4px}
+.top nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+.top nav a{flex:none;text-decoration:none;color:var(--mute);font-size:14px;padding:6px 10px;border-radius:6px}
+.top nav a:hover{color:var(--ink);background:var(--card)}.top nav a.on{color:var(--sageink);background:var(--sage)}
+@media(max-width:900px){.top{position:static}}
+
+/* hero */
+.hero{background:var(--sage);color:var(--sageink);padding:48px 0 40px;border-bottom:1.5px solid var(--ink)}
+.hero .k{font-size:15px;opacity:.85}
+.hero h1{font-size:clamp(30px,4.4vw,46px);margin:6px 0 14px;color:var(--sageink)}
+.hero p{max-width:68ch;margin:0;font-size:17px;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips a{color:var(--ink);background:var(--panel);text-decoration:none;border:1.5px solid var(--ink);border-radius:8px;padding:5px 12px;font-size:13px}
+.chips a:hover{background:var(--bg)}
+
+/* sections */
+section.ch{padding:56px 0 30px;border-bottom:1px solid var(--line)}
+section.ch h2{font-size:clamp(28px,3.6vw,40px);display:flex;gap:14px;align-items:baseline}
+section.ch h2 span{font-weight:700;font-size:.5em;color:var(--sageink);background:var(--sage);border:1.5px solid var(--ink);border-radius:8px;padding:2px 9px;flex:none}
+.sub{color:var(--mute);margin:10px 0 22px;font-size:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px;align-items:start}
+@media(max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}}
+.txt p{margin:0 0 12px}
+.txt ul{margin:0 0 14px;padding-left:20px}
+.txt li{margin:4px 0}
+.intu{border-left:3px solid var(--blue);padding:4px 0 4px 14px;margin:0 0 14px}.intu>b{display:block;margin-bottom:4px}.intu ul{margin:0;padding-left:20px}.intu li{margin:5px 0}
+.fx{background:var(--card);border-radius:10px;padding:14px 16px;margin:14px 0;font-size:15px}
+.fx b{color:var(--blue)}
+.fx .r{color:var(--red);font-weight:600}.fx .t{color:var(--teal);font-weight:600}.fx .g{color:var(--gold);font-weight:600}.fx .v{color:var(--violet);font-weight:600}
+.hang{border:1.5px dashed var(--edge);background:var(--panel);border-radius:10px;padding:12px 16px;font-size:15px;margin:14px 0;color:var(--ink)}
+.hang b:first-child{color:var(--teal)}
+.lab{margin-top:26px;border:1.5px solid var(--edge);border-radius:12px;overflow:hidden;background:var(--panel)}
+.lab .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+.lab .bar .ttl{font-weight:600;font-size:14px;margin-right:auto}
+.lab canvas{display:block;width:100%;height:var(--h,340px);touch-action:manipulation}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 22px;padding:14px 16px;border-top:1px solid var(--line)}
+.ctl label{font-size:13.5px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+.ctl label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+.ctl output{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.ctl .lv{display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--blue);height:28px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}
+select{font-size:15px;padding:6px 8px;border-radius:8px;border:1.5px solid var(--edge);background:var(--panel);color:var(--ink)}
+button{font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid var(--edge);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:36px}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button.pri{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}
+.tabs button.on{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.read{display:flex;flex-wrap:wrap;gap:8px 26px;padding:12px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.read b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums;display:block;font-weight:650}
+.read .w{flex-basis:100%;color:var(--ink);font-size:14.5px}
+.read .hl b{color:var(--blue)}.read .bad b{color:var(--red)}.read .ok b{color:var(--teal)}
+
+/* synthesis + footer */
+.syn{padding:56px 0}
+.syn h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td:first-child{font-weight:600}
+.foot{background:var(--card);border-top:1.5px solid var(--edge);padding:28px 0;margin-top:20px}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.foot a{text-decoration:none;font-weight:600}
+.done{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-top:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}}
+
+/* drafting-paper grids */
+.top{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px)}
+.hero,.ihero{position:relative;isolation:isolate}
+.hero::before,.ihero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+background-image:repeating-linear-gradient(30deg,var(--iso) 0 1px,transparent 1px 28px),repeating-linear-gradient(150deg,var(--iso) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,var(--iso) 0 1px,transparent 1px 48.5px);
+-webkit-mask-image:linear-gradient(100deg,transparent 0%,#000 45%,#000 100%);mask-image:linear-gradient(100deg,transparent 0%,#000 45%,#000 100%)}
+.lab canvas{background-image:radial-gradient(circle,var(--grid2) 1px,transparent 1.3px);background-size:16px 16px;background-position:8px 8px}
+.syn,.foot{position:relative}
+
+/* stepper */
+.stp{border-top:1px solid var(--line);background:var(--bg)}
+.stp .cap{padding:12px 16px 4px;font-size:15px;line-height:1.5;min-height:3.6em}
+.stp .cap b{font-family:'JetBrains Mono',monospace;color:var(--blue)}
+.stp .sc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 16px 12px}
+.stp .sc input{flex:1;min-width:120px}
+.stp .pos{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mute);min-width:96px;text-align:right}
+.lab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.qa{margin:14px 0}.qa summary{cursor:pointer;font-weight:600;font-size:15px;padding:6px 0}
+.qa p{margin:4px 0 10px 18px;font-size:15px;color:var(--ink)}
+.txt h4{font-family:'JetBrains Mono',monospace;font-size:14px;margin:18px 0 6px;color:var(--blue)}
+.mini{width:100%;font-size:14px;margin:10px 0 14px}.mini td,.mini th{padding:6px 8px}
+
+/* canvases keep a readable drawing width; on phones they scroll sideways inside the lab */
+.cvw{overflow-x:auto;overscroll-behavior-x:contain}
+.cvw canvas{min-width:560px}
+@media(max-width:600px){.cvw::after{content:"swipe to see the whole diagram →";display:block;font:12px Inter,sans-serif;color:var(--mute);padding:4px 12px}}
+
+/* ---------- lesson shell: folder tree on the left, one subsection at a time ---------- */
+.top .tw{display:flex;align-items:center;gap:14px;height:56px;padding:0 20px}
+.top .crumb{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.top .alll{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 10px;border-radius:6px}
+.top .alll:hover{background:var(--card)}
+.sbt{display:none;min-height:38px;padding:6px 9px}
+.shell{display:grid;grid-template-columns:318px minmax(0,1fr)}
+.side{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);overflow-y:auto;overscroll-behavior:contain;padding:22px 14px 48px 18px;border-right:1.5px solid var(--edge);font-family:'JetBrains Mono',monospace;scrollbar-width:thin}
+.side .root{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:var(--ink);text-decoration:none;padding:6px 8px;margin-bottom:10px;border-radius:8px}
+.side .root:hover{background:var(--card)}
+.side .root small{margin-left:auto;font-weight:500;color:var(--mute);font-size:12px}
+.fd .fh{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border-radius:8px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:13.5px;font-weight:600;color:var(--ink)}
+.fd .fh:hover{background:var(--card)}
+.fd .fh:focus-visible,.fl:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.fh .chev{flex:none;color:var(--mute);transition:transform .15s}.fd.open .chev{transform:rotate(90deg)}
+.fh .fic{flex:none}
+.fh .nm{flex:1;line-height:1.3}
+
+.fh .ct.full{color:var(--teal);font-weight:700}
+.fd ul{list-style:none;margin:2px 0 8px 14px;padding:2px 0 2px 16px;border-left:1.5px solid var(--edge);display:none}
+.fd.open ul{display:block}
+.fd li{position:relative;margin:2px 0}
+.fd li::before{content:"";position:absolute;left:-16px;top:50%;width:11px;border-top:1.5px solid var(--edge)}
+.fl{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:7px;text-decoration:none;color:var(--ink);font-size:13.5px;line-height:1.3;border:1.5px solid transparent}
+.fl:hover{background:var(--card)}
+.fl .fi{flex:none;color:var(--mute)}.fl .fi .ck{display:none}
+.fl.seen .fi{color:var(--teal)}.fl.seen .fi .ck{display:inline}
+.fl.on{background:var(--sage);color:var(--sageink);border-color:var(--ink);font-weight:600}
+.fl.on .fi{color:var(--sageink)}
+.mainp{min-width:0;padding:30px 40px 0;container-type:inline-size}
+.mainp>*{max-width:1400px;margin-inline:auto}
+.lhead{padding-bottom:4px}
+.lhead .k{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--mute)}
+.lhead h1{font-size:clamp(28px,3.4vw,42px);margin:6px 0 10px}
+.lhead p{margin:0;color:var(--mute);font-size:16.5px;max-width:72ch}
+main section.ch{padding-top:30px}
+main section.syn{padding-top:36px;border-top:1px solid var(--line);margin-top:22px}
+section[hidden]{display:none!important}
+@container (max-width:1180px){.cols{grid-template-columns:minmax(0,1fr)}}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:30px auto 10px}
+.pn a{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1.5px solid var(--edge);border-radius:12px;background:var(--panel);text-decoration:none;color:var(--ink)}
+.pn a:hover{border-color:var(--ink)}
+.pn .nx{text-align:right}
+.pn small{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--mute)}
+.pn b{font-family:'JetBrains Mono',monospace;font-size:15px}
+.foot2{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:22px 0 30px;border-top:1px solid var(--line);margin-top:20px;font-size:14px;color:var(--mute)}
+.foot2 a{font-family:'JetBrains Mono',monospace;font-weight:600;text-decoration:none}
+.scrim{display:none}
+@media(max-width:900px){
+  .sbt{display:inline-flex;align-items:center}
+  .top .alll{display:none}
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;z-index:40;top:0;left:0;bottom:0;height:100vh;height:100dvh;width:min(330px,88vw);background:var(--bg);border-right:1.5px solid var(--ink);transform:translateX(-104%);transition:transform .2s ease;visibility:hidden}
+  .side.open{transform:none;visibility:visible}
+  .scrim{position:fixed;inset:0;z-index:39;background:rgba(20,16,12,.35)}
+  .scrim.on{display:block}
+  .mainp{padding:22px 16px 0}
+  .pn{grid-template-columns:minmax(0,1fr)}.pn .nx{text-align:left}
+}
+
+/* theme toggle */
+.thm{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:5px 11px;font-size:13px;flex:none}
+.thm .moon{display:inline}.thm .sun{display:none}
+.thm.dk .moon{display:none}.thm.dk .sun{display:inline}
+@media(max-width:600px){.thm .tl{display:none}.thm{padding:5px 9px}}
+
+/* navbar search + command palette */
+.sbx{display:inline-flex;align-items:center;gap:9px;min-height:36px;padding:5px 8px 5px 11px;min-width:250px;font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--mute);background:var(--panel);border:1.5px solid var(--edge);border-radius:9px;flex:none;cursor:text}
+.sbx:hover{border-color:var(--ink);color:var(--ink)}
+.sbx .sl{flex:1;text-align:left}
+kbd,.sbx .kb{font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:var(--mute);background:var(--bg);border:1px solid var(--edge);border-radius:5px;padding:1px 6px;line-height:1.5}
+.pal{position:fixed;inset:0;z-index:60}
+.pal[hidden]{display:none}
+.pal-bg{position:absolute;inset:0;background:rgba(20,16,12,.42)}
+.pal-box{position:relative;margin:10vh auto 0;width:min(680px,calc(100vw - 24px));max-height:72vh;display:flex;flex-direction:column;background:var(--panel);border:1.5px solid var(--ink);border-radius:14px;overflow:hidden}
+.pal-in{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);color:var(--mute)}
+.pal-in input{flex:1;font:inherit;font-size:17px;border:0;outline:0;background:transparent;color:var(--ink);min-height:30px}
+.pal-in input::-webkit-search-cancel-button{display:none}
+.pal-list{list-style:none;margin:0;padding:6px;overflow-y:auto;overscroll-behavior:contain}
+.pal-list li a{display:flex;gap:12px;align-items:flex-start;padding:10px 10px;border-radius:9px;text-decoration:none;color:var(--ink);border:1.5px solid transparent}
+.pal-list li.on a{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.pal-list .pb{flex:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;min-width:38px;text-align:center;padding:2px 6px;border:1.5px solid var(--edge);border-radius:7px;background:var(--bg);color:var(--ink)}
+.pal-list li.on .pb{border-color:var(--ink)}
+.pal-list .pt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pal-list .pt b{font-family:'JetBrains Mono',monospace;font-size:14.5px}
+.pal-list .pt small{font-size:12.5px;color:var(--mute)}.pal-list li.on .pt small{color:inherit;opacity:.8}
+.pal-list .ps{font-size:13px;color:var(--mute);line-height:1.45}.pal-list li.on .ps{color:inherit;opacity:.85}
+.pal-list mark{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.pal-none{padding:18px 12px;color:var(--mute);font-size:14.5px}
+.pal-ft{display:flex;gap:18px;padding:9px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mute)}
+.pal-ft kbd{margin-right:3px}
+html.pal-on{overflow:hidden}
+@media(max-width:1100px){.sbx{min-width:0}.sbx .sl{display:none}}
+@media(max-width:600px){.sbx .kb{display:none}.sbx{padding:5px 9px}.pal-box{margin-top:12px;max-height:calc(100dvh - 24px)}.pal-ft{display:none}}
+
+/* lecture notes link */
+.side .notes{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px 8px;border:1px solid var(--line);background:var(--panel);font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none;border-radius:8px}
+.side .notes:hover{background:var(--card)}
+.side .notes small{display:block;font-weight:500;font-size:11.5px;color:var(--mute)}
+.side .notes .ext{margin-left:auto;color:var(--mute)}
+
+.nbtn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:5px 11px;border:1.5px solid var(--edge);border-radius:9px;background:var(--panel);color:var(--ink);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;white-space:nowrap;flex:none}
+.nbtn:hover{border-color:var(--ink)}
+.nbtn .ar{color:var(--mute);font-size:12px}
+@media(max-width:1100px){.nbtn .nl,.nbtn .ar{display:none}.nbtn{padding:5px 9px}}
+.srcl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 20px}
+.srcl a{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border:1.5px solid var(--edge);border-radius:8px;background:var(--panel);color:var(--ink);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600}
+.srcl a:first-child{border-color:var(--blue);color:var(--blue)}
+.srcl a:hover{border-color:var(--ink);color:var(--ink)}
+.srcl a span{color:var(--mute);font-size:11px}
+.stp .cap.fx{animation:capin .35s ease-out}
+@keyframes capin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.fl.gd svg:first-child{flex:none}.fl.gd .ext{margin-left:auto;color:var(--mute)}
+/* additions from the Google Docs lecture notes */
+.gdx{margin:20px 0 16px;padding:12px 16px 6px;border:1px solid var(--line);border-left:3px solid var(--violet);border-radius:10px;background:var(--panel)}
+.gdx h4{margin:2px 0 8px;color:var(--violet)}
+.gdx h5{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;margin:12px 0 4px;color:var(--ink)}
+.gdx ul{margin:0 0 8px;padding-left:20px}.gdx li{margin:4px 0;font-size:15px}
+/* redrawn lecture diagrams */
+.dia{margin:22px 0;padding:0}
+.dia .dw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px}
+.dia svg{display:block;width:100%;height:auto;font-family:Inter,system-ui,sans-serif}
+.dia figcaption{font-size:13.5px;color:var(--mute);margin-top:7px}.dia figcaption b{font-family:'JetBrains Mono',monospace;color:var(--ink)}
+.dia .b{fill:var(--card);stroke:var(--edge);stroke-width:1.5}
+.dia .b.d{stroke-dasharray:5 4}
+.dia .b-b{fill:color-mix(in srgb,var(--blue) 14%,var(--panel));stroke:var(--blue)}
+.dia .b-t{fill:color-mix(in srgb,var(--teal) 14%,var(--panel));stroke:var(--teal)}
+.dia .b-g{fill:color-mix(in srgb,var(--gold) 16%,var(--panel));stroke:var(--gold)}
+.dia .b-r{fill:color-mix(in srgb,var(--red) 13%,var(--panel));stroke:var(--red)}
+.dia .b-v{fill:color-mix(in srgb,var(--violet) 14%,var(--panel));stroke:var(--violet)}
+.dia .b-s{fill:var(--sage);stroke:var(--ink)}
+.dia .b-w{fill:var(--panel);stroke:var(--edge)}
+.dia .z{fill:none;stroke:var(--edge);stroke-width:1.4;stroke-dasharray:6 5}
+.dia .z-b{stroke:var(--blue)}.dia .z-t{stroke:var(--teal)}.dia .z-g{stroke:var(--gold)}.dia .z-r{stroke:var(--red)}.dia .z-v{stroke:var(--violet)}
+.dia .bt{fill:var(--ink)}.dia .bt.w{font-weight:600}.dia .b-s+.bt{fill:var(--sageink)}
+.dia .bs{fill:var(--mute)}
+.dia .zl{font-size:12px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.dia .tx,.dia .tl{fill:var(--mute)}
+.dia .t-n,.dia .t-i{fill:var(--ink)}.dia .t-m{fill:var(--mute)}.dia .t-b{fill:var(--blue)}.dia .t-t{fill:var(--teal)}.dia .t-g{fill:var(--gold)}.dia .t-r{fill:var(--red)}.dia .t-v{fill:var(--violet)}
+.dia .ln{stroke:var(--mute)}.dia .ln.d{stroke-dasharray:5 4}
+.dia .s-b{stroke:var(--blue)}.dia .s-t{stroke:var(--teal)}.dia .s-g{stroke:var(--gold)}.dia .s-r{stroke:var(--red)}.dia .s-v{stroke:var(--violet)}.dia .s-n{stroke:var(--ink)}
+.dia .ah{fill:var(--mute)}.dia .f-b{fill:var(--blue)}.dia .f-t{fill:var(--teal)}.dia .f-g{fill:var(--gold)}.dia .f-r{fill:var(--red)}.dia .f-v{fill:var(--violet)}.dia .f-n{fill:var(--ink)}
+.dia .lb{fill:var(--panel);opacity:.92}
+/* step-by-step walkthroughs */
+.walk{margin:18px 0;padding:12px 16px 8px;border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:10px;background:var(--panel)}
+.walk h4{margin:2px 0 8px;color:var(--teal)}
+.walk ol{margin:0 0 6px;padding-left:22px;counter-reset:none}.walk li{margin:6px 0;font-size:15px}
+.walk li::marker{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--teal)}
+/* required papers */
+.papers ol{padding-left:22px}.papers li{margin:10px 0}
+.papers .pt{font-weight:600}.papers .pm{color:var(--mute);font-size:14px}
+.papers .tag{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:6px;border:1px solid var(--edge);margin-left:6px;color:var(--mute)}
+.papers .tag.opt{border-color:var(--gold);color:var(--gold)}
+.papers a{font-family:'JetBrains Mono',monospace;font-size:12.5px;margin-left:8px}
+@media(max-width:600px){.dia .dw::after{content:"swipe to see the whole figure →";display:block;font:12px Inter,sans-serif;color:var(--mute);padding:4px 2px 0;position:sticky;left:0}}
+/* credits */
+.credits{margin:34px 0 8px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.credits h3{font-size:15px;margin:0 0 8px;color:var(--ink)}
+.credits ul{margin:0;padding-left:20px}.credits li{margin:5px 0;font-size:14.5px;color:var(--mute)}.credits b{color:var(--ink)}
+.credits a{word-break:break-word}
+.fd.attr{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.fd.attr span.fl{cursor:default}.fd.attr span.fl:hover{background:none}
+/* single-column flow: notes and labs inline */
+.cols{display:block!important}
+details.labx{margin:18px 0 22px;border:1px solid var(--edge);border-radius:12px;background:var(--panel)}
+details.labx>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:14px;border-bottom:1px solid var(--line)}
+details.labx:not([open])>summary{border-bottom:0}
+details.labx>summary::-webkit-details-marker{display:none}
+details.labx>summary::before{content:"▾";color:var(--mute);transition:transform .15s}
+details.labx:not([open])>summary::before{transform:rotate(-90deg)}
+details.labx .lk{font-size:11px;padding:1px 7px;border-radius:6px;background:var(--sage);color:var(--sageink);border:1px solid var(--ink)}
+details.labx>.lab{margin:0;border:0;border-radius:0 0 12px 12px}
+/* animated walkthroughs */
+details.wk{margin:20px 0 22px;border:1px solid var(--edge);border-radius:12px;background:var(--panel)}
+details.wk>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:14px}
+details.wk>summary::-webkit-details-marker{display:none}
+details.wk>summary::before{content:"▾";color:var(--mute);transition:transform .15s}
+details.wk:not([open])>summary::before{transform:rotate(-90deg)}
+details.wk .lk{font-size:11px;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--teal) 18%,var(--panel));color:var(--teal);border:1px solid var(--teal)}
+details.wk .wkb{padding:0 14px 10px}
+details.wk .dia{margin:4px 0 8px}
+.wkc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
+.wkc .wpos{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mute);margin-left:auto}
+.wks{margin:0;padding-left:24px}
+.wks li{margin:4px 0;padding:6px 10px;border-radius:8px;font-size:15px;cursor:pointer;color:var(--mute);border:1px solid transparent;transition:background .25s,color .25s}
+.wks li.past{color:var(--ink)}
+.wks li.on{color:var(--ink);background:color-mix(in srgb,var(--teal) 12%,var(--panel));border-color:var(--teal)}
+.wks li::marker{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--teal)}
+.dia g.e{transition:opacity .35s ease}
+.dia svg.act g.e-box:not(.hot),.dia svg.act g.e-arrow:not(.hot){opacity:.25}
+.dia g.hot rect.b,.dia g.hot circle.b,.dia g.hot ellipse.b{stroke-width:2.8}
+.dia svg.pulse g.hot rect.b,.dia svg.pulse g.hot circle.b,.dia svg.pulse g.hot ellipse.b{animation:wkpulse .7s ease-out}
+@keyframes wkpulse{0%{stroke-width:5}100%{stroke-width:2.8}}
+.dia g.e-arrow.hot polyline{stroke-width:2.6;stroke-dasharray:8 6;animation:wkflow .9s linear infinite}
+@keyframes wkflow{to{stroke-dashoffset:-14}}
+@media (prefers-reduced-motion:reduce){.dia g.e-arrow.hot polyline{animation:none}}
+.lhead .vid{display:inline-flex;align-items:center;gap:5px;margin-left:12px;padding:1px 9px;border:1px solid var(--line);border-radius:99px;color:var(--mute);font-weight:500}
+.fl.pp .bk{color:var(--violet)}
+.credpg .credits{margin:8px 0 40px;font-size:16.5px}
+.credpg .credits h3{display:none}
+.credpg .credits li{margin:10px 0}
+.srcl .nbtn{min-height:0;padding:5px 11px;font-size:12.5px;border-radius:8px}
+.srcl .nbtn .nl,.srcl .nbtn .ar{display:inline}
+.dia svg.act g.e-text[data-s]:not(.hot){opacity:.25}
+/* keep visuals at a comfortable size on wide screens */
+details.labx,details.wk{max-width:920px;margin-left:auto;margin-right:auto}
+.txt>figure.dia{max-width:920px;margin-left:auto;margin-right:auto}
+.ch h2.pph{font-size:28px}
+.sc button:disabled,.wkc button:disabled{opacity:.38;cursor:default;pointer-events:none}
+/* clear hierarchy: lesson title > section title */
+.lhead h1{font-size:clamp(32px,4vw,48px)}
+section.ch h2,.syn h2,.ch h2.pph{font-size:clamp(22px,2.4vw,28px)}
+.dia g.e.only:not(.hot){opacity:0!important}
+.dia g.e.only{transition:opacity .45s ease}
+.tabs[hidden]{display:none!important}
+details.labx>summary b.fno{font-family:'JetBrains Mono',monospace;color:var(--mute);font-weight:700;margin-inline-end:4px}
+.txt li>ul{margin:6px 0 4px;padding-inline-start:20px}.txt li>ul>li{margin:3px 0;list-style:circle}
+.cp{margin:22px 0 10px;padding:12px 16px 6px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.cp .cph{margin:0 0 4px;font-size:15px;letter-spacing:.02em;color:var(--teal)}.cp .qa{margin:4px 0}
+
+.top .bc{display:flex;align-items:center;gap:8px;margin-right:-6px;white-space:nowrap}.top .bc>a:not(.brand),.top .bc>span{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--mute);text-decoration:none}.top .bc>a:not(.brand):hover{color:var(--ink)}
+.inside{list-style:none;margin:0;padding:6px 8px}.inside li{border-bottom:1px solid var(--line)}.inside li:last-child{border:0}.inside a{display:flex;gap:14px;padding:11px 6px;color:var(--ink);text-decoration:none}.inside a:hover{color:var(--blue)}.inside b{font-family:'JetBrains Mono',monospace;color:var(--blue);min-width:42px}
+section.ch h2+.cols{margin-top:16px}
+</style></head><body data-lesson="l04"><header class="top"><div class="tw"><button class="sbt" id="sbt" type="button" aria-label="Show course contents" aria-controls="side"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><span class="bc"><a href="../" title="All OMSCS courses">OMSCS</a><span aria-hidden="true">/</span></span><a class="brand" href="overview.html">DC </a><span class="crumb" id="crumb"></span><button class="sbx" type="button" data-search-open aria-label="Search topics" aria-keyshortcuts="Meta+K Control+K"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="sl">Search topics</span><kbd class="kb"><span class="mk">⌘</span>K</kbd></button><a class="alll" href="overview.html">All lessons</a><button class="thm" type="button" data-theme-toggle aria-label="Switch to dark mode"><svg class="sun" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9L13 13M13 3l-1.1 1.1M4.1 11.9L3 13"/></g></svg><svg class="moon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A5.8 5.8 0 0 1 5.8 2.5a5.8 5.8 0 1 0 7.7 7.7z" fill="currentColor"/></svg><span class="tl">Dark</span></button></div></header><div class="shell"><aside class="side" id="side" aria-label="Course contents"><a class="root" href="overview.html"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--ink)"/></svg>Course<small>1 lesson</small></a><div class="tree"><div class="fd open" data-l="l04"><button class="fh" type="button" aria-expanded="true"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold);filter:brightness(1.12)"/></svg><span class="nm">04. Consistent Global States</span></button><ul><li><a class="fl" data-k="l04#a" href="l04.html#introduction"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Introduction</span></a></li><li><a class="fl" data-k="l04#b" href="l04.html#asynchronous-systems"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Asynchronous systems</span></a></li><li><a class="fl" data-k="l04#c" href="l04.html#distributed-computations"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Distributed computations</span></a></li><li><a class="fl" data-k="l04#d" href="l04.html#global-states-cuts-and-runs"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Global states, cuts and runs</span></a></li><li><a class="fl" data-k="l04#e" href="l04.html#consistency"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Consistency</span></a></li><li><a class="fl" data-k="l04#f" href="l04.html#snapshot-protocols"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Snapshot protocols</span></a></li><li><a class="fl" data-k="l04#g" href="l04.html#properties-of-snapshots"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Properties of snapshots</span></a></li><li><a class="fl" data-k="l04#syn" href="l04.html#summary"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl pp" data-k="l04#papers" href="l04.html#papers"><svg class="fi bk" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3c2-1 4.3-1 6.5.6 2.2-1.6 4.5-1.6 6.5-.6v10c-2-1-4.3-1-6.5.6-2.2-1.6-4.5-1.6-6.5-.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 3.6v10" stroke="currentColor" stroke-width="1.3"/></svg><span>Required papers</span></a></li></ul></div><div class="fd attr" data-l="attr"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--edge)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--edge);filter:brightness(1.12)"/></svg><span class="nm">Attributions</span></button><ul><li><a class="fl gd" href="credits.html"><svg class="fi" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="6" r="4.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.4 9.4L4 15l4-2 4 2-1.4-5.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Credits</span></a></li></ul></div></div></aside><div class="scrim" id="scrim"></div><div class="mainp"><div class="lhead"><div class="k">Lesson 04 · Foundations</div><h1>Consistent Global States</h1><p>How a process that only sees messages can put together a picture of the whole system that is safe to reason about. Covers Sections 1–4, 6 and 13 of Babaoğlu and Marzullo, with the Section 5 example that Section 6 depends on.</p></div><main><section class="ch" id="a" data-nav="1 · Introduction">
+<h2><span>1</span>Why global states are hard to see</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>No process can look at the whole system at once. It only learns about the others through messages, and messages take time.</li><li>By the time a reply arrives, the process that sent it has moved on. Putting several replies together can produce a picture that was never true, and in the worst case one that never could have been true.</li></ul></div>
+<h4>The global state problem</h4>
+<p>The <b>global state</b> of a distributed system is the union of the states of its individual processes. The processes share no memory, so a process that wants the global state must ask for the pieces and assemble them from messages.</p>
+<p>In an asynchronous system, message delays and process speeds have no upper limit. A global state assembled from remote observations can therefore go wrong in three ways:</p>
+<ul>
+<li><b>Obsolete</b>: it describes the past, because the processes kept running after they replied.</li>
+<li><b>Incomplete</b>: some of the pieces are missing.</li>
+<li><b>Inconsistent</b>: it describes a combination that no outside observer could ever have seen.</li>
+</ul>
+<p>Asking more often makes the picture more current and more complete, but it does not make it consistent. Consistency depends on the order in which messages are observed and on the information they carry.</p>
+<h4>Global Predicate Evaluation</h4>
+<p>Many problems have the same shape: do something when the state of the system satisfies a condition. The paper calls this <b>Global Predicate Evaluation</b> (GPE). The condition is a predicate, written <b>Φ</b> (phi), which is either true or false in a given global state <b>Σ</b> (sigma).</p>
+<p>Deadlock detection, termination detection, garbage collection, checkpointing and debugging are all examples. Each one uses a different Φ, but all of them first need a global state that can be trusted.</p>
+<h4>Two strategies</h4>
+<ul>
+<li><b>Active</b>: a monitor process asks every process for its state. The simple version appears in Section 5 and fails. Section 13 repairs it with snapshot protocols.</li>
+<li><b>Passive</b>: every process notifies the monitor of each event, and the monitor works from the notifications. The paper covers this in Sections 7 to 11, which are outside these notes.</li>
+</ul>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Why does asking for states more often not solve the problem?</summary><p>It only makes the answers fresher. The replies still describe different moments, so they can still contradict each other. Consistency needs reasoning about the order of events, not a higher sampling rate.</p></details>
+<details class="qa"><summary>What is the difference between Φ and Σ?</summary><p>Σ is a global state, with one local state per process. Φ is a true-or-false condition that is evaluated on a Σ, such as “the system is deadlocked”.</p></details>
+</div></div></div></section>
+
+<section class="ch" id="b" data-nav="2 · Asynchronous systems">
+<h2><span>2</span>Asynchronous distributed systems</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>The paper assumes as little as possible about the system. Anything that works under such weak assumptions also works in a system that promises more.</li></ul></div>
+<h4>The system model</h4>
+<ul>
+<li>The system is a set of sequential processes p₁ to pₙ and a network of one-way channels between pairs of processes.</li>
+<li>Channels are <b>reliable</b>, so every message eventually arrives, but messages may be delivered <b>out of order</b>.</li>
+<li>The network is <b>strongly connected</b>: every process can get a message to every other process, perhaps by passing it through others.</li>
+</ul>
+<h4>Strongly connected networks</h4>
+<p>Strongly connected does not mean that everyone has a direct channel to everyone else. In a one-way ring, p₀ reaches p₂ only by going through p₁, and that is enough. The snapshot protocols in Section 13 rely on this property, because the snapshot request has to reach every process and arrive on every channel.</p>
+<figure class="dia"><div class="dw"><svg viewBox="0 0 720 230" role="img" aria-label="Left: every process can reach every other, although p₀ has no direct channel to p₂. Right: without the channel p₂ → p₀, nothing p₂ sends can reach anyone." style="min-width:560px"><g class="e e-arrow"><polyline class="ln s-t" points="186.50908252904566,71.36469503758852 238.49091747095434,138.63530496241148" stroke-width="1.8" fill="none"/><polygon class="ah f-t" points="238.5,138.6 230.1,134.1 236.2,129.4"/></g>
+<g class="e e-arrow"><polyline class="ln s-t" points="228.0,160.0 112.0,160.0" stroke-width="1.8" fill="none"/><polygon class="ah f-t" points="112.0,160.0 120.7,156.1 120.7,163.9"/></g>
+<g class="e e-arrow"><polyline class="ln s-t" points="101.50908252904567,138.63530496241148 153.49091747095434,71.36469503758852" stroke-width="1.8" fill="none"/><polygon class="ah f-t" points="153.5,71.4 151.2,80.6 145.1,75.9"/></g>
+<g class="e e-box"><circle class="b b-t" cx="170" cy="50" r="24"/><text class="bt w" x="170" y="50" font-size="13" text-anchor="middle" dominant-baseline="central">p₀</text></g>
+<g class="e e-box"><circle class="b b-t" cx="255" cy="160" r="24"/><text class="bt w" x="255" y="160" font-size="13" text-anchor="middle" dominant-baseline="central">p₁</text></g>
+<g class="e e-box"><circle class="b b-t" cx="85" cy="160" r="24"/><text class="bt w" x="85" y="160" font-size="13" text-anchor="middle" dominant-baseline="central">p₂</text></g>
+<g class="e e-arrow"><polyline class="ln s-t" points="546.5090825290457,71.36469503758852 598.4909174709543,138.63530496241148" stroke-width="1.8" fill="none"/><polygon class="ah f-t" points="598.5,138.6 590.1,134.1 596.2,129.4"/></g>
+<g class="e e-arrow"><polyline class="ln s-t" points="588.0,160.0 472.0,160.0" stroke-width="1.8" fill="none"/><polygon class="ah f-t" points="472.0,160.0 480.7,156.1 480.7,163.9"/></g>
+<g class="e e-box"><circle class="b b-n" cx="530" cy="50" r="24"/><text class="bt w" x="530" y="50" font-size="13" text-anchor="middle" dominant-baseline="central">p₀</text></g>
+<g class="e e-box"><circle class="b b-n" cx="615" cy="160" r="24"/><text class="bt w" x="615" y="160" font-size="13" text-anchor="middle" dominant-baseline="central">p₁</text></g>
+<g class="e e-box"><circle class="b b-r" cx="445" cy="160" r="24"/><text class="bt w" x="445" y="160" font-size="13" text-anchor="middle" dominant-baseline="central">p₂</text></g>
+<g class="e e-text"><text class="tx t-t" x="170" y="212.0" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">strongly connected</text></g>
+<g class="e e-text"><text class="tx t-r" x="530" y="212.0" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">not strongly connected</text></g></svg></div><figcaption><b>Figure 0.</b> Left: every process can reach every other, although p₀ has no direct channel to p₂. Right: without the channel p₂ → p₀, nothing p₂ sends can reach anyone.</figcaption></figure>
+<h4>What asynchronous means</h4>
+<ul>
+<li>There is no bound on the relative speeds of processes.</li>
+<li>There is no bound on message delays.</li>
+</ul>
+<p>As a result, processes cannot keep synchronized clocks and cannot reason from real time. Exchanging messages is the only way to coordinate. The model is also realistic: even when the hardware has known bounds, the layers of software above it often do not.</p>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Is a strongly connected network the same as a completely connected one?</summary><p>No. Completely connected means a direct channel between every pair. Strongly connected only means that some route exists from every process to every other, following the direction of the channels.</p></details>
+</div></div></div></section>
+
+<section class="ch" id="c" data-nav="3 · Distributed computations">
+<h2><span>3</span>Distributed computations</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>Without a shared clock, the only ordering that means anything is cause and effect.</li><li>If no information could have flowed from one event to another, asking which came first has no answer inside the system.</li></ul></div>
+<h4>Events and local histories</h4>
+<p>Each process executes a sequence of <b>events</b>. An event is internal, a send, or a receive. The event written <b>e₁³</b> is the third event of process p₁: the subscript names the process and the superscript counts its events. The events of one process in order form its <b>local history</b>, and all the local histories together form the <b>global history</b> H.</p>
+<h4>Causal precedence</h4>
+<p>The relation e → e′ means that e may have influenced e′. It is built from three rules:</p>
+<ol>
+<li>If e comes before e′ on the same process, then e → e′.</li>
+<li>If e sends a message and e′ receives that message, then e → e′.</li>
+<li>If e → e′ and e′ → e″, then e → e″.</li>
+</ol>
+<p>Two different events with no arrow in either direction are <b>concurrent</b>, written e ∥ e′. A distributed computation is the set of events H together with this relation, which gives a partial order.</p>
+<h4>Space-time diagrams</h4>
+<p>A space-time diagram draws each process as a horizontal line with time running to the right, and each message as an arrow from its send to its receive. Two events are causally related when a path leads from one to the other, moving right along the lines and forward along the arrows. If there is no such path, they are concurrent.</p>
+<p>The computation below is Figure 1 of the paper. It comes back in Section 6, where the messages are read as requests and responses between clients and servers.</p>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Does e → e′ mean that e caused e′?</summary><p>Not necessarily. It means that e could have influenced e′. Only for a matching send and receive is the cause and effect certain.</p></details>
+<details class="qa"><summary>In Figure 1, why are e₂² and e₃⁶ concurrent?</summary><p>From e₂² the only way forward is along p₂’s line to e₂³, and no message leaves p₂ after that. No path reaches e₃⁶, and none leads back from e₃⁶ to e₂².</p></details>
+</div></div>
+<div class="lab" id="w3"><div class="bar"><span class="ttl">Building and reading a space-time diagram</span></div><canvas style="--h:340px"></canvas><div class="stp"></div></div>
+</div></section>
+
+<section class="ch" id="d" data-nav="4 · Global states, cuts and runs">
+<h2><span>4</span>Global states, cuts and runs</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>A cut is a line drawn across the space-time diagram. What lies to its left has happened, and what lies to its right has not.</li><li>Every cut gives a global state, but not every cut describes a moment that could have existed.</li></ul></div>
+<h4>Local states</h4>
+<p>The <b>local state</b> σ₁³ is the state of p₁ immediately after its third event, and σ₁⁰ is its initial state. A local state can include the values of variables and the messages the process has sent and received. States and events therefore alternate along a process’s line.</p>
+<figure class="dia"><div class="dw"><svg viewBox="0 0 760 120" role="img" aria-label="The local history of p₁. Each event moves the process from one local state to the next." style="min-width:560px"><g class="e e-box"><rect class="b b-n" x="20" y="36" width="104" height="48" rx="8"/><text class="bt w" x="72.0" y="52.5" font-size="14" text-anchor="middle" dominant-baseline="central">σ₁⁰</text><text class="bs" x="72.0" y="68.75" font-size="12" text-anchor="middle" dominant-baseline="central">initial state</text></g>
+<g class="e e-box"><rect class="b b-t" x="212" y="36" width="104" height="48" rx="8"/><text class="bt w" x="264.0" y="52.5" font-size="14" text-anchor="middle" dominant-baseline="central">σ₁¹</text><text class="bs" x="264.0" y="68.75" font-size="12" text-anchor="middle" dominant-baseline="central">after e₁¹</text></g>
+<g class="e e-box"><rect class="b b-t" x="404" y="36" width="104" height="48" rx="8"/><text class="bt w" x="456.0" y="52.5" font-size="14" text-anchor="middle" dominant-baseline="central">σ₁²</text><text class="bs" x="456.0" y="68.75" font-size="12" text-anchor="middle" dominant-baseline="central">after e₁²</text></g>
+<g class="e e-box"><rect class="b b-t" x="596" y="36" width="104" height="48" rx="8"/><text class="bt w" x="648.0" y="52.5" font-size="14" text-anchor="middle" dominant-baseline="central">σ₁³</text><text class="bs" x="648.0" y="68.75" font-size="12" text-anchor="middle" dominant-baseline="central">after e₁³</text></g>
+<g class="e e-arrow"><polyline class="ln s-g" points="127,60 209,60" stroke-width="1.8" fill="none"/><polygon class="ah f-g" points="209.0,60.0 200.3,63.9 200.3,56.1"/><rect class="lb" x="153.25" y="33.55" width="29.5" height="20.900000000000002" rx="4"/><text class="tl t-g" x="168.0" y="44.0" font-size="13" text-anchor="middle" dominant-baseline="central">e₁¹</text></g>
+<g class="e e-arrow"><polyline class="ln s-g" points="319,60 401,60" stroke-width="1.8" fill="none"/><polygon class="ah f-g" points="401.0,60.0 392.3,63.9 392.3,56.1"/><rect class="lb" x="345.25" y="33.55" width="29.5" height="20.900000000000002" rx="4"/><text class="tl t-g" x="360.0" y="44.0" font-size="13" text-anchor="middle" dominant-baseline="central">e₁²</text></g>
+<g class="e e-arrow"><polyline class="ln s-g" points="511,60 593,60" stroke-width="1.8" fill="none"/><polygon class="ah f-g" points="593.0,60.0 584.3,63.9 584.3,56.1"/><rect class="lb" x="537.25" y="33.55" width="29.5" height="20.900000000000002" rx="4"/><text class="tl t-g" x="552.0" y="44.0" font-size="13" text-anchor="middle" dominant-baseline="central">e₁³</text></g></svg></div><figcaption><b>Figure 0.</b> The local history of p₁. Each event moves the process from one local state to the next.</figcaption></figure>
+<h4>Global states</h4>
+<p>A <b>global state</b> Σ is one local state from each process, written Σ = (σ₁, …, σₙ). The shorthand Σ²³ means that p₁ has executed 2 events and p₂ has executed 3. The superscripts are counts, one per process, and not powers.</p>
+<div class="scroll"><table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>e₁³</td><td>The third event of p₁</td></tr>
+<tr><td>σ₁³</td><td>The local state of p₁ just after its third event</td></tr>
+<tr><td>Σ</td><td>A global state, made of one local state per process</td></tr>
+<tr><td>Σ²³</td><td>The global state after 2 events of p₁ and 3 events of p₂</td></tr>
+<tr><td>Φ</td><td>A predicate that is true or false in a global state</td></tr>
+<tr><td>χ₁,₀</td><td>The state of the channel from p₁ to p₀ (used in Section 13)</td></tr>
+</tbody></table></div>
+<h4>Cuts</h4>
+<p>A <b>cut</b> takes the first few events of every process. It is written as a tuple giving the last event included for each process, so the cut (5, 2, 4) contains the first five events of p₁, two of p₂ and four of p₃. The last included events form the <b>frontier</b> of the cut, and every cut has a corresponding global state.</p>
+<figure class="dia"><div class="dw"><svg viewBox="0 0 760 330" role="img" aria-label="Cut C is (5, 2, 4) and cut C′ is (3, 2, 6), redrawn from Figure 2 of the paper. Everything to the left of a line is included in that cut." style="min-width:560px"><g class="e e-arrow"><polyline class="ln s-m" points="104.85,70 210.15,260" stroke-width="1.4" fill="none"/><polygon class="ah f-m" points="210.2,260.0 203.0,254.6 209.4,251.1"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="132.14999999999998,165 235.5,70" stroke-width="1.4" fill="none"/><polygon class="ah f-m" points="235.5,70.0 231.9,78.2 227.0,72.8"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="262.79999999999995,260 368.09999999999997,70" stroke-width="1.4" fill="none"/><polygon class="ah f-m" points="368.1,70.0 367.3,78.9 360.9,75.4"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="315.45,260 473.4,165" stroke-width="1.4" fill="none"/><polygon class="ah f-m" points="473.4,165.0 468.3,172.3 464.5,166.1"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="473.4,70 578.6999999999999,165" stroke-width="1.4" fill="none"/><polygon class="ah f-m" points="578.7,165.0 570.2,162.2 575.1,156.8"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="578.6999999999999,70 684.0,260" stroke-width="1.4" fill="none"/><polygon class="ah f-m" points="684.0,260.0 676.8,254.6 683.2,251.1"/></g>
+<polyline class="ln s-n" points="48,70 740,70" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="24" y="70.0" font-size="14" font-weight="700" text-anchor="middle" dominant-baseline="central">p₁</text></g>
+<polyline class="ln s-n" points="104.85,64 104.85,76" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="104.85" y="51.0" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">e₁¹</text></g>
+<polyline class="ln s-n" points="235.5,64 235.5,76" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="235.5" y="51.0" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">e₁²</text></g>
+<polyline class="ln s-n" points="368.09999999999997,64 368.09999999999997,76" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="368.09999999999997" y="51.0" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">e₁³</text></g>
+<polyline class="ln s-n" points="473.4,64 473.4,76" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="473.4" y="51.0" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">e₁⁴</text></g>
+<polyline class="ln s-n" points="578.6999999999999,64 578.6999999999999,76" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="578.6999999999999" y="51.0" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">e₁⁵</text></g>
+<polyline class="ln s-n" points="709.35,64 709.35,76" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="709.35" y="51.0" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">e₁⁶</text></g>
+<polyline class="ln s-n" points="48,165 740,165" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="24" y="165.0" font-size="14" font-weight="700" text-anchor="middle" dominant-baseline="central">p₂</text></g>
+<polyline class="ln s-n" points="132.14999999999998,159 132.14999999999998,171" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="132.14999999999998" y="185.0" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">e₂¹</text></g>
+<polyline class="ln s-n" points="473.4,159 473.4,171" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="473.4" y="146.0" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">e₂²</text></g>
+<polyline class="ln s-n" points="578.6999999999999,159 578.6999999999999,171" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="596.6999999999999" y="146.0" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">e₂³</text></g>
+<polyline class="ln s-n" points="48,260 740,260" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="24" y="260.0" font-size="14" font-weight="700" text-anchor="middle" dominant-baseline="central">p₃</text></g>
+<polyline class="ln s-n" points="91.2,254 91.2,266" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="91.2" y="280.0" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">e₃¹</text></g>
+<polyline class="ln s-n" points="210.15,254 210.15,266" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="210.15" y="280.0" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">e₃²</text></g>
+<polyline class="ln s-n" points="262.79999999999995,254 262.79999999999995,266" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="262.79999999999995" y="280.0" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">e₃³</text></g>
+<polyline class="ln s-n" points="315.45,254 315.45,266" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="315.45" y="280.0" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">e₃⁴</text></g>
+<polyline class="ln s-n" points="526.05,254 526.05,266" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="526.05" y="280.0" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">e₃⁵</text></g>
+<polyline class="ln s-n" points="684.0,254 684.0,266" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="684.0" y="280.0" font-size="12.5" font-weight="500" text-anchor="middle" dominant-baseline="central">e₃⁶</text></g>
+<polyline class="ln s-r" points="420.75,30 420.75,70 526.05,165 717.15,260 717.15,296" stroke-width="2.6" fill="none"/>
+<g class="e e-text"><text class="tx t-r" x="420.75" y="18.0" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">cut C′</text></g>
+<polyline class="ln s-t" points="645.0,30 645.0,70 539.7,165 420.75,260 420.75,296" stroke-width="2.6" fill="none"/>
+<g class="e e-text"><text class="tx t-t" x="645.0" y="18.0" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">cut C</text></g></svg></div><figcaption><b>Figure 0.</b> Cut C is (5, 2, 4) and cut C′ is (3, 2, 6), redrawn from Figure 2 of the paper. Everything to the left of a line is included in that cut.</figcaption></figure>
+<h4>Runs</h4>
+<p>A <b>run</b> puts all the events of the computation into one total order that keeps each process’s own events in order. One computation can have many runs. A run on its own does not have to be a possible execution, because it may still place a receive before the matching send. Section 6 adds the condition that rules this out.</p>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>What does the cut (3, 2, 6) contain?</summary><p>The first three events of p₁, the first two of p₂ and the first six of p₃. Its frontier is e₁³, e₂² and e₃⁶, and its global state is (σ₁³, σ₂², σ₃⁶).</p></details>
+<details class="qa"><summary>What is the difference between σ and Σ?</summary><p>σ is the state of a single process. Σ is the state of the whole system, with one σ from each process.</p></details>
+</div></div></div></section>
+
+<section class="ch" id="e" data-nav="6 · Consistency">
+<h2><span>6</span>Consistency</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>A picture that shows an effect must also show its cause.</li><li>If a snapshot says that a letter has been received, it cannot also say that the letter was never sent.</li></ul></div>
+<p>Section 6 explains a failure that the paper demonstrates in Section 5, so that example comes first.</p>
+<h4>How cut C′ comes about</h4>
+<p>In the simplest active strategy, the monitor p₀ sends every process a state enquiry, and each process replies with its current local state. The points at which the enquiries are received define a cut.</p>
+<p>Nobody chooses that cut. The enquiries arrive at different times while the processes keep running, so each reply is true when it is sent, but the replies describe different moments.</p>
+<h4>The ghost deadlock</h4>
+<p>Read the messages of Figure 1 as requests and responses. A client that has sent a request stays blocked until the response arrives, so a cycle of waiting processes is a deadlock. The monitor detects one in three steps:</p>
+<ol>
+<li>Each process records the requests it has received and not yet answered.</li>
+<li>The monitor builds the <b>waits-for graph</b> WFG<sup>+</sup>, with an edge from i to j when pⱼ has received a request from pᵢ and has not yet responded.</li>
+<li>The predicate Φ is “WFG<sup>+</sup> contains a cycle”.</li>
+</ol>
+<p>On cut C′ this check finds a cycle through all three processes and reports a deadlock. An observer who could see the whole system would never find one, so the paper calls it a <b>ghost deadlock</b>.</p>
+<h4>The same check on cut C</h4>
+<p>Cut C uses the same computation and the same predicate, and it gives the right answer. The predicate was never at fault. What differs is the global state it was applied to.</p>
+<h4>Consistent cuts</h4>
+<div class="fx">A cut C is consistent when <b>(e ∈ C) ∧ (e′ → e) ⇒ e′ ∈ C</b></div>
+<p>In words: if an event is in the cut, and another event causally precedes it, then that other event must be in the cut too. The symbol ∧ means “and”, and ⇒ means “implies”.</p>
+<p>Cut C′ breaks the rule. It contains the receive e₃⁶, and e₁⁵ → e₃⁶ because e₁⁵ sent that message, but C′ stops at e₁³ and leaves e₁⁵ out. One failure of this kind is enough to make a cut inconsistent.</p>
+<p>On a diagram the rule becomes a visual test, which looks only at the arrows that cross the cut. The slant of the line does not matter.</p>
+<figure class="dia"><div class="dw"><svg viewBox="0 0 740 220" role="img" aria-label="The visual test for a cut. An arrow may leave the left side of the line. An arrow that enters the left side from the right makes the cut inconsistent." style="min-width:560px"><polyline class="ln s-n" points="45,60 345,60" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="22" y="60.0" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">pᵢ</text></g>
+<polyline class="ln s-n" points="45,150 345,150" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="22" y="150.0" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">pⱼ</text></g>
+<polyline class="ln s-t" points="190,30 190,180" stroke-width="2.6" fill="none"/>
+<g class="e e-arrow"><polyline class="ln s-v" points="120,60 270,147" stroke-width="2.2" fill="none"/><polygon class="ah f-v" points="270.0,147.0 260.0,145.9 264.1,138.8"/></g>
+<g class="e e-text"><text class="tx t-v" x="120" y="42.0" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="central">send</text></g>
+<g class="e e-text"><text class="tx t-v" x="270" y="170.0" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="central">receive</text></g>
+<g class="e e-text"><text class="tx t-t" x="195" y="204.0" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">in transit at the cut: allowed</text></g>
+<polyline class="ln s-n" points="425,60 725,60" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="402" y="60.0" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">pᵢ</text></g>
+<polyline class="ln s-n" points="425,150 725,150" stroke-width="1.6" fill="none"/>
+<g class="e e-text"><text class="tx t-n" x="402" y="150.0" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">pⱼ</text></g>
+<polyline class="ln s-r" points="510,30 510,60 640,150 640,180" stroke-width="2.6" fill="none"/>
+<g class="e e-arrow"><polyline class="ln s-v" points="570,60 595,147" stroke-width="2.2" fill="none"/><polygon class="ah f-v" points="595.0,147.0 588.5,139.3 596.4,137.0"/></g>
+<g class="e e-text"><text class="tx t-v" x="570" y="42.0" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="central">send</text></g>
+<g class="e e-text"><text class="tx t-v" x="595" y="170.0" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="central">receive</text></g>
+<g class="e e-text"><text class="tx t-r" x="575" y="204.0" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">received but never sent: impossible</text></g></svg></div><figcaption><b>Figure 0.</b> The visual test for a cut. An arrow may leave the left side of the line. An arrow that enters the left side from the right makes the cut inconsistent.</figcaption></figure>
+<p>A <b>consistent global state</b> is one that corresponds to a consistent cut. These are exactly the states that could occur during a run. A <b>consistent run</b> is one in which e appears before e′ whenever e → e′, and it passes only through consistent global states.</p>
+<h4>The lattice of global states</h4>
+<p>All the consistent global states of a computation can be arranged in a <b>lattice</b>. Each step down executes one more event, so each row is a <b>level</b>, the total number of events executed so far. Every path from the top to the bottom is one possible consistent run.</p>
+<p>The lattice below belongs to the two-process computation in Figure 3 of the paper. Each message removes some of the states that would otherwise be possible.</p>
+<p>When two events are concurrent, the lattice forks and shows both orders. Both leave the same evidence behind, so nothing inside the system can tell which path the real execution took. Only an outside observer who sees everything could know.</p>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Why is C′ inconsistent when every reply in it was true?</summary><p>The replies are true at different moments. p₃ reports a request from p₁ that p₁, in the state it reported, has not sent yet. No single moment can contain both states.</p></details>
+<details class="qa"><summary>Is a slanted cut always inconsistent?</summary><p>No. Cut C is slanted and consistent. A cut is inconsistent only when a message is received on its left and sent on its right.</p></details>
+<details class="qa"><summary>Why is Σ⁵³ in the lattice but Σ⁵² is not?</summary><p>e₁⁵ receives the message sent by e₂³. If p₁ has executed 5 events, then p₂ must have executed at least 3. Σ⁵² would contain the receive without the send.</p></details>
+</div></div>
+<div class="lab" id="w5poll"><div class="bar"><span class="ttl">Asking each process for its state</span></div><canvas style="--h:400px"></canvas><div class="stp"></div></div>
+<div class="lab" id="wwfg"><div class="bar"><span class="ttl">Checking for deadlock</span><div class="tabs" data-k="k"><button data-v="cp" class="on">cut C′</button><button data-v="c">cut C</button></div></div><canvas style="--h:540px"></canvas><div class="stp"></div></div>
+<div class="lab" id="wlat"><div class="bar"><span class="ttl">From a computation to its lattice</span></div><canvas style="--h:610px"></canvas><div class="stp"></div></div>
+</div></section>
+
+<section class="ch" id="f" data-nav="13.1 · Snapshot protocols">
+<h2><span>13.1</span>Snapshot protocols</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>If everyone took their photo at the same instant, the picture would be consistent.</li><li>Without a shared clock, a message can play the part of the instant: anything a process sends after its photo travels behind that message.</li></ul></div>
+<p>A snapshot protocol is an active strategy that only ever constructs consistent global states. The paper starts with a version that needs a real-time clock and then removes the unrealistic assumptions one at a time, ending with the Chandy-Lamport protocol. Channels are assumed to be <b>FIFO</b> in this section, so messages on one channel arrive in the order they were sent.</p>
+<h4>Channel states</h4>
+<p>The <b>channel state</b> χᵢ,ⱼ is the set of messages that pᵢ has sent to pⱼ and pⱼ has not yet received. The letter is the Greek chi, and the subscripts read “from, to”.</p>
+<p>A channel state can be worked out from the two local states, if those record every message sent and received. Recording it separately is a convenience: the local states stay small, and predicates become simpler to write. A message is placed according to where its send and receive fall relative to each process’s own recording:</p>
+<div class="scroll"><table><thead><tr><th>Sent</th><th>Received</th><th>Where it appears</th></tr></thead><tbody>
+<tr><td>Before the sender records</td><td>Before the receiver records</td><td>In both local states</td></tr>
+<tr><td>Before the sender records</td><td>After the receiver records</td><td>In the channel state χ</td></tr>
+<tr><td>After the sender records</td><td>After the receiver records</td><td>Not in the snapshot</td></tr>
+<tr><td>After the sender records</td><td>Before the receiver records</td><td>Never happens in these protocols; it would make the cut inconsistent</td></tr>
+</tbody></table></div>
+<p>INᵢ is the set of processes with a channel into pᵢ, and OUTᵢ is the set of processes that pᵢ has a channel to. Each process records its own state and the state of every incoming channel.</p>
+<h4>Protocol 1: a real-time clock</h4>
+<ol>
+<li>p₀ sends “take snapshot at tₛₛ” to all processes, choosing tₛₛ far enough ahead that everyone receives the message in time.</li>
+<li>When the clock RC reads tₛₛ, each process records its local state, sends an empty message on every outgoing channel, and starts recording its incoming channels. It does this before executing any other event.</li>
+<li>When a message with a timestamp of tₛₛ or later arrives on a channel, the process stops recording that channel. What it recorded is the channel state.</li>
+</ol>
+<p>The empty messages guarantee <b>liveness</b>. A process that had nothing more to send would otherwise leave its neighbours recording forever, because no message with a late enough timestamp would arrive.</p>
+<p>The cut is consistent because an event is included exactly when RC(e) &lt; tₛₛ. A cause always has an earlier clock value than its effect, which the paper calls the <b>clock condition</b>, so whenever an effect is included, its cause is included too.</p>
+<h4>Replacing the clock with logical clocks</h4>
+<p>The clock condition is the only property of RC that the argument needs, and logical clocks satisfy it as well. Two details have to be repaired before they can be used.</p>
+<p><b>A logical clock can skip values.</b> “When LC = t do S” may never fire, because a receive can move the clock past t. Even if the clock does reach t, the event that took it there has already been executed. The paper therefore tests before each event:</p>
+<ul>
+<li>If e is an internal or send event and LC is t − 2, execute e and then start S. The event brings the clock to t − 1, so the first event of S is stamped t.</li>
+<li>If e receives a message stamped t or later and LC is less than t − 1, put the message back on the channel, set LC to t − 1 and start S. The receive happens afterwards.</li>
+</ul>
+<figure class="dia"><div class="dw"><svg viewBox="0 0 760 330" role="img" aria-label="Making S run at logical time t, here with t equal to 6. Top: the clock can jump over 6. Middle and bottom: the two rules bring the clock to 5 first, so the first event of S is stamped 6." style="min-width:560px"><rect class="z z-g" x="460" y="14" width="68" height="300" rx="12"/>
+<text class="zl t-g" x="494.0" y="31" text-anchor="middle">t is 6</text>
+<g class="e e-text"><text class="tx t-n" x="16" y="94.0" font-size="13" font-weight="700" text-anchor="start" dominant-baseline="central">Problem</text></g>
+<g class="e e-text"><text class="tx t-m" x="16" y="112.0" font-size="11" font-weight="500" text-anchor="start" dominant-baseline="central">a receive can jump</text></g>
+<g class="e e-box"><rect class="b b-n" x="206" y="82" width="48" height="36" rx="8"/><text class="bt w" x="230.0" y="100.0" font-size="14" text-anchor="middle" dominant-baseline="central">3</text></g>
+<g class="e e-box"><rect class="b b-n" x="294" y="82" width="48" height="36" rx="8"/><text class="bt w" x="318.0" y="100.0" font-size="14" text-anchor="middle" dominant-baseline="central">4</text></g>
+<g class="e e-box"><rect class="b b-n" x="382" y="82" width="48" height="36" rx="8"/><text class="bt w" x="406.0" y="100.0" font-size="14" text-anchor="middle" dominant-baseline="central">5</text></g>
+<g class="e e-box"><rect class="b b-r d" x="470" y="82" width="48" height="36" rx="8"/><text class="bt w" x="494.0" y="100.0" font-size="14" text-anchor="middle" dominant-baseline="central">skip</text></g>
+<g class="e e-box"><rect class="b b-n" x="558" y="82" width="48" height="36" rx="8"/><text class="bt w" x="582.0" y="100.0" font-size="14" text-anchor="middle" dominant-baseline="central">7</text></g>
+<g class="e e-arrow"><polyline class="ln s-r" points="406,80 420,58 568,58 582,79" stroke-width="1.8" fill="none"/><polygon class="ah f-r" points="582.0,79.0 573.9,73.9 580.4,69.6"/></g>
+<g class="e e-text"><text class="tx t-r" x="616" y="92.0" font-size="11.5" font-weight="500" text-anchor="start" dominant-baseline="central">message stamped 6</text><text class="tx t-r" x="616" y="106.95" font-size="11.5" font-weight="500" text-anchor="start" dominant-baseline="central">moves the clock to 7</text></g>
+<g class="e e-text"><text class="tx t-n" x="16" y="186.0" font-size="13" font-weight="700" text-anchor="start" dominant-baseline="central">Rule 1</text></g>
+<g class="e e-text"><text class="tx t-m" x="16" y="204.0" font-size="11" font-weight="500" text-anchor="start" dominant-baseline="central">internal or send event</text></g>
+<g class="e e-box"><rect class="b b-n" x="294" y="174" width="48" height="36" rx="8"/><text class="bt w" x="318.0" y="192.0" font-size="14" text-anchor="middle" dominant-baseline="central">4</text></g>
+<g class="e e-box"><rect class="b b-n" x="382" y="174" width="48" height="36" rx="8"/><text class="bt w" x="406.0" y="192.0" font-size="14" text-anchor="middle" dominant-baseline="central">5</text></g>
+<g class="e e-box"><rect class="b b-t" x="470" y="174" width="48" height="36" rx="8"/><text class="bt w" x="494.0" y="192.0" font-size="14" text-anchor="middle" dominant-baseline="central">S</text></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="318,172 332,150 392,150 406,171" stroke-width="1.8" fill="none"/><polygon class="ah f-m" points="406.0,171.0 397.9,165.9 404.4,161.6"/><rect class="lb" x="345.08102465371866" y="131.525" width="33.0" height="18.950000000000003" rx="4"/><text class="tl t-m" x="361.58102465371866" y="141.0" font-size="11.5" text-anchor="middle" dominant-baseline="central">do e</text></g>
+<g class="e e-arrow"><polyline class="ln s-t" points="406,172 420,150 480,150 494,171" stroke-width="1.8" fill="none"/><polygon class="ah f-t" points="494.0,171.0 485.9,165.9 492.4,161.6"/></g>
+<g class="e e-text"><text class="tx t-n" x="16" y="274.0" font-size="13" font-weight="700" text-anchor="start" dominant-baseline="central">Rule 2</text></g>
+<g class="e e-text"><text class="tx t-m" x="16" y="292.0" font-size="11" font-weight="500" text-anchor="start" dominant-baseline="central">receive stamped t or later</text></g>
+<g class="e e-box"><rect class="b b-n" x="206" y="262" width="48" height="36" rx="8"/><text class="bt w" x="230.0" y="280.0" font-size="14" text-anchor="middle" dominant-baseline="central">3</text></g>
+<g class="e e-box"><rect class="b b-n" x="382" y="262" width="48" height="36" rx="8"/><text class="bt w" x="406.0" y="280.0" font-size="14" text-anchor="middle" dominant-baseline="central">5</text></g>
+<g class="e e-box"><rect class="b b-t" x="470" y="262" width="48" height="36" rx="8"/><text class="bt w" x="494.0" y="280.0" font-size="14" text-anchor="middle" dominant-baseline="central">S</text></g>
+<g class="e e-box"><rect class="b b-n" x="646" y="262" width="48" height="36" rx="8"/><text class="bt w" x="670.0" y="280.0" font-size="14" text-anchor="middle" dominant-baseline="central">9+</text></g>
+<g class="e e-arrow"><polyline class="ln s-g" points="230,260 244,238 392,238 406,259" stroke-width="1.8" fill="none"/><polygon class="ah f-g" points="406.0,259.0 397.9,253.9 404.4,249.6"/><rect class="lb" x="260.83102465371866" y="219.525" width="113.5" height="18.950000000000003" rx="4"/><text class="tl t-g" x="317.58102465371866" y="229.0" font-size="11.5" text-anchor="middle" dominant-baseline="central">set clock to t − 1</text></g>
+<g class="e e-arrow"><polyline class="ln s-t" points="406,260 420,238 480,238 494,259" stroke-width="1.8" fill="none"/><polygon class="ah f-t" points="494.0,259.0 485.9,253.9 492.4,249.6"/></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="494,260 508,238 656,238 670,259" stroke-width="1.8" fill="none"/><polygon class="ah f-m" points="670.0,259.0 661.9,253.9 668.4,249.6"/><rect class="lb" x="542.0810246537187" y="219.525" width="79.0" height="18.950000000000003" rx="4"/><text class="tl t-m" x="581.5810246537187" y="229.0" font-size="11.5" text-anchor="middle" dominant-baseline="central">then receive</text></g></svg></div><figcaption><b>Figure 0.</b> Making S run at logical time t, here with t equal to 6. Top: the clock can jump over 6. Middle and bottom: the two rules bring the clock to 5 first, so the first event of S is stamped 6.</figcaption></figure>
+<p><b>p₀ cannot choose a suitable time.</b> It has no way of knowing how far the other clocks will advance while its message is travelling. The paper assumes a value <b>ω</b> (omega) so large that no logical clock can reach it through the normal update rules.</p>
+<h4>Protocol 2: logical clocks</h4>
+<ol>
+<li>p₀ sends “take snapshot at ω” to all processes and then sets its own clock to ω.</li>
+<li>When its clock reads ω, each process records its state, sends empty messages and starts recording, as in Protocol 1.</li>
+<li>A message stamped ω or later closes the channel it arrives on, also as before.</li>
+</ol>
+<p>The empty messages now have a second job. They carry timestamps of at least ω, so they push the clock of every process they reach to ω. Because the network is strongly connected, every process gets there eventually.</p>
+<p>Assuming that ω exists still means placing bounds on process speeds and message delays, which an asynchronous system does not have.</p>
+<h4>Protocol 3: Chandy-Lamport</h4>
+<p>Between receiving “take snapshot at ω” and receiving the first empty message, a process does nothing for the protocol. The announcement can therefore be dropped, and the first empty message can serve as the signal to record.</p>
+<p>Other empty messages may exist for other purposes, so this one is given a unique value, <b>“take snapshot”</b>. It is the first message a process sends after recording, and channels are FIFO, so its position in the channel separates earlier messages from later ones. Timestamps are no longer needed, and the last use of clocks disappears.</p>
+<ol>
+<li>p₀ starts the protocol by sending itself a “take snapshot” message.</li>
+<li>When a process receives “take snapshot” for the first time, from p<sub>f</sub>, it records its local state and relays the message on all of its outgoing channels, with no other event in between. It sets the state of the channel from p<sub>f</sub> to empty and starts recording its other incoming channels.</li>
+<li>When “take snapshot” arrives again, from p<sub>s</sub>, the process stops recording the channel from p<sub>s</sub>. What it recorded is that channel’s state.</li>
+</ol>
+<p>A process has finished its part when “take snapshot” has arrived on every incoming channel.</p>
+<h4>The three protocols compared</h4>
+<div class="scroll"><table><thead><tr><th></th><th>Protocol 1</th><th>Protocol 2</th><th>Protocol 3</th></tr></thead><tbody>
+<tr><td>Clock</td><td>Real-time clock RC</td><td>Logical clocks LC</td><td>None</td></tr>
+<tr><td>A process records when</td><td>RC reads tₛₛ</td><td>LC reads ω</td><td>The first “take snapshot” arrives</td></tr>
+<tr><td>A channel closes when</td><td>A message stamped tₛₛ or later arrives</td><td>A message stamped ω or later arrives</td><td>“Take snapshot” arrives on it</td></tr>
+<tr><td>Remaining assumption</td><td>Shared clock, bounded delays and speeds</td><td>A value ω that no clock reaches</td><td>None beyond FIFO channels and strong connectivity</td></tr>
+</tbody></table></div>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Why is message m in χ₁,₀ and not in σ₀?</summary><p>m arrives after p₀ has recorded its state, so σ₀ cannot contain it. p₁ sent m before recording, so σ₁ says that it was sent. The message was in transit between the two, and the channel state is where that is kept.</p></details>
+<details class="qa"><summary>In Protocol 3, why is the first channel always recorded as empty?</summary><p>“Take snapshot” is the first message the sender sends after recording. With FIFO channels, everything it sent earlier on that channel has already arrived, so nothing can still be in transit there.</p></details>
+<details class="qa"><summary>Why does “take snapshot” have to be a unique value?</summary><p>Without timestamps, a plain empty message could not be told apart from an empty message sent for some other reason. The unique value makes it recognizable.</p></details>
+</div></div>
+<div class="lab" id="wp1"><div class="bar"><span class="ttl">Protocol 1 step by step</span></div><canvas style="--h:360px"></canvas><div class="stp"></div><div class="read"></div></div>
+<div class="lab" id="wp2"><div class="bar"><span class="ttl">Protocol 2 step by step</span></div><canvas style="--h:360px"></canvas><div class="stp"></div><div class="read"></div></div>
+<div class="lab" id="wp3"><div class="bar"><span class="ttl">Protocol 3 step by step</span></div><canvas style="--h:360px"></canvas><div class="stp"></div><div class="read"></div></div>
+</div></section>
+
+<section class="ch" id="g" data-nav="13.2 · Properties of snapshots">
+<h2><span>13.2</span>Properties of snapshots</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>A snapshot is more like a panorama than a photo. Its parts are recorded at different moments and stitched together.</li><li>The finished picture may match no real moment, but it always lies on a possible route from the state where the snapshot started to the state where it ended.</li></ul></div>
+<h4>Three states to keep apart</h4>
+<ul>
+<li><b>Σᵃ</b> is the global state in which the protocol is initiated.</li>
+<li><b>Σˢ</b> is the global state the protocol constructs. This is the snapshot.</li>
+<li><b>Σᶠ</b> is the global state in which the protocol terminates.</li>
+</ul>
+<p>The result of this section is that <b>Σᵃ ⇝ Σˢ ⇝ Σᶠ</b>. The arrow ⇝ means that the state on its right is reachable from the state on its left.</p>
+<h4>A snapshot the run never passed through</h4>
+<p>The paper applies Chandy-Lamport to the computation of Figure 3. The protocol starts in Σ²¹ and ends in Σ⁵⁵, and it constructs Σ²³, with message m recorded in the channel from p₂ to p₁. The run that the system followed goes from Σ²¹ to Σ⁵⁵ without ever visiting Σ²³.</p>
+<h4>Prerecording and postrecording events</h4>
+<p>Let e₁* and e₂* be the moments when p₁ and p₂ first receive “take snapshot” and record their states. An event is <b>prerecording</b> if it happens before its own process records, and <b>postrecording</b> otherwise.</p>
+<p>The labels are relative to each process. p₁ records early and p₂ records late, so a postrecording event of p₁ can come before a prerecording event of p₂ in the run.</p>
+<h4>Reordering the run</h4>
+<p>The proof takes the real run r and swaps neighbouring events until every prerecording event comes first. The run that results, R, passes through the snapshot, because the snapshot contains exactly the prerecording events.</p>
+<h4>Why every swap is allowed</h4>
+<p>Take two neighbours in the run, a postrecording event e followed by a prerecording event e′. They could not be swapped if e → e′, because the effect would then come before its cause. The proof assumes e → e′ and reaches a contradiction in both possible cases:</p>
+<ol>
+<li><b>Both events are on the same process.</b> e comes after that process recorded, and e′ comes after e, so e′ would also be postrecording.</li>
+<li><b>e sends a message and e′ receives it.</b> The sender recorded its state and sent “take snapshot” before executing e. The channel is FIFO, so “take snapshot” arrives first and the receiver records before e′. Again e′ would be postrecording.</li>
+</ol>
+<p>So e never causally precedes e′, and the swap always gives another consistent run. The swaps exist only in the proof. The system itself never reorders anything, and the real run was consistent from the start.</p>
+<h4>What the result is good for</h4>
+<p>A <b>stable</b> predicate stays true once it becomes true, as deadlock does. Section 14.1 of the paper uses the result above to draw two conclusions about such a Φ:</p>
+<div class="scroll"><table><thead><tr><th>In the snapshot Σˢ</th><th>What follows</th></tr></thead><tbody>
+<tr><td>Φ is true</td><td>Φ is true in Σᶠ, the state where the protocol ended</td></tr>
+<tr><td>Φ is false</td><td>Φ was false in Σᵃ, the state where the protocol started</td></tr>
+</tbody></table></div>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>If the system never passed through Σˢ, how is that different from the inconsistent cut C′?</summary><p>Σˢ is consistent, so the system could have passed through it if the same events had been timed differently. C′ could not occur in any execution, because it contains a message that was received but never sent.</p></details>
+<details class="qa"><summary>Which part of the proof depends on FIFO channels?</summary><p>The second case. If a message could overtake “take snapshot”, a postrecording send could be received by a process that had not recorded yet, and the pair could not be swapped.</p></details>
+<details class="qa"><summary>Is the original run inconsistent before the swaps?</summary><p>No. It is what really happened, so it is consistent. The swaps keep it consistent while moving it onto a path that goes through Σˢ.</p></details>
+</div></div>
+<div class="lab" id="wf10"><div class="bar"><span class="ttl">The recorded state and the real states</span></div><canvas style="--h:440px"></canvas><div class="stp"></div></div>
+<div class="lab" id="wswap"><div class="bar"><span class="ttl">Swapping events until the run meets the snapshot</span></div><canvas style="--h:510px"></canvas><div class="stp"></div></div>
+</div></section>
+
+<section class="syn" id="syn"><h2>Summary</h2>
+<div class="scroll"><table><thead><tr><th>Idea</th><th>What to remember</th></tr></thead><tbody>
+<tr><td>Asynchronous system</td><td>There are no bounds on message delays or process speeds, so nobody can observe the whole system at one instant.</td></tr>
+<tr><td>Causal precedence</td><td>e → e′ holds along one process, from a send to its receive, and through chains of these. Events with no arrow either way are concurrent.</td></tr>
+<tr><td>Cut</td><td>The first few events of every process. Each cut has a global state.</td></tr>
+<tr><td>Consistent cut</td><td>If an event is in the cut, so is everything that causally precedes it. No arrow enters the left side from the right.</td></tr>
+<tr><td>Ghost deadlock</td><td>A cycle found in an inconsistent global state. The check was right, but the state could never have occurred.</td></tr>
+<tr><td>Lattice</td><td>All consistent global states. Each top-to-bottom path is a possible run, and nobody inside the system can tell which one happened.</td></tr>
+<tr><td>Chandy-Lamport</td><td>On the first “take snapshot”, record the state and relay the message. On each later one, close the channel it arrived on.</td></tr>
+<tr><td>Snapshot property</td><td>Σᵃ ⇝ Σˢ ⇝ Σᶠ. The snapshot is reachable from the start, and the end is reachable from the snapshot.</td></tr>
+</tbody></table></div></section>
+<section class="ch" id="papers" data-nav="Required papers"><h2 class="pph">Required papers</h2><p class="sub">The reading these notes cover.</p><div class="txt papers"><ol><li><span class="pt">Consistent Global States of Distributed Systems: Fundamental Concepts and Mechanisms</span> <a href="https://pages.cs.wisc.edu/~remzi/Classes/739/Papers/BM93.pdf" target="_blank" rel="noopener">PDF ↗</a><br><span class="pm">Babaoğlu, Marzullo · 1993 · partial: the CS 7210 syllabus assigns Sections 4, 6 and 13</span></li></ol><p class="pm">These notes also cover Sections 1–3 as background and the example from Section 5 that Section 6 explains. “Partial” means the syllabus assigns only part of the paper.</p></div></section>
+</main><nav class="pn" id="pn" aria-label="Previous and next subsection"></nav><footer class="foot2"><a href="overview.html">← Course overview</a><span>DC visual notes · CS 7210</span></footer></div></div><script>const FLAT=[{"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "a", "code": "1", "name": "Introduction", "s": "introduction"}, {"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "b", "code": "2", "name": "Asynchronous systems", "s": "asynchronous-systems"}, {"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "c", "code": "3", "name": "Distributed computations", "s": "distributed-computations"}, {"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "d", "code": "4", "name": "Global states, cuts and runs", "s": "global-states-cuts-and-runs"}, {"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "e", "code": "6", "name": "Consistency", "s": "consistency"}, {"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "f", "code": "13.1", "name": "Snapshot protocols", "s": "snapshot-protocols"}, {"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "g", "code": "13.2", "name": "Properties of snapshots", "s": "properties-of-snapshots"}, {"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "syn", "code": "", "name": "Summary", "s": "summary"}, {"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "papers", "code": "", "name": "Required papers", "s": "papers"}];const SITE_TITLE="DC visual notes";const THEME_KEY="dc-vn-theme";const PLACE={"w3": "Space-time diagrams", "w5poll": "How cut C\u2032 comes about", "wwfg-cp": "The ghost deadlock", "wwfg-c": "The same check on cut C", "wlat": "The lattice of global states", "wp1": "Protocol 1", "wp2": "Protocol 2", "wp3": "Protocol 3", "wf10": "A snapshot the run never passed through", "wswap": "Reordering the run"};</script><script>const SEARCH=[{"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "a", "s": "introduction", "code": "1", "name": "Introduction", "h": "Why global states are hard to see", "sub": "", "k": "The global state problem Global Predicate Evaluation Two strategies Intuition: global state Obsolete Incomplete Inconsistent Global Predicate Evaluation Active Passive"}, {"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "b", "s": "asynchronous-systems", "code": "2", "name": "Asynchronous systems", "h": "Asynchronous distributed systems", "sub": "", "k": "The system model Strongly connected networks What asynchronous means Intuition: reliable out of order strongly connected Figure 0."}, {"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "c", "s": "distributed-computations", "code": "3", "name": "Distributed computations", "h": "Distributed computations", "sub": "", "k": "Events and local histories Causal precedence Space-time diagrams Intuition: events e₁³ local history global history concurrent"}, {"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "d", "s": "global-states-cuts-and-runs", "code": "4", "name": "Global states, cuts and runs", "h": "Global states, cuts and runs", "sub": "", "k": "Local states Global states Cuts Runs Intuition: local state Figure 0. global state cut frontier run"}, {"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "e", "s": "consistency", "code": "6", "name": "Consistency", "h": "Consistency", "sub": "", "k": "How cut C′ comes about The ghost deadlock The same check on cut C Consistent cuts The lattice of global states Intuition: waits-for graph ghost deadlock (e ∈ C) ∧ (e′ → e) ⇒ e′ ∈ C Figure 0. consistent global state consistent run lattice level"}, {"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "f", "s": "snapshot-protocols", "code": "13.1", "name": "Snapshot protocols", "h": "Snapshot protocols", "sub": "", "k": "Channel states Protocol 1: a real-time clock Replacing the clock with logical clocks Protocol 2: logical clocks Protocol 3: Chandy-Lamport The three protocols compared Intuition: FIFO channel state liveness clock condition A logical clock can skip values. Figure 0. p₀ cannot choose a suitable time. “take snapshot”"}, {"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "g", "s": "properties-of-snapshots", "code": "13.2", "name": "Properties of snapshots", "h": "Properties of snapshots", "sub": "", "k": "Three states to keep apart A snapshot the run never passed through Prerecording and postrecording events Reordering the run Why every swap is allowed What the result is good for Intuition: Σᵃ Σˢ Σᶠ Σᵃ ⇝ Σˢ ⇝ Σᶠ prerecording postrecording Both events are on the same process. e sends a message and e′ receives it. stable"}, {"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "syn", "s": "summary", "code": "", "name": "Summary", "h": "Consistent Global States — summary", "sub": "Summary table: Asynchronous system, Causal precedence, Cut, Consistent cut, Ghost deadlock, Lattice, Chandy-Lamport, Snapshot property", "k": "cuts and runs ghost deadlock consistent cuts lattice of global states Chandy-Lamport snapshots"}, {"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "papers", "s": "papers", "code": "", "name": "Required papers", "h": "Required papers", "sub": "The reading these notes cover.", "k": ""}];</script><script>/* Visual notes — tiny canvas + knob toolkit (no dependencies) */
+const K = (() => {
+  /* ---------- layout: one lab per tab, inline with the notes, collapsible ---------- */
+  (function layout() {
+    if (!document.body || !document.body.dataset.lesson) return;
+    const PL = (typeof PLACE !== 'undefined') ? PLACE : {};
+    const words = t => (t || '').toLowerCase().replace(/&amp;/g, '&').match(/[a-z0-9][a-z0-9\-']+/g) || [];
+    const STOP = new Set(['the', 'and', 'of', 'a', 'an', 'in', 'on', 'to', 'for', 'with', 'one', 'two', 'by', 'at', 'is', 'vs', 'how', 'why', 'what']);
+    const wrap = (labEl, title) => {
+      const d = document.createElement('details'); d.className = 'labx'; d.open = true;
+      const sm = document.createElement('summary'); sm.innerHTML = title;
+      d.append(sm, labEl); return d;
+    };
+    const endOfBlock = h => { let n = h.nextElementSibling;
+      while (n && !(n.tagName === 'H4' || n.matches('details.qa, details.wk, figure.dia, .walk, .fx'))) n = n.nextElementSibling; return n; };
+    document.querySelectorAll('main section.ch').forEach(sec => {
+      const txt = sec.querySelector('.txt'); if (!txt) return;
+      const labs = [...sec.querySelectorAll(':scope .lab')];
+      const heads = () => [...txt.querySelectorAll(':scope > h4')];
+      const firstTail = () => txt.querySelector(':scope > details.qa, :scope > figure.dia, :scope > details.wk, :scope > .walk');
+      labs.forEach(lab => {
+        const ttl = lab.querySelector('.bar .ttl'); const base = ttl ? ttl.textContent.trim() : 'Lab';
+        const tabs = lab.querySelector('.bar .tabs[data-k]');
+        const parts = [];
+        if (tabs) {
+          [...tabs.querySelectorAll('button[data-v]')].forEach(btn => {
+            const c = lab.cloneNode(true), v = btn.dataset.v;
+            c.id = lab.id + '-' + v; c.dataset.cloneOf = lab.id; c.dataset.fix = tabs.dataset.k + '=' + v;
+            c.querySelector('.bar .tabs[data-k]').remove();
+            parts.push({ el: c, key: c.id, title: tabs.querySelectorAll("button[data-v]").length>1?`${base}: ${btn.textContent.trim()}`:base, q: btn.textContent + ' ' + base });
+          });
+          lab.remove();
+        } else parts.push({ el: lab, key: lab.id, title: base, q: base });
+        parts.forEach(pt => {
+          const t = pt.el.querySelector('.bar .ttl'); if (t) t.remove();
+          const bar = pt.el.querySelector('.bar'); if (bar && !bar.children.length) bar.remove();
+          const box = wrap(pt.el, pt.title);
+          let anchor = null; const want = PL[pt.key];
+          const hs = heads();
+          if (want === 'end') anchor = null;
+          else if (want) anchor = hs.find(h => h.textContent.toLowerCase().includes(want.toLowerCase())) || null;
+          else {
+            const q = new Set(words(pt.q).filter(w => !STOP.has(w))); let best = 0;
+            hs.forEach(h => { const sc = words(h.textContent).filter(w => q.has(w)).length; if (sc > best) { best = sc; anchor = h; } });
+          }
+          const before = anchor ? endOfBlock(anchor) : firstTail();
+          if (before) before.before(box); else txt.append(box);
+        });
+      });
+      /* one numbering for every figure in the section, animations and step-through diagrams alike, in reading order */
+      const code = ((sec.querySelector('h2 span') || {}).textContent || '').trim();
+      if (code) { let n = 0;
+        txt.querySelectorAll('details.labx, figure.dia').forEach(el => { n++; const lab = `Figure ${code}.${n}.`;
+          if (el.matches('details.labx')) { const sm = el.querySelector(':scope > summary'); sm.innerHTML = `<b class="fno">${lab}</b> ` + sm.innerHTML; }
+          else { const fc = el.querySelector('figcaption'); if (fc) { const b = fc.querySelector('b'); if (b && /^Figure /.test(b.textContent)) b.textContent = lab; else fc.insertAdjacentHTML('afterbegin', `<b>${lab}</b> `); } }
+        }); }
+    });
+  })();
+  const root = document.documentElement;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const P = {};
+  const names = ['bg', 'ink', 'mute', 'line', 'card', 'panel', 'edge', 'sage', 'sageink', 'blue', 'red', 'teal', 'gold', 'violet'];
+  const labs = [];
+  function pal() {
+    const cs = getComputedStyle(root);
+    names.forEach(n => P[n] = cs.getPropertyValue('--' + n).trim());
+    labs.forEach(s => s.dirty = true);
+  }
+  pal();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', pal);
+  new MutationObserver(pal).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
+  /* light / dark toggle: saved choice wins, otherwise follow the system */
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : sysDark.matches;
+  function syncBtns() { const d = isDark(); document.querySelectorAll('[data-theme-toggle]').forEach(b => { b.setAttribute('aria-label', d ? 'Switch to light mode' : 'Switch to dark mode'); b.setAttribute('aria-pressed', d); const l = b.querySelector('.tl'); if (l) l.textContent = d ? 'Light' : 'Dark'; b.classList.toggle('dk', d); }); }
+  addEventListener('DOMContentLoaded', () => { syncBtns(); document.querySelectorAll('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark'; root.dataset.theme = next; try { localStorage.setItem(typeof THEME_KEY !== 'undefined' ? THEME_KEY : 'vn-theme', next); } catch (e) { } syncBtns(); })); });
+  sysDark.addEventListener('change', syncBtns);
+
+  /* search palette: navbar button or Cmd/Ctrl+K */
+  addEventListener('DOMContentLoaded', () => {
+    if (typeof SEARCH === 'undefined') return;
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    document.querySelectorAll('.sbx .mk').forEach(e => e.textContent = mac ? '⌘' : 'Ctrl ');
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const dlg = document.createElement('div'); dlg.className = 'pal'; dlg.hidden = true;
+    dlg.innerHTML = `<div class="pal-bg" data-close></div><div class="pal-box" role="dialog" aria-modal="true" aria-label="Search topics">
+      <div class="pal-in"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <input type="search" placeholder="Search topics, e.g. cut, lattice, channel state" aria-label="Search topics" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pal-list"><kbd>esc</kbd></div>
+      <ul class="pal-list" id="pal-list" role="listbox"></ul><div class="pal-ft"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div></div>`;
+    document.body.appendChild(dlg);
+    const inp = dlg.querySelector('input'), list = dlg.querySelector('.pal-list');
+    const here = document.body.dataset.lesson;
+    const docs = SEARCH.map(d => ({ d, t: (d.h + ' ' + d.name).toLowerCase(), all: (d.num + ' ' + d.lt + ' ' + d.code + ' ' + d.h + ' ' + d.name + ' ' + d.sub + ' ' + d.k).toLowerCase() }));
+    let res = [], sel = 0, last = null;
+    const mark = (txt, ws) => { let h = esc(txt); ws.forEach(w => { if (w.length > 1) h = h.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>'); }); return h; };
+    function run() {
+      const q = inp.value.trim().toLowerCase(), ws = q.split(/\s+/).filter(Boolean);
+      if (!ws.length) res = docs.slice().sort((a, b) => (b.d.l === here) - (a.d.l === here));
+      else res = docs.filter(x => ws.every(w => x.all.includes(w))).map(x => ({ ...x, s: ws.reduce((s, w) => s + (x.t.includes(w) ? 10 : 0) + (x.d.k.toLowerCase().includes(w) ? 3 : 0) + (x.d.sub.toLowerCase().includes(w) ? 2 : 0), 0) + (x.d.l === here ? 1 : 0) })).sort((a, b) => b.s - a.s);
+      sel = 0;
+      list.innerHTML = res.length ? res.slice(0, 60).map((x, i) => { const d = x.d; const snip = d.sub.length > 150 ? d.sub.slice(0, 150) + '…' : d.sub;
+        return `<li role="option" id="po${i}" data-i="${i}"><a href="${d.l === here ? '' : d.l + '.html'}#${d.s || d.id}"><span class="pb">${esc(d.code || 'Σ')}</span><span class="pt"><b>${mark(d.h, ws)}</b><small>${esc(d.num)} · ${esc(d.lt)}</small>${snip ? `<span class="ps">${mark(snip, ws)}</span>` : ''}</span></a></li>`; }).join('')
+        : `<li class="pal-none">No subsection mentions “${esc(inp.value.trim())}”. Try a shorter word.</li>`;
+      hl();
+    }
+    function hl() { list.querySelectorAll('li[data-i]').forEach(li => { const on = +li.dataset.i === sel; li.classList.toggle('on', on); li.setAttribute('aria-selected', on); if (on) li.scrollIntoView({ block: 'nearest' }); }); inp.setAttribute('aria-activedescendant', res.length ? 'po' + sel : ''); }
+    function open() { if (!dlg.hidden) return; last = document.activeElement; dlg.hidden = false; document.documentElement.classList.add('pal-on'); inp.value = ''; run(); inp.focus(); setTimeout(() => inp.focus(), 0); }
+    function close() { if (dlg.hidden) return; dlg.hidden = true; document.documentElement.classList.remove('pal-on'); if (last && last.focus) last.focus(); }
+    function go() { const a = list.querySelector(`li[data-i="${sel}"] a`); if (a) { close(); a.click(); } }
+    inp.addEventListener('input', run);
+    inp.addEventListener('keydown', e => {
+      const n = Math.min(res.length, 60);
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (n) { sel = (sel + 1) % n; hl(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (n) { sel = (sel - 1 + n) % n; hl(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); go(); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+      e.stopPropagation();
+    });
+    list.addEventListener('mousemove', e => { const li = e.target.closest('li[data-i]'); if (li && +li.dataset.i !== sel) { sel = +li.dataset.i; hl(); } });
+    list.addEventListener('click', e => { if (e.target.closest('a')) close(); });
+    dlg.addEventListener('click', e => { if (e.target.hasAttribute('data-close')) close(); });
+    document.querySelectorAll('[data-search-open]').forEach(b => b.addEventListener('click', open));
+    addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); e.stopPropagation(); dlg.hidden ? open() : close(); }
+      else if (e.key === '/' && dlg.hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); open(); }
+    }, true);
+  });
+
+  /* animated step-by-step walkthroughs */
+  addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('details.wk').forEach(wk => {
+      const lis = [...wk.querySelectorAll('.wks > li')], svg = wk.querySelector('svg'), pos = wk.querySelector('.wpos'), ab = wk.querySelector('[data-w=auto]');
+      const els = svg ? [...svg.querySelectorAll('g.e')] : [];
+      let i = 0, timer = null;
+      function show(j) {
+        i = Math.max(0, Math.min(lis.length - 1, j));
+        lis.forEach((li, k) => { li.classList.toggle('on', k === i); li.classList.toggle('past', k < i); });
+        if (svg) {
+          const hot = els.filter(e => (e.dataset.s || '').split(' ').includes(String(i)));
+          svg.classList.toggle('act', hot.length > 0);
+          els.forEach(e => e.classList.toggle('hot', hot.includes(e)));
+          svg.classList.remove('pulse'); void svg.getBoundingClientRect(); svg.classList.add('pulse');
+        }
+        if (pos) pos.textContent = `step ${i + 1} / ${lis.length}`;
+        const q = k => wk.querySelector(`[data-w=${k}]`); if (q('next')) { q('next').disabled = i >= lis.length - 1; q('prev').disabled = q('first').disabled = i === 0; }
+      }
+      const stop = () => { clearInterval(timer); timer = null; if (ab) ab.textContent = 'Autoplay'; };
+      wk.querySelector('.wkc').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return; const a = b.dataset.w;
+        if (a === 'first') { stop(); show(0); } if (a === 'prev') { stop(); show(i - 1); } if (a === 'next') { stop(); show(i + 1); }
+        if (a === 'auto') { if (timer) return stop(); if (i >= lis.length - 1) show(0); ab.textContent = 'Pause';
+          timer = setInterval(() => { if (i >= lis.length - 1) return stop(); show(i + 1); }, reduce ? 4000 : 2800); }
+      });
+      lis.forEach((li, k) => li.addEventListener('click', () => { stop(); show(k); }));
+      wk.addEventListener('toggle', () => { if (!wk.open) stop(); });
+      show(0);
+    });
+  });
+
+  /* ---------- drawing helpers ---------- */
+  function A(col, a) {
+    if (!col) return col;
+    if (col[0] === '#') {
+      let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join('');
+      const n = parseInt(h, 16);
+      return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+    }
+    return col;
+  }
+  /* motion state shared by the drawing helpers */
+  const M = { T: 0, dt: 0.016, busy: false };
+  function rgba(col) {
+    if (!col || typeof col !== 'string') return null;
+    if (col[0] === '#') { let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join(''); if (h.length !== 6) return null; const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, 1]; }
+    const m = col.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(',').map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1];
+  }
+  const css = v => `rgba(${v[0] | 0},${v[1] | 0},${v[2] | 0},${+v[3].toFixed(3)})`;
+  const memo = new WeakMap();
+  /* ease a colour toward its target, remembered per box position, so state changes fade instead of snapping */
+  function tween(c, key, target) {
+    if (reduce) return target; const tv = rgba(target); if (!tv) return target;
+    let m = memo.get(c); if (!m) { m = new Map(); memo.set(c, m); }
+    const e = m.get(key); if (!e) { m.set(key, { v: tv.slice(), g: M.gen }); return target; }
+    e.g = M.gen; const k = 1 - Math.exp(-M.dt / 0.09); let far = false;
+    for (let i = 0; i < 4; i++) { const d = tv[i] - e.v[i]; e.v[i] += d * k; if (Math.abs(d) > (i === 3 ? 0.01 : 1.5)) far = true; }
+    if (far) M.busy = true; else e.v = tv.slice();
+    return css(e.v);
+  }
+  M.gen = 0;
+  function rr(c, x, y, w, h, r = 8) {
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); else c.rect(x, y, w, h);
+  }
+  function txt(c, s, x, y, o = {}) {
+    c.font = `${o.w || 500} ${o.size || 12}px Inter,system-ui,sans-serif`;
+    c.fillStyle = o.col || P.ink; c.textAlign = o.align || 'center'; c.textBaseline = o.base || 'middle';
+    /* a step label written as "3  text" gets its number in a circle, like the numbered arrows */
+    const m = typeof s === 'string' && /^(\d{1,2})\s{2}(.+)$/.exec(s);
+    if (!m) { c.fillText(s, x, y); return; }
+    const sz = o.size || 12, r = Math.max(7.5, sz * 0.72), rest = m[2], tw = c.measureText(rest).width, W = 2 * r + 5 + tw, al = o.align || 'center';
+    const x0 = al === 'center' ? x - W / 2 : al === 'right' || al === 'end' ? x - W : x, cy = o.base === 'bottom' ? y - r : o.base === 'top' ? y + r : y, col = o.col || P.ink;
+    c.beginPath(); c.arc(x0 + r, cy, r, 0, Math.PI * 2); c.fillStyle = 'rgba(0,0,0,0.18)'; c.fill(); c.strokeStyle = col; c.lineWidth = 1.4; c.stroke();
+    c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${Math.max(9, sz - 1.5)}px Inter,system-ui,sans-serif`; c.fillText(m[1], x0 + r, cy + 0.5);
+    c.font = `${o.w || 500} ${sz}px Inter,system-ui,sans-serif`; c.textAlign = 'left'; c.fillText(rest, x0 + 2 * r + 5, cy);
+  }
+  function lum(col) {
+    let r, g, b, a = 1; const bg = isDark() ? 0.08 : 0.95;
+    if (col[0] === '#') { let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join(''); const n = parseInt(h, 16); r = n >> 16 & 255; g = n >> 8 & 255; b = n & 255; }
+    else { const m = col.match(/[\d.]+/g); if (!m) return 0; [r, g, b] = m.map(Number); a = m[3] != null ? +m[3] : 1; }
+    const L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; return a * L + (1 - a) * bg;
+  }
+  function box(c, x, y, w, h, o = {}) {
+    const key = `${Math.round(x)}|${Math.round(y)}|${Math.round(w)}|${Math.round(h)}`;
+    rr(c, x, y, w, h, o.r ?? 8);
+    if (o.fill !== false) { c.fillStyle = tween(c, 'f' + key, o.fill || P.card); c.fill(); }
+    if (o.stroke !== false) { const sc = tween(c, 's' + key, o.stroke || P.line); c.strokeStyle = sc; c.lineWidth = o.lw || 1.5; c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]);
+      }
+    let lc = o.col || P.ink;
+    /* white text on a light chip (gold, teal, green in the dark theme) is hard to read: switch to dark text when the chip is light */
+    if ((lc === '#fff' || lc === '#ffffff') && o.fill) { const L = lum(o.fill); if (L > 0.42) lc = '#1d1b17'; }
+    if (o.label != null) txt(c, o.label, x + w / 2, y + h / 2 + (o.sub ? -7 : 0), { col: lc, size: o.size || 13, w: o.label && /^\d{1,2}\s{2}/.test(o.label) ? 700 : 600 });
+    if (o.sub) txt(c, o.sub, x + w / 2, y + h / 2 + 10, { col: o.subcol || P.mute, size: o.subsize || 11 });
+  }
+  function line(c, x1, y1, x2, y2, col, lw = 1.5, dash) {
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2);
+    c.strokeStyle = col || P.mute; c.lineWidth = lw; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]);
+  }
+  function arrow(c, x1, y1, x2, y2, col, lw = 1.5, dash) {
+    line(c, x1, y1, x2, y2, col, lw, dash);
+    const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 1.5;
+    c.beginPath(); c.moveTo(x2, y2);
+    c.lineTo(x2 - s * Math.cos(a - .45), y2 - s * Math.sin(a - .45));
+    c.lineTo(x2 - s * Math.cos(a + .45), y2 - s * Math.sin(a + .45));
+    c.closePath(); c.fillStyle = col || P.mute; c.fill();
+  }
+  function dot(c, x, y, r, col, stroke) {
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = col; c.fill();
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1.5; c.stroke(); }
+  }
+  /* a message: an arrow that grows along a path from its sender to its receiver (no free-flying dots) */
+  function send(c, pts, t, col, label, o = {}) {
+    if (pts.length === 2 && Array.isArray(pts[0]) === false) pts = [pts];
+    let L = 0; const seg = [];
+    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+    let d = clamp(t, 0, 1) * L; const part = [pts[0]];
+    for (let i = 0; i < seg.length && d > 0; i++) { if (d >= seg[i]) { part.push(pts[i + 1]); d -= seg[i]; } else { const u = d / seg[i]; part.push([lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)]); d = 0; } }
+    const lw = o.lw || 2.2; c.beginPath(); c.moveTo(part[0][0], part[0][1]); part.slice(1).forEach(p => c.lineTo(p[0], p[1]));
+    c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]);
+    if (part.length > 1) { const q = part[part.length - 1], r = part[part.length - 2], a = Math.atan2(q[1] - r[1], q[0] - r[0]), s = 6 + lw * 1.5;
+      c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0] - s * Math.cos(a - .45), q[1] - s * Math.sin(a - .45)); c.lineTo(q[0] - s * Math.cos(a + .45), q[1] - s * Math.sin(a + .45)); c.closePath(); c.fillStyle = col; c.fill(); }
+    if (label && t > .25) { const m = along(pts, o.at ?? .5), wd = label.length * 6.2 + 14; c.save(); c.globalAlpha = Math.min(1, (t - .25) * 3);
+      box(c, m[0] - wd / 2 + (o.dx || 0), m[1] - 10 + (o.dy ?? -14), wd, 20, { label, fill: col, stroke: false, col: '#fff', size: 10, r: 5 }); c.restore(); }
+  }
+  /* a numbered step marker for message sequences */
+  function num(c, x, y, n, col, faded) { c.beginPath(); c.arc(x, y, 10, 0, Math.PI * 2); c.fillStyle = faded ? P.panel : col; c.fill(); c.strokeStyle = col; c.lineWidth = 1.5; c.stroke(); txt(c, String(n), x, y, { size: 10.5, w: 700, col: faded ? col : '#fff' }); }
+  /* polyline with an arrowhead, for messages that already happened */
+  function path(c, pts, col, lw = 1.8, dash) { c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); const q = pts[pts.length - 1], r = pts[pts.length - 2]; arrow(c, r[0], r[1], q[0], q[1], col, lw); }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+  /* position along polyline pts at t∈[0,1] */
+  function along(pts, t) {
+    let L = 0; const seg = [];
+    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+    let d = clamp(t, 0, 1) * L;
+    for (let i = 0; i < seg.length; i++) {
+      if (d <= seg[i] || i === seg.length - 1) { const u = seg[i] ? d / seg[i] : 0; return [lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)]; }
+      d -= seg[i];
+    }
+    return pts[pts.length - 1];
+  }
+  /* seeded random for reproducible sims */
+  function rng(seed = 1) { let s = seed >>> 0; return () => ((s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 >>> 0) % 1e6) / 1e6; }
+
+  /* ---------- lab: a widget with canvas + knobs ---------- */
+  function fanout(id, spec, fn) {
+    if (typeof id !== 'string') return null;
+    const cl = [...document.querySelectorAll(`[data-clone-of="${id}"]`)];
+    if (!cl.length) return null;
+    let first; cl.forEach(c => { const s = fn(c, Object.assign({}, spec)); first = first || s; }); return first || true;
+  }
+  function lab(id, spec) {
+    const fo = fanout(id, spec, lab); if (fo) return fo === true ? undefined : fo;
+    const el = typeof id === 'string' ? document.getElementById(id) : id;
+    if (!el) return;
+    const cv = el.querySelector('canvas'), c = cv.getContext('2d');
+    if (!cv.parentElement.classList.contains('cvw')) { const wr = document.createElement('div'); wr.className = 'cvw'; cv.before(wr); wr.appendChild(cv); }
+    const S = Object.assign({ el, c, w: 0, h: 0, t: 0, k: {}, playing: !reduce, dirty: true, vis: false, act: {} }, spec);
+    const fmt = (i) => {
+      const v = +i.value, f = i.dataset.f;
+      let s = f === '%' ? Math.round(v * 100) + '%' : f ? v.toFixed(+f) : String(v);
+      if (i.dataset.map) s = i.dataset.map.split('|')[v - (+i.min || 0)] ?? s;
+      return s + (i.dataset.u || '');
+    };
+    function read() {
+      el.querySelectorAll('input[name],select[name]').forEach(i => {
+        S.k[i.name] = i.type === 'checkbox' ? i.checked : (i.type === 'range' || i.type === 'number') ? +i.value : i.value;
+        const o = i.closest('label')?.querySelector('output'); if (o) o.textContent = fmt(i);
+      });
+      el.querySelectorAll('.tabs[data-k]').forEach(t => { S.k[t.dataset.k] = t.querySelector('.on')?.dataset.v; });
+      if (el.dataset.fix) { const [fk, fv] = el.dataset.fix.split('='); S.k[fk] = fv; }
+    }
+    S.read = read;
+    S.set = (name, v) => { const i = el.querySelector(`[name="${name}"]`); if (i) { if (i.type === 'checkbox') i.checked = v; else i.value = v; read(); } };
+    el.addEventListener('input', e => { if (!e.target.name) return; read(); S.change && S.change(e.target.name); S.dirty = true; });
+    el.querySelectorAll('.tabs[data-k] button').forEach(b => b.addEventListener('click', () => {
+      b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      read(); S.change && S.change(b.parentElement.dataset.k); S.dirty = true;
+    }));
+    const pb = el.querySelector('.play');
+    const sync = () => { if (pb) pb.textContent = S.playing ? 'Pause' : 'Play'; };
+    if (pb) pb.addEventListener('click', () => { S.playing = !S.playing; sync(); });
+    S.pause = () => { S.playing = false; sync(); };
+    S.resume = () => { S.playing = true; sync(); };
+    el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { const f = S.act[b.dataset.act]; f && f.call(S, b); S.dirty = true; }));
+    let last = '';
+    const rd = el.querySelector('.read');
+    S.out = html => { if (rd && html !== last) { rd.innerHTML = html; last = html; } };
+    function fit() {
+      const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+      if (!r.width) return;
+      cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+      c.setTransform(d, 0, 0, d, 0, 0); S.w = r.width; S.h = r.height; S.dirty = true;
+      S.resize && S.resize();
+    }
+    const ro = new ResizeObserver(fit); ro.observe(cv);
+    const io = new IntersectionObserver(es => { S.vis = es[0].isIntersecting; }, { rootMargin: '120px' }); io.observe(el);
+    read(); sync(); fit();
+    S.init && S.init();
+    labs.push(S);
+    return S;
+  }
+
+
+  /* ---------- steps: a scripted, reversible animation ----------
+     spec.build(k) -> [{cap, ...state}]  (rebuilt when a knob changes)
+     spec.draw(c,w,h,F,Pv,t,i)  F = current frame, Pv = previous frame, t = 0..1 transition */
+  function steps(id, spec) {
+    const fo = fanout(id, spec, steps); if (fo) return fo === true ? undefined : fo;
+    const el = typeof id === 'string' ? document.getElementById(id) : id; if (!el) return;
+    let host = el.querySelector('.stp');
+    if (!host) { host = document.createElement('div'); host.className = 'stp'; el.querySelector('canvas').after(host); }
+    host.innerHTML = `<div class="cap" aria-live="polite"></div><div class="sc"><button data-s="first" title="First step" aria-label="First step">⏮</button><button data-s="prev" aria-label="Previous step">◀ Back</button><button data-s="next" class="pri" aria-label="Next step">Next ▶</button><button data-s="auto" aria-label="Autoplay">Autoplay</button><input type="range" min="0" value="0" aria-label="Step"><span class="pos"></span></div>`;
+    const cap = host.querySelector('.cap'), rng_ = host.querySelector('input'), pos = host.querySelector('.pos'), ab = host.querySelector('[data-s=auto]');
+    let S;
+    const go = (j, anim = true) => {
+      j = clamp(j, 0, S.frames.length - 1); if (j !== S.i + 1) anim = false; S.prevI = anim ? S.i : j; S.i = j; S.tt = anim ? 0 : 1; S.acc = 0;
+      const F = S.frames[S.i]; cap.innerHTML = `<b>${S.i + 1}.</b> ${F.cap || ''}`; if (anim && !reduce) { cap.classList.remove('fx'); void cap.offsetWidth; cap.classList.add('fx'); } rng_.value = S.i; pos.textContent = `step ${S.i + 1} / ${S.frames.length}`; { const last = S.i >= S.frames.length - 1; host.querySelector('[data-s=next]').disabled = last; host.querySelector('[data-s=prev]').disabled = host.querySelector('[data-s=first]').disabled = S.i === 0; }
+      if (S.i >= S.frames.length - 1 && S.auto) { S.auto = false; ab.textContent = 'Autoplay'; }
+      spec.stat && S.out(spec.stat.call(S, F, S.i, S.frames) || ''); S.dirty = true;
+    };
+    const rebuild = (keep) => { const old = S.i || 0; S.frames = spec.build.call(S, S.k); rng_.max = S.frames.length - 1; go(keep ? Math.min(old, S.frames.length - 1) : 0, false); };
+    S = lab(el, Object.assign({}, spec, {
+      playing: true, i: 0, prevI: 0, tt: 1, acc: 0, auto: false,
+      init() { S = this; spec.init && spec.init.call(this); rebuild(false); },
+      change(k) { spec.change && spec.change.call(this, k); if (k !== 'speed') rebuild(spec.keep && spec.keep.includes(k)); },
+      tick(dt) { if (this.tt < 1) this.tt = Math.min(1, this.tt + dt / (spec.dur || 0.8)); if (this.auto) { this.acc += dt; if (this.acc > (spec.dwell || 1.9) && this.tt >= 1) go(this.i + 1); } spec.tick && spec.tick.call(this, dt); },
+      draw(c, w, h) { const F = this.frames[this.i], Pv = this.frames[this.prevI] || F; spec.draw.call(this, c, w, h, F, Pv, ease(this.tt), this.i); if (this.tt < 1) this.dirty = true; }
+    }));
+    if (!S) return;
+    S.go = go; S.rebuild = rebuild;
+    host.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.s;
+      if (a === 'first') go(0, false); if (a === 'prev') go(S.i - 1); if (a === 'next') go(S.i + 1);
+      if (a === 'auto') { if (S.i >= S.frames.length - 1) go(0, false); S.auto = !S.auto; ab.textContent = S.auto ? 'Pause' : 'Autoplay'; } });
+    rng_.addEventListener('input', e => { e.stopPropagation(); go(+rng_.value, false); });
+    el.tabIndex = 0;
+    el.addEventListener('keydown', e => { if (e.target.closest('input,select')) return; if (e.key === 'ArrowRight') { go(S.i + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') { go(S.i - 1); e.preventDefault(); } });
+    return S;
+  }
+  /* layout helper: interpolate a point between frames */
+  const mixp = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(.05, (now - prev) / 1000); prev = now; M.T = now / 1000; M.dt = dt;
+    for (const S of labs) {
+      if (!S.vis || !S.w) continue;
+      if (S.playing) { const sp = S.k.speed ?? 1; S.t += dt * sp; S.tick && S.tick(dt * sp); S.dirty = true; }
+      if (S.dirty) {
+        S.dirty = false; const c = S.c; M.gen++; M.busy = false;
+        c.clearRect(0, 0, S.w, S.h);
+        try { S.draw && S.draw(c, S.w, S.h); } catch (e) { console.error(S.el.id, e); }
+        if (M.busy) S.dirty = true;
+        const mm = memo.get(c); if (mm && mm.size > 400) for (const [k, e] of mm) if (M.gen - e.g > 3) mm.delete(k);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* sidebar tree, one subsection at a time, progress */
+  addEventListener('DOMContentLoaded', () => {
+    const pg = document.body.dataset.lesson;
+    if (!pg) return;
+    const ld = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
+    const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+    const side = document.getElementById('side'), scrim = document.getElementById('scrim'), sbt = document.getElementById('sbt');
+    const secs = [...document.querySelectorAll('main section.ch, main section.syn')];
+    const ids = secs.map(x => x.id), all = new URLSearchParams(location.search).has('all');
+    const flat = typeof FLAT !== 'undefined' ? FLAT : [];
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    document.querySelectorAll('.fh').forEach(b => b.addEventListener('click', () => {
+      const f = b.parentElement, o = !f.classList.contains('open'); f.classList.toggle('open', o); b.setAttribute('aria-expanded', o);
+    }));
+    const drawer = o => { side.classList.toggle('open', o); scrim.classList.toggle('on', o); sbt.setAttribute('aria-expanded', o); };
+    sbt.addEventListener('click', () => drawer(!side.classList.contains('open')));
+    scrim.addEventListener('click', () => drawer(false));
+    addEventListener('keydown', e => { if (e.key === 'Escape') drawer(false); });
+    side.addEventListener('click', e => { if (e.target.closest('.fl')) drawer(false); });
+    const card = (x, dir) => x ? `<a class="${dir}" href="${x.l === pg ? '' : x.l + '.html'}#${x.s || x.id}"><small>${dir === 'pv' ? '← Previous' : 'Next →'}</small><b>${x.l === pg ? '' : esc(x.num) + ' · '}${esc(x.name)}</b></a>`
+      : `<a class="${dir}" href="overview.html"><small>${dir === 'pv' ? '← Back' : 'Done →'}</small><b>Course overview</b></a>`;
+    const slug = {}, unslug = {};
+    flat.forEach(x => { if (x.l === pg && x.s) { slug[x.id] = x.s; unslug[x.s] = x.id; } });
+    function show(h, jump) {
+      if (!secs.length) return;
+      let id = unslug[h] || h;
+      if (!ids.includes(id)) id = ids[0];
+      const want = slug[id] || id;
+      if (h !== want) history.replaceState(null, '', location.pathname + location.search + '#' + want);
+      const cur = secs.find(x => x.id === id);
+      if (!all) secs.forEach(x => { x.hidden = x !== cur; });
+      document.querySelectorAll('.fl').forEach(a => { const on = a.dataset.k === pg + '#' + id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+      const fi = flat.findIndex(x => x.l === pg && x.id === id), me = flat[fi];
+      document.getElementById('crumb').textContent = me ? (me.code ? me.code + ' · ' : '') + me.name : '';
+      document.getElementById('pn').innerHTML = all ? '' : card(flat[fi - 1], 'pv') + card(flat[fi + 1], 'nx');
+      if (me) document.title = `${me.num} ${me.name} · ${typeof SITE_TITLE !== 'undefined' ? SITE_TITLE : ''}`;
+      if (jump) scrollTo({ top: 0, behavior: 'instant' });
+    }
+    addEventListener('hashchange', () => show(location.hash.slice(1), true));
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    show(location.hash.slice(1), false);
+    if (!all) { scrollTo({ top: 0, behavior: 'instant' }); addEventListener('load', () => scrollTo({ top: 0, behavior: 'instant' })); }
+    const on = side.querySelector('.fl.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  });
+
+  return { P, A, rr, txt, box, line, arrow, send, num, path, dot, lerp, clamp, ease, along, rng, lab, steps, mixp, reduce };
+})();
+</script><script>{
+
+const SUB='₀₁₂₃', SUP='⁰¹²³⁴⁵⁶';
+const E_=(p,k)=>'e'+SUB[p]+SUP[k], SG=(a,b)=>'Σ'+SUP[a]+SUP[b];
+const {P,A,txt,box,line,send,num,dot,lerp,clamp}=K;
+const pr=(i,s,t)=>s<i?1:s===i?t:0;
+const scale=(w,u0,u1,L=62,R=26)=>u=>L+(u-u0)/(u1-u0)*(w-L-R);
+const proc=(c,w,y,name)=>{line(c,46,y,w-12,y,P.edge,1.6); txt(c,name,12,y,{align:'left',size:14,w:700});};
+const tick=(c,x,y,lab,up,col,b,dx=0)=>{line(c,x,y-6,x,y+6,col||P.ink,b?2.4:1.6); txt(c,lab,x+dx,y+(up?-17:18),{size:12.5,w:b?700:500,col:col||P.ink});};
+const go=(c,a,b,p,col,lw=1.8,dash)=>{if(p>0.01)send(c,[a,b],p,col,null,{lw,dash});};
+const tag=(c,s,x,y,col,size=11)=>{c.font=`700 ${size}px Inter,system-ui,sans-serif`; const m=/^(\d)\s{2}(.*)/.exec(s), wd=c.measureText(m?m[2]:s).width+(m?30:10); K.rr(c,x-wd/2,y-10,wd,20,5); c.fillStyle=P.panel; c.fill(); txt(c,s,x,y,{size,w:700,col});};
+const poly=(c,pts,p,col,lw=2.6)=>{const L=[pts[0]]; for(let i=1;i<pts.length;i++){const q=clamp(p*(pts.length-1)-(i-1),0,1); if(q<=0)break; L.push([lerp(pts[i-1][0],pts[i][0],q),lerp(pts[i-1][1],pts[i][1],q)]);} c.beginPath(); L.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])); c.strokeStyle=col; c.lineWidth=lw; c.stroke();};
+const area=(c,x0,pts,col)=>{c.beginPath(); c.moveTo(x0,pts[0][1]); pts.forEach(q=>c.lineTo(q[0],q[1])); c.lineTo(x0,pts[pts.length-1][1]); c.closePath(); c.fillStyle=col; c.fill();};
+
+/* Figure 1 of the paper */
+const EV={1:[123,190,258,312,366,433],2:[137,312,366],3:[116,177,204,231,339,420]};
+const MS=[[1,1,3,2,'request',.76],[2,1,1,2,'request',.5],[3,3,1,3,'response',.24],[3,4,2,2,'request',.5],[1,4,2,3,'response',.5],[1,5,3,6,'request',.76]];
+const upE=(p,k)=>p===1||(p===2&&k===2);
+
+K.steps('w3',{dur:1,
+  build(){return [
+    {cap:'Three processes, each drawn as a horizontal line with time running to the right. The ticks are events, numbered separately on each process.'},
+    {cap:'p₁ sends a request at e₁¹, and p₃ receives it at e₃². The arrow runs from the send to the receive.'},
+    {cap:'p₂ sends a request at e₂¹, and p₁ receives it at e₁².'},
+    {cap:'p₃ answers p₁: the response leaves at e₃³ and arrives at e₁³.'},
+    {cap:'p₃ sends a request to p₂, received at e₂².'},
+    {cap:'p₁ answers p₂’s request at e₁⁴, and p₂ receives the response at e₂³.'},
+    {cap:'p₁ sends a second request to p₃, received at e₃⁶. The events e₃¹, e₃⁵ and e₁⁶ have no arrow, so they are internal.'},
+    {cap:'Causally related: a path leads from <b>e₂¹</b> to <b>e₃⁶</b>, along the arrow to p₁, along p₁’s line, and down the second arrow. So e₂¹ → e₃⁶.'},
+    {cap:'Concurrent: from <b>e₂²</b> the only way forward is to e₂³, where the path ends. Nothing connects e₂² and e₃⁶, so e₂² ∥ e₃⁶.'}];},
+  draw(c,w,h,F,Pv,t,i){const X=scale(w,105,450),Y={1:62,2:166,3:270};
+    [1,2,3].forEach(p=>proc(c,w,Y[p],'p'+SUB[p]));
+    txt(c,'time →',w-14,h-14,{align:'right',size:11,col:P.mute});
+    MS.forEach((m,k)=>{const [a,x,b,y,l,at]=m,p=pr(i,k+1,t); if(p<=0)return; const on=k+1===i, A1=[X(EV[a][x-1]),Y[a]],B1=[X(EV[b][y-1]),Y[b]];
+      go(c,A1,B1,p,on?P.blue:A(P.blue,i>6?.35:.6),on?2.6:1.7); if(p>.5&&i<7)tag(c,(k+1)+'  '+l,lerp(A1[0],B1[0],at),lerp(A1[1],B1[1],at),on?P.blue:P.mute);});
+    if(i===7){const pts=[[X(137),Y[2]],[X(190),Y[1]],[X(366),Y[1]],[X(420),Y[3]]]; poly(c,pts,t,P.teal,4.5);}
+    if(i===8)poly(c,[[X(312),Y[2]],[X(366),Y[2]]],t,P.gold,4.5);
+    [1,2,3].forEach(p=>EV[p].forEach((u,k)=>{const hot=(i===7&&((p===2&&k===0)||(p===3&&k===5)))||(i===8&&((p===2&&k===1)||(p===3&&k===5))); if(hot)dot(c,X(u),Y[p],6,i===7?P.teal:P.gold); tick(c,X(u),Y[p],E_(p,k+1),upE(p,k+1),hot?(i===7?P.teal:P.gold):P.ink,hot);}));}});
+
+/* the computation revealed up to a moment "now" */
+function comp(c,w,X,Y,now,o={}){[1,2,3].forEach(p=>proc(c,w,Y[p],'p'+SUB[p]));
+  MS.forEach(([a,x,b,y])=>{const u1=EV[a][x-1],u2=EV[b][y-1]; go(c,[X(u1),Y[a]],[X(u2),Y[b]],clamp((now-u1)/(u2-u1),0,1),A(P.blue,.5),1.6);});
+  [1,2,3].forEach(p=>EV[p].forEach((u,k)=>{const past=u<=now+.5; const r3=p===2&&k===2; tick(c,X(u),Y[p],E_(p,k+1),r3||upE(p,k+1),past?P.ink:A(P.mute,.35),false,r3?14:0);}));}
+
+K.steps('w5poll',{dur:1.4,
+  build(){return [
+    {T:245,cap:'p₀ is the monitor. It has just sent a state enquiry to each of the other three processes, all at the same time.'},
+    {T:287,cap:'The enquiry to p₁ is fast. It arrives just after e₁³, so p₁ reports σ₁³: it has received p₂’s request and has not answered it.'},
+    {T:322,cap:'The system does not pause. p₁ executes e₁⁴, which answers p₂.'},
+    {T:341,cap:'The enquiry to p₂ arrives just after e₂². p₂ reports σ₂²: it has received p₃’s request and has not answered it.'},
+    {T:424,cap:'p₁ sends a new request to p₃ at e₁⁵, and it arrives at e₃⁶.'},
+    {T:439,cap:'The enquiry to p₃ is slow. It arrives after e₃⁶, so p₃ reports σ₃⁶: it has received p₁’s new request and has not answered it.'},
+    {T:510,cut:1,cap:'p₀ combines the three replies as if they had been taken at one moment. Joining the three points gives cut C′, which is (3, 2, 6).'}];},
+  draw(c,w,h,F,Pv,t){const X=scale(w,105,515),Y={0:48,1:152,2:252,3:352},now=lerp(Pv.T,F.T,t), Q=[[1,285,338,'σ₁³'],[2,339,412,'σ₂²'],[3,437,500,'σ₃⁶']];
+    proc(c,w,Y[0],'p₀'); comp(c,w,X,Y,now);
+    Q.forEach(([p,u,r,l],k)=>{{const q=clamp((now-245)/(u-245),0,1); if(q>.01)send(c,p===3?[[X(245),Y[0]],[X(330),Y[0]+44],[X(u),Y[p]]]:[[X(245),Y[0]],[X(u),Y[p]]],q,P.gold,null,{lw:2.2});} go(c,[X(u),Y[p]],[X(r),Y[0]],clamp((now-u)/(r-u),0,1),P.teal,2,[5,4]);
+      if(now>=u)dot(c,X(u),Y[p],5.5,P.gold); if(now>=r)txt(c,l,X(r),Y[0]-17,{size:13,w:700,col:P.teal});});
+    dot(c,X(245),Y[0],5.5,P.gold); txt(c,'asks everyone',X(245),Y[0]-17,{size:11.5,w:700,col:P.gold});
+    if(F.cut){const pts=[[X(285),Y[1]-34],[X(285),Y[1]],[X(339),Y[2]],[X(437),Y[3]],[X(437),Y[3]+34]]; poly(c,pts,Pv===F?1:t,P.red,3); if(t>.8)txt(c,'cut C′',X(437)-10,Y[3]+36,{size:12.5,w:700,col:P.red,align:'right'});}
+    const ly=h-10; line(c,14,ly,40,ly,P.gold,2.2); txt(c,'state enquiry',46,ly,{align:'left',size:11,col:P.mute}); line(c,134,ly,160,ly,P.teal,2,[5,4]); txt(c,'reply',166,ly,{align:'left',size:11,col:P.mute});}});
+
+K.steps('wwfg',{dur:1,
+  build(k){const cp=k.k!=='c'; return [
+    {cap:cp?'Cut C′ stops after e₁³, e₂² and e₃⁶. The monitor looks at every request received to the left of the line.':'Cut C stops after e₁⁵, e₂² and e₃⁴. The monitor asks the same questions.'},
+    {cap:'p₁’s first request reached p₃ at e₃², and p₃ answered it at e₃³. Both are to the left of the line, so nobody is waiting and there is no edge.'},
+    {cap:cp?'p₂’s request reached p₁ at e₁². p₁ answers it at e₁⁴, which is to the <b>right</b> of the line. In this state p₂ is still waiting, which gives edge (2, 1).':'p₂’s request reached p₁ at e₁², and the answer sent at e₁⁴ is now to the <b>left</b> of the line. p₁ has responded, so there is no edge.'},
+    {cap:'p₃’s request reached p₂ at e₂², and p₂ has not answered. p₃ is waiting for p₂, which gives edge (3, 2).'},
+    {cap:cp?'p₁’s second request reached p₃ at e₃⁶, to the left of the line, and p₃ has not answered. p₁ is waiting for p₃, which gives edge (1, 3).':'p₁’s second request was sent at e₁⁵ but is received at e₃⁶, to the right of the line. p₃ has not received it yet, so there is no edge.'},
+    {cap:cp?'The three edges form a cycle: p₁ waits for p₃, p₃ waits for p₂, and p₂ waits for p₁. The monitor reports a deadlock.':'Only one edge is left. There is no cycle, and the monitor correctly reports no deadlock.'},
+    {cap:cp?'The state is impossible. The second request is received to the left of the line but sent to its right, so p₃ has a message that p₁ has not sent. The deadlock is a ghost.':'The second request crosses this cut from left to right. It has been sent and not yet received, which is an ordinary message in transit, so the cut is consistent.'}];},
+  draw(c,w,h,F,Pv,t,i){const cp=this.k.k!=='c',X=scale(w,105,450),Y={1:62,2:154,3:246},cu=cp?[285,339,437]:[400,346,285],col=cp?P.red:P.teal;
+    const pts=[[X(cu[0]),22],[X(cu[0]),Y[1]],[X(cu[1]),Y[2]],[X(cu[2]),Y[3]],[X(cu[2]),Y[3]+36]];
+    area(c,46,pts,A(col,.08)); [1,2,3].forEach(p=>proc(c,w,Y[p],'p'+SUB[p]));
+    const rq={1:[0,2],2:[1,4],3:[3],4:[5],6:[5]}[i]||[];
+    MS.forEach(([a,x,b,y],k)=>{const on=rq.includes(k); go(c,[X(EV[a][x-1]),Y[a]],[X(EV[b][y-1]),Y[b]],1,on?(i===6&&cp?P.red:MS[k][4]==='response'?P.teal:P.blue):A(P.mute,.4),on?3:1.4);});
+    [1,2,3].forEach(p=>EV[p].forEach((u,k)=>{const r3=p===2&&k===2; tick(c,X(u),Y[p],E_(p,k+1),r3||upE(p,k+1),P.ink,false,r3?14:0);}));
+    poly(c,pts,1,col,2.8); txt(c,cp?'cut C′':'cut C',X(cu[0]),12,{size:12.5,w:700,col});
+    if(i===6){const s=[X(366),Y[1]],e=[X(420),Y[3]]; let b=null; for(let q=0;q<=1;q+=.005){const px=lerp(s[0],e[0],q),py=lerp(s[1],e[1],q),cx=py<Y[2]?lerp(X(cu[0]),X(cu[1]),(py-Y[1])/(Y[2]-Y[1])):lerp(X(cu[1]),X(cu[2]),(py-Y[2])/(Y[3]-Y[2])); const d=Math.abs(px-cx); if(!b||d<b[2])b=[px,py,d];} c.beginPath(); c.arc(b[0],b[1],12,0,7); c.strokeStyle=P.gold; c.lineWidth=3; c.stroke();}
+    /* the waits-for graph */
+    const G={1:[116,348],3:[52,470],2:[180,470]}; txt(c,'waits-for graph',116,310,{size:12,w:700,col:P.mute});
+    const edges=cp?[[2,1,2],[3,2,3],[1,3,4]]:[[3,2,3]];
+    edges.forEach(([a,b,s])=>{const p=pr(i,s,t); if(p<=0)return; const d=Math.hypot(G[b][0]-G[a][0],G[b][1]-G[a][1]),ux=(G[b][0]-G[a][0])/d,uy=(G[b][1]-G[a][1])/d; go(c,[G[a][0]+ux*22,G[a][1]+uy*22],[G[b][0]-ux*23,G[b][1]-uy*23],p,cp&&i>=5?P.red:P.blue,2.6);});
+    [1,2,3].forEach(p=>{dot(c,G[p][0],G[p][1],19,P.panel,P.ink); txt(c,'p'+SUB[p],G[p][0],G[p][1],{size:13,w:700});});
+    const R=[['p₁ → p₃, first request','answered at e₃³: no edge',0],['p₂ → p₁, request',cp?'answer not included: edge (2, 1)':'answered at e₁⁴: no edge',cp],['p₃ → p₂, request','no answer: edge (3, 2)',1],['p₁ → p₃, second request',cp?'no answer: edge (1, 3)':'not received yet: no edge',cp]];
+    R.forEach(([a,b,e],k)=>{if(i<k+1)return; const y=322+k*46,on=i===k+1; c.save(); c.globalAlpha=pr(i,k+1,t); num(c,246,y+7,k+1,e?P.blue:P.mute,!on); txt(c,a,266,y,{align:'left',size:12.5,w:600}); txt(c,b,266,y+16,{align:'left',size:12,col:e?P.blue:P.mute,w:e?700:500}); c.restore();});
+    if(i>=5){const s=cp?(i===5?'cycle found: deadlock reported':'ghost deadlock: this state cannot occur'):'no cycle: no deadlock'; txt(c,s,246,h-24,{align:'left',size:13.5,w:700,col});}}});
+
+/* Figure 3 */
+const F3={1:[300,350,420,512,556,592],2:[320,397,442,488,591]},M3=[[2,1,1,2],[2,3,1,5],[1,3,2,5]];
+const why=(a,b)=>(a>=2&&b<1)?1:(a>=5&&b<3)?2:(b>=5&&a<3)?3:0;
+const RUN=[[0,0],[0,1],[1,1],[2,1],[3,1],[3,2],[4,2],[4,3],[4,4],[5,4],[6,4],[6,5]],ALT=[[0,0],[1,0],[1,1],[1,2],[2,2],[2,3],[3,3],[4,3],[5,3],[5,4],[5,5],[6,5]];
+K.steps('wlat',{dur:1.6,
+  build(){return [
+    {cap:'p₁ has 6 events and p₂ has 5. If the processes never communicated, every combination of counts would be possible. A step down to the left is an event of p₁, and a step down to the right is an event of p₂.'},
+    {cap:'The message from e₂¹ to e₁² means that p₁ cannot have executed 2 events before p₂ has executed 1. Every state with p₁ at 2 or more and p₂ at 0 is inconsistent.'},
+    {cap:'The message from e₂³ to e₁⁵ means that p₁ cannot reach 5 events before p₂ has reached 3. That removes Σ⁵¹, Σ⁵², Σ⁶¹ and Σ⁶².'},
+    {cap:'The message from e₁³ to e₂⁵ means that p₂ cannot reach 5 events before p₁ has reached 3. That removes Σ⁰⁵, Σ¹⁵ and Σ²⁵.'},
+    {cap:'What remains is the lattice of consistent global states. From Σ¹¹ either process can go next, because e₁² and e₂² are concurrent. The two routes meet again at Σ²².'},
+    {cap:'One consistent run from the paper, from Σ⁰⁰ down to Σ⁶⁵. Each step executes one event.'},
+    {cap:'Another consistent run of the same computation. Both explain everything the processes saw, so nothing inside the system can tell which one happened.'}];},
+  draw(c,w,h,F,Pv,t,i){const X=scale(w,285,606),Y={1:42,2:122};
+    [1,2].forEach(p=>proc(c,w,Y[p],'p'+SUB[p]));
+    M3.forEach(([a,x,b,y],k)=>{const on=i===k+1; go(c,[X(F3[a][x-1]),Y[a]],[X(F3[b][y-1]),Y[b]],1,on?P.red:A(P.blue,.6),on?3:1.7);});
+    [1,2].forEach(p=>F3[p].forEach((u,k)=>tick(c,X(u),Y[p],E_(p,k+1),p===1)));
+    const dx=Math.min(52,(w-70)/12.2),dy=36,cx=w/2+dx/2,N=(a,b)=>[cx+(b-a)*dx,184+(a+b)*dy],gone=(a,b)=>{const r=why(a,b); return r&&r<i;};
+    for(let a=0;a<=6;a++)for(let b=0;b<=5;b++){[[a+1,b],[a,b+1]].forEach(([x,y])=>{if(x>6||y>5)return; if(why(a,b)&&why(a,b)<=i||why(x,y)&&why(x,y)<=i)return; line(c,...N(a,b),...N(x,y),P.line,1.4);});}
+    const walk=(R,p,col,off)=>{const pts=R.map(([a,b])=>{const q=N(a,b);return [q[0]+off,q[1]];}); const L=(pts.length-1)*p,k=Math.floor(L); c.beginPath(); c.moveTo(...pts[0]); for(let j=1;j<=k;j++)c.lineTo(...pts[j]); if(k<pts.length-1)c.lineTo(lerp(pts[k][0],pts[k+1][0],L-k),lerp(pts[k][1],pts[k+1][1],L-k)); c.strokeStyle=col; c.lineWidth=5; c.lineJoin='round'; c.stroke();};
+    if(i===4)[[[1,1],[2,1],[2,2]],[[1,1],[1,2],[2,2]]].forEach((R,k)=>walk(R,t,k?P.teal:P.gold,0));
+    if(i>=5)walk(RUN,i===5?t:1,i===5?P.teal:A(P.teal,.4),0); if(i>=6)walk(ALT,t,P.gold,0);
+    const on=new Set((i===5?RUN:i===6?ALT:i===4?[[1,1],[2,1],[1,2],[2,2]]:[]).map(String));
+    for(let a=0;a<=6;a++)for(let b=0;b<=5;b++){const [x,y]=N(a,b),r=why(a,b); if(gone(a,b))continue; const now=r===i&&i>0; if(now&&t>=1&&false)continue;
+      const act=on.has(a+','+b),col=now?P.red:act?(i===6?P.gold:P.teal):P.edge; K.rr(c,x-18,y-12,36,24,7); c.fillStyle=P.panel; c.fill(); if(act||now){c.fillStyle=A(col,.16); c.fill();} c.strokeStyle=col; c.lineWidth=act||now?2:1.2; c.setLineDash(now?[4,3]:[]); c.stroke(); c.setLineDash([]); txt(c,SG(a,b),x,y,{size:12,w:act||now?700:500,col:now?P.red:P.ink});}
+    if(i>=1&&i<=3)txt(c,'removed: inconsistent',14,h-16,{align:'left',size:12,w:700,col:P.red});}});
+
+/* snapshot protocols: one engine, three configurations. Time runs 0-100 and each step moves "now" forward. */
+function snap(id,cfg){K.steps(id,{dur:1.5,build(){return cfg.steps;},
+  stat(F){return F.st||'';},
+  draw(c,w,h,F,Pv,t){const X=scale(w,0,100,70,34),Y=[66,166,266],now=lerp(Pv.T,F.T,t),S=cfg.saves,Dn=cfg.done;
+    if(S.every(s=>now>=s))area(c,46,[[X(S[0]),30],[X(S[0]),Y[0]],[X(S[1]),Y[1]],[X(S[2]),Y[2]],[X(S[2]),300]],A(P.teal,.1));
+    [0,1,2].forEach(p=>{proc(c,w,Y[p],'p'+SUB[p]); if(cfg.lc)txt(c,'LC '+cfg.lc(p,now),12,Y[p]+17,{align:'left',size:11,w:600,col:now>=S[p]?P.teal:P.mute});
+      if(now>S[p]){const x=X(S[p]); c.fillStyle=A(P.teal,.45); c.fillRect(x,Y[p]-6,X(Math.min(now,Dn[p]))-x,12);}});
+    if(cfg.vert&&now>=S[0]){line(c,X(S[0]),30,X(S[0]),300,P.gold,2.4); txt(c,'clock reads tₛₛ',X(S[0]),18,{size:12,w:700,col:P.gold});}
+    if(cfg.self){const x=X(S[0]),p=clamp((now-2)/(S[0]-2),0,1); if(p>0)go(c,[X(2),Y[0]-26],[x-6,Y[0]-6],p,P.gold,3); if(p>0)txt(c,'to itself',X(2)-8,Y[0]-38,{align:'left',size:11,w:700,col:P.gold});}
+    cfg.m.forEach(m=>{const p=clamp((now-m.u)/(m.v-m.u),0,1); if(p<=0.01)return; const a=[X(m.u),Y[m.f]],b=[X(m.v),Y[m.t]],K_={ann:[P.mute,1.8],app:[P.violet,2.6],trig:[P.gold,3.4],mark:[P.gold,1.8,[6,4]]}[m.k]; go(c,a,b,p,...K_);
+      if(m.l&&p>=Math.max(.3,(m.at??.5)+.08))tag(c,m.l,lerp(a[0],b[0],m.at??.5)+(m.dx||0),lerp(a[1],b[1],m.at??.5),K_[0],12);
+      if(m.n&&p>.5)num(c,lerp(a[0],b[0],m.at??.4),lerp(a[1],b[1],m.at??.4),m.n,K_[0]);});
+    [0,1,2].forEach(p=>{if(now>=S[p]-.2){dot(c,X(S[p]),Y[p],6.5,P.teal); const o=p===0?[8,-19,'left']:[-9,19,'right']; txt(c,'records σ'+SUB[p],X(S[p])+o[0],Y[p]+o[1],{size:12,w:700,col:P.teal,align:o[2]});} if(now>=Dn[p]-.2)txt(c,'done',X(Dn[p])+2,Y[p]+(p<2?-19:19),{size:12,w:700,col:P.teal,align:'left'});});
+    const mm=cfg.m.find(m=>m.k==='app'&&m.l==='m'); if(now>=mm.v)txt(c,'χ₁,₀ is {m}',X(mm.v)+(cfg.vert?6:14),Y[0]-19,{size:12,w:700,col:P.violet,align:'left'});
+    let lx=14; const ly=h-16; const lg=(s,col,lw,d)=>{line(c,lx,ly,lx+24,ly,col,lw,d); txt(c,s,lx+30,ly,{align:'left',size:11,col:P.mute}); c.font='500 11px Inter,system-ui,sans-serif'; lx+=44+c.measureText(s).width;};
+    if(cfg.legend)cfg.legend.forEach(l=>lg(l[0],{g:P.gold,m:P.mute,v:P.violet,t:A(P.teal,.45)}[l[1]],l[2],l[3]));}});}
+
+snap('wp1',{vert:1,saves:[45,45,45],done:[90,78,82],
+  m:[{f:0,t:1,u:5,v:10,k:'ann'},{f:0,t:2,u:5,v:19,k:'ann'},{f:1,t:0,u:22,v:32,k:'app',l:'a',at:.4,dx:-14},{f:1,t:0,u:38,v:58,k:'app',l:'m',at:.22,dx:-16},
+     {f:0,t:1,u:45,v:56,k:'mark'},{f:0,t:2,u:45,v:82,k:'mark'},{f:1,t:0,u:45,v:72,k:'mark'},{f:1,t:2,u:45,v:64,k:'mark'},{f:2,t:1,u:45,v:78,k:'mark'},{f:2,t:0,u:45,v:90,k:'mark'}],
+  legend:[['announcement','m',1.8],['ordinary message','v',2.6],['empty message','g',1.8,[6,4]],['recording','t',9]],
+  steps:[{T:1,cap:'Three processes that all have channels to each other and can all read the same real-time clock.',st:'Nothing has been recorded yet.'},
+    {T:21,cap:'p₀ announces “take snapshot at tₛₛ”. The time is far enough ahead that everyone hears about it beforehand.',st:'Nothing has been recorded yet.'},
+    {T:33,cap:'The computation carries on. Message a is sent and received before tₛₛ.',st:'Nothing has been recorded yet.'},
+    {T:46,cap:'The clock reads tₛₛ. Every process records its state at the same instant, sends an empty message on each outgoing channel, and starts recording. Message m was sent just before and has not arrived.',st:'Recorded: σ₀, σ₁ and σ₂. Message a is already part of σ₀ and σ₁.'},
+    {T:59,cap:'m arrives while p₀ is recording the channel from p₁. It was sent before the snapshot and received after it, so it belongs to the channel state.',st:'Recorded: σ₀, σ₁, σ₂, and m in χ₁,₀.'},
+    {T:94,cap:'Each empty message is stamped tₛₛ or later, so it closes the channel it arrives on. When all incoming channels are closed, a process is done.',st:'The snapshot is σ₀, σ₁, σ₂ and χ₁,₀ containing m. All other channels are empty.'}]});
+const M23=[{f:1,t:0,u:34,v:50,k:'app',l:'m',at:.72,dx:16},{f:0,t:1,u:28,v:43,k:'trig'},{f:0,t:2,u:28,v:70,k:'mark'},{f:1,t:2,u:43,v:58,k:'trig'},{f:1,t:0,u:43,v:62,k:'mark'},{f:2,t:1,u:58,v:69,k:'mark'},{f:2,t:0,u:58,v:90,k:'mark'}];
+snap('wp2',{saves:[28,43,58],done:[90,69,70],lc:(p,n)=>n>=[28,43,58][p]?'ω':p===0?(n>5?'7':'5'):p===1?(n>=34?'8':n>=10?'7':'3'):(n>=19?'8':'4'),
+  m:[{f:0,t:1,u:5,v:10,k:'ann'},{f:0,t:2,u:5,v:19,k:'ann'},...M23],
+  legend:[['announcement','m',1.8],['m','v',2.6],['pushes a clock to ω','g',3.4],['closes a channel','g',1.8,[6,4]],['recording','t',9]],
+  steps:[{T:1,cap:'Each process now has its own logical clock LC. The starting values are made up for this example.',st:'Nothing has been recorded yet.'},
+    {T:20,cap:'p₀ announces “take snapshot at ω”. Nobody records anything yet, because every clock is far below ω.',st:'Nothing has been recorded yet.'},
+    {T:29,cap:'p₀ sets its own clock to ω. Its clock now reads ω, so it records its state, sends empty messages and starts recording.',st:'Recorded: σ₀.'},
+    {T:44,cap:'p₀’s empty message, stamped ω or later, reaches p₁. By the second rule, p₁ puts it back, moves its clock up and records σ₁ first. Message m left p₁ just before that.',st:'Recorded: σ₀ and σ₁.'},
+    {T:51,cap:'m arrives at p₀, which is still recording the channel from p₁, so m goes into the channel state.',st:'Recorded: σ₀, σ₁, and m in χ₁,₀.'},
+    {T:59,cap:'p₁’s empty message pushes p₂ to ω. p₂ records its state and sends its own empty messages.',st:'Recorded: σ₀, σ₁, σ₂, and m in χ₁,₀.'},
+    {T:94,cap:'The remaining empty messages close the channels they arrive on. All three states were recorded when LC read ω, although at different real times, so the edge of the shaded cut slants.',st:'The snapshot is σ₀, σ₁, σ₂ and χ₁,₀ containing m. All other channels are empty.'}]});
+snap('wp3',{self:1,saves:[28,43,58],done:[90,69,70],m:M23,
+  legend:[['m','v',2.6],['first “take snapshot”','g',3.4],['later “take snapshot”','g',1.8,[6,4]],['recording','t',9]],
+  steps:[{T:1,cap:'The same processes with no clocks, no announcement and no timestamps.',st:'Nothing has been recorded yet.'},
+    {T:29,cap:'p₀ sends itself “take snapshot”. As this is the first one it receives, it records σ₀, relays the message to p₁ and p₂, and starts recording.',st:'Recorded: σ₀.'},
+    {T:44,cap:'p₁ receives its first “take snapshot” from p₀. It records σ₁, sets the channel from p₀ to empty, relays the message, and records the channel from p₂.',st:'Recorded: σ₀, σ₁, and χ₀,₁ as empty.'},
+    {T:51,cap:'m arrives at p₀ ahead of p₁’s “take snapshot”, so it was sent before p₁ recorded. p₀ keeps it as part of the channel state.',st:'Recorded: σ₀, σ₁, χ₀,₁ as empty, and m in χ₁,₀.'},
+    {T:59,cap:'p₂ receives its first “take snapshot” from p₁. It records σ₂, sets the channel from p₁ to empty, and relays the message.',st:'Recorded: σ₀, σ₁, σ₂, χ₀,₁ and χ₁,₂ as empty, and m in χ₁,₀.'},
+    {T:94,cap:'Every later “take snapshot” closes the channel it arrives on. All arrows crossing the edge of the shaded cut go from inside to outside, so the cut is consistent.',st:'The snapshot is σ₀, σ₁, σ₂ and χ₁,₀ containing m. All other channels are empty.'}]});
+
+/* Figure 10, with events spaced in the order of the paper's run r */
+K.steps('wf10',{dur:1.6,
+  build(){return [
+    {T:18,cap:'The computation of Figure 3, with its events spaced in the order of the run r given in the paper. The system is in Σ²¹ when p₀ starts the snapshot.'},
+    {T:26,cap:'p₀ sends “take snapshot”. It reaches p₁ first, and p₁ records its state after 2 events.'},
+    {T:46,cap:'The system keeps running: e₁³, e₂² and e₁⁴ are executed. p₂ has not heard about the snapshot yet.'},
+    {T:58.5,cap:'p₂ executes e₂³, which sends message m, and then “take snapshot” arrives. p₂ records its state after 3 events.'},
+    {T:76,cap:'e₂⁴ is executed, and m arrives at p₁ as e₁⁵. p₁ is still recording the channel from p₂, so m goes into χ₂,₁.'},
+    {T:89,cap:'The last “take snapshot” messages arrive. The protocol ends with the system in Σ⁵⁵.'},
+    {T:89,fin:1,cap:'The recorded pieces combine to Σ²³, which is missing from the run. When p₁ had executed 2 events, p₂ had executed only 1.'}];},
+  draw(c,w,h,F,Pv,t){const X=scale(w,0,100,62,18),Y=[44,144,244],now=lerp(Pv.T,F.T,t),e={1:[10,16,30,44,72,95],2:[5,37,51,64,82]};
+    proc(c,w,Y[0],'p₀');proc(c,w,Y[1],'p₁');proc(c,w,Y[2],'p₂');
+    [[24,79,1],[57,87,2]].forEach(([a,b,p])=>{if(now>a){c.fillStyle=A(P.teal,.4); c.fillRect(X(a),Y[p]-6,X(Math.min(b,now))-X(a),12);}});
+    const mv=(u,v,f,g,col,lw,d)=>go(c,[X(u),Y[f]],[X(v),Y[g]],clamp((now-u)/(v-u),0,1),col,lw,d);
+    mv(5,16,2,1,A(P.blue,.7),1.8); mv(30,82,1,2,A(P.blue,.7),1.8); mv(51,72,2,1,P.violet,2.8);
+    mv(20,24,0,1,P.gold,2,[6,4]); mv(20,87,0,2,P.gold,1.8,[6,4]); mv(24,40,1,0,P.gold,1.8,[6,4]); mv(24,57,1,2,P.gold,2,[6,4]); mv(57,74,2,0,P.gold,1.8,[6,4]); mv(57,79,2,1,P.gold,1.8,[6,4]);
+    if(now>64)tag(c,'m',X(58.5),lerp(Y[2],Y[1],.36),P.violet,12);
+    [1,2].forEach(p=>e[p].forEach((u,k)=>tick(c,X(u),Y[p],E_(p,k+1),p===1,u<=now+.2?P.ink:A(P.mute,.35))));
+    [[24,1,'σ₁²'],[57,2,'σ₂³']].forEach(([u,p,l])=>{if(now>=u){dot(c,X(u),Y[p],6.5,P.teal); txt(c,'records '+l,X(u)+(p===1?-8:0),Y[p]+(p===1?20:38),{size:12,w:700,col:P.teal,align:p===1?'right':'center'});}});
+    const n1=e[1].filter(u=>u<=now+.2).length,n2=e[2].filter(u=>u<=now+.2).length,R=RUN.slice(0,10).concat([[5,5],[6,5]]);
+    txt(c,'states of the real run',14,312,{align:'left',size:12,w:700,col:P.mute}); const cw=(w-28)/12;
+    R.forEach(([a,b],k)=>{const cur=a===n1&&b===n2,past=a+b<n1+n2,x=14+k*cw; box(c,x+2,326,cw-4,28,{label:SG(a,b),size:12,fill:cur?A(P.blue,.3):past?A(P.blue,.09):P.panel,stroke:cur?P.blue:P.line,lw:cur?2.4:1.2,r:6,col:past||cur?P.ink:P.mute});
+      const L=k===3?'start':k===10?'end':''; if(F.fin&&L)txt(c,L,x+cw/2,366,{size:11.5,w:700,col:P.blue});});
+    txt(c,'recorded so far: '+(now<24?'nothing':now<57?'σ₁²':'σ₁² and σ₂³')+(now>=72?', with m in χ₂,₁':''),14,h-46,{align:'left',size:12.5,w:600,col:P.teal});
+    if(F.fin){box(c,14,h-34,46,28,{label:'Σ²³',fill:A(P.teal,.25),stroke:P.teal,lw:2.2,size:13}); txt(c,'the snapshot: consistent, but not one of the states above',70,h-20,{align:'left',size:12.5,w:700,col:P.teal});}}});
+
+/* swaps on the timeline and on the lattice together */
+K.steps('wswap',{dur:1.4,
+  build(){return [
+    {o:[0,1,2,3],q:0,cap:'The four events that follow Σ²¹ in the real run. p₁ recorded early and p₂ late, so the line joining the two recordings slants. In the dashed pair, a postrecording event comes just before a prerecording one.'},
+    {o:[1,0,2,3],q:2,cap:'e₁³ and e₂² change places. They are on different processes and no message connects them, so either order is possible. The path below moves from Σ³¹ to Σ²².'},
+    {o:[1,0,3,2],q:1,cap:'e₁⁴ and e₂³ change places, and the path moves from Σ⁴² to Σ³³. One pair is still out of order.'},
+    {o:[1,3,0,2],q:-1,cap:'e₁³ and e₂³ change places. All prerecording events now come first and the line is vertical: there is one moment at which exactly those events have happened. That moment is Σ²³, the snapshot.'}];},
+  draw(c,w,h,F,Pv,t,i){const Y=[72,166],x0=62,sp=Math.min(110,(w-190)/4.4),bx=(w-sp*5.2)/2+10,XS=k=>bx+sp*(k+1.1),pos=j=>lerp(XS(Pv.o.indexOf(j)),XS(F.o.indexOf(j)),t),ex=[0,1,2,3].map(pos);
+    const c1=ex[0]-sp/2,c2=ex[3]+sp/2,cut=[[c1,40],[c1,Y[0]],[c2,Y[1]],[c2,198]]; area(c,46,cut,A(P.teal,.1));
+    ['1st','2nd','3rd','4th'].forEach((s,k)=>txt(c,s,XS(k),12,{size:11,col:P.mute}));
+    proc(c,w,Y[0],'p₁'); proc(c,w,Y[1],'p₂');
+    if(F.q>=0&&(t>=1||Pv===F)){box(c,XS(F.q)-26,44,sp+52,150,{fill:false,stroke:P.blue,dash:[6,4],lw:2,r:10});}
+    poly(c,cut,1,P.teal,2.8);
+    const ev=(x,y,l,pre)=>{dot(c,x,y,18,P.panel); dot(c,x,y,18,A(pre?P.teal:P.gold,.25),pre?P.teal:P.gold); txt(c,l,x,y,{size:13,w:700});};
+    ev(bx,Y[0],'e₁²',1); ev(XS(4),Y[1],'e₂⁴',0); ['e₁³','e₂²','e₁⁴','e₂³'].forEach((l,j)=>ev(ex[j],Y[j%2],l,j%2));
+    txt(c,'p₁ records',c1,30,{size:12,w:700,col:P.teal}); txt(c,'p₂ records',c2,210,{size:12,w:700,col:P.teal});
+    dot(c,20,234,7,A(P.teal,.25),P.teal); txt(c,'prerecording',33,234,{align:'left',size:11.5,col:P.mute}); dot(c,20,256,7,A(P.gold,.25),P.gold); txt(c,'postrecording',33,256,{align:'left',size:11.5,col:P.mute});
+    const dx=Math.min(92,w*.14),N=(a,b)=>[w/2+(b-a)*dx,262+(a+b)*54],rt=o=>{let a=0,b=0;return [[0,0],...o.map(j=>{j%2?b++:a++;return [a,b];})];};
+    for(let a=0;a<3;a++)for(let b=0;b<3;b++){if(a<2)line(c,...N(a,b),...N(a+1,b),P.line,1.5); if(b<2)line(c,...N(a,b),...N(a,b+1),P.line,1.5);}
+    const r1=rt(Pv.o).map(q=>N(...q)),r2=rt(F.o).map(q=>N(...q)); c.beginPath(); r1.forEach((q,k)=>{const x=lerp(q[0],r2[k][0],t),y=lerp(q[1],r2[k][1],t); k?c.lineTo(x,y):c.moveTo(x,y);}); c.strokeStyle=P.blue; c.lineWidth=5; c.lineJoin='round'; c.stroke();
+    const on=new Set(rt(F.o).map(String));
+    for(let a=0;a<3;a++)for(let b=0;b<3;b++){const [x,y]=N(a,b),sn=a===0&&b===2,act=on.has(a+','+b),col=sn?P.teal:act?P.blue:P.edge; K.rr(c,x-24,y-15,48,30,8); c.fillStyle=P.panel; c.fill(); if(act){c.fillStyle=A(col,.2); c.fill();} c.strokeStyle=col; c.lineWidth=sn||act?2.4:1.3; c.stroke(); txt(c,SG(a+2,b+1),x,y,{size:13.5,w:700,col:P.ink});}
+    const s=N(0,2); txt(c,'snapshot Σˢ',s[0]+32,s[1],{align:'left',size:12.5,w:700,col:P.teal}); const q=N(0,0); txt(c,'start Σᵃ',q[0]+32,q[1],{align:'left',size:12,w:600,col:P.mute});}});
+
+}</script></body></html>
