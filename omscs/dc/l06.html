@@ -468,7 +468,7 @@ const K = (() => {
       d.append(sm, labEl); return d;
     };
     const endOfBlock = h => { let n = h.nextElementSibling;
-      while (n && !(n.tagName === 'H4' || n.matches('details.qa, details.wk, figure.dia, .walk, .fx, .cq'))) n = n.nextElementSibling; return n; };
+      while (n && !(n.tagName === 'H4' || n.matches('details.qa, details.wk, figure.dia, .walk, .fx, .cq, .cp'))) n = n.nextElementSibling; return n; };
     document.querySelectorAll('main section.ch').forEach(sec => {
       const txt = sec.querySelector('.txt'); if (!txt) return;
       const labs = [...sec.querySelectorAll(':scope .lab')];
