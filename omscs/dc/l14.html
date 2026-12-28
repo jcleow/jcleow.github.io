@@ -1,0 +1,1085 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>L14 Borg · DC visual notes</title><meta name="claude:search" content="Interactive visual notes for Distributed Computing lesson L14, Large-scale cluster management at Google with Borg. Covers cells, jobs, tasks and allocs, priority bands, quota and admission control, naming, the replicated Borgmaster and Borglets, feasibility and scoring, scalability tricks, availability, cell compaction, resource reclamation, isolation and the lessons for Kubernetes."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet"><script>try{var t=localStorage.getItem('dc-vn-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><style>:root{color-scheme:light dark;--bg:#f4ebe0;--panel:#fbf7f1;--card:#efe5d6;--ink:#1d1b18;--mute:#6f6961;--line:#dccfbe;--edge:#b6ac9f;--sage:#cfe3b2;--sageink:#12240f;--blue:#3f6b2c;--teal:#2a7a70;--red:#a33a2c;--gold:#b8701f;--violet:#3f6aa8;--grid:rgba(120,92,55,.035);--grid2:rgba(120,92,55,.075);--iso:rgba(18,36,15,.05)}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}}:root[data-theme=dark]{color-scheme:dark;--bg:#1a1815;--panel:#221f1b;--card:#2b2722;--ink:#efe6d8;--mute:#a59c8e;--line:#3b352e;--edge:#5a5249;--sage:#33442a;--sageink:#e2efcf;--blue:#a9d08a;--teal:#6cc2b6;--red:#ec8573;--gold:#e8aa5d;--violet:#8fb2e2;--grid:rgba(239,230,216,.022);--grid2:rgba(239,230,216,.045);--iso:rgba(226,239,207,.04)}:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:-1px -1px;color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+a{color:var(--blue)}
+h1,h2,h3{font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;line-height:1.1;margin:0;letter-spacing:-.01em}
+.brand,.top nav a,button,select,.ctl label,.read,.sub,.chips a,th,.lab .ttl,.foot a{font-family:'JetBrains Mono',ui-monospace,monospace}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1.5px solid var(--edge)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:56px}
+.brand{font-weight:700;text-decoration:none;color:var(--ink);white-space:nowrap}
+.brand span{color:var(--sageink);background:var(--sage);padding:1px 6px;border-radius:4px}
+.top nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+.top nav a{flex:none;text-decoration:none;color:var(--mute);font-size:14px;padding:6px 10px;border-radius:6px}
+.top nav a:hover{color:var(--ink);background:var(--card)}.top nav a.on{color:var(--sageink);background:var(--sage)}
+@media(max-width:900px){.top{position:static}}
+
+/* hero */
+.hero{background:var(--sage);color:var(--sageink);padding:48px 0 40px;border-bottom:1.5px solid var(--ink)}
+.hero .k{font-size:15px;opacity:.85}
+.hero h1{font-size:clamp(30px,4.4vw,46px);margin:6px 0 14px;color:var(--sageink)}
+.hero p{max-width:68ch;margin:0;font-size:17px;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips a{color:var(--ink);background:var(--panel);text-decoration:none;border:1.5px solid var(--ink);border-radius:8px;padding:5px 12px;font-size:13px}
+.chips a:hover{background:var(--bg)}
+
+/* sections */
+section.ch{padding:56px 0 30px;border-bottom:1px solid var(--line)}
+section.ch h2{font-size:clamp(28px,3.6vw,40px);display:flex;gap:14px;align-items:baseline}
+section.ch h2 span{font-weight:700;font-size:.5em;color:var(--sageink);background:var(--sage);border:1.5px solid var(--ink);border-radius:8px;padding:2px 9px;flex:none}
+.sub{color:var(--mute);margin:10px 0 22px;font-size:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px;align-items:start}
+@media(max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}}
+.txt p{margin:0 0 12px}
+.txt ul{margin:0 0 14px;padding-left:20px}
+.txt li{margin:4px 0}
+.intu{border-left:3px solid var(--blue);padding:4px 0 4px 14px;margin:0 0 14px}.intu>b{display:block;margin-bottom:4px}.intu ul{margin:0;padding-left:20px}.intu li{margin:5px 0}
+.fx{background:var(--card);border-radius:10px;padding:14px 16px;margin:14px 0;font-size:15px}
+.fx b{color:var(--blue)}
+.fx .r{color:var(--red);font-weight:600}.fx .t{color:var(--teal);font-weight:600}.fx .g{color:var(--gold);font-weight:600}.fx .v{color:var(--violet);font-weight:600}
+.hang{border:1.5px dashed var(--edge);background:var(--panel);border-radius:10px;padding:12px 16px;font-size:15px;margin:14px 0;color:var(--ink)}
+.hang b:first-child{color:var(--teal)}
+.lab{margin-top:26px;border:1.5px solid var(--edge);border-radius:12px;overflow:hidden;background:var(--panel)}
+.lab .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+.lab .bar .ttl{font-weight:600;font-size:14px;margin-right:auto}
+.lab canvas{display:block;width:100%;height:var(--h,340px);touch-action:manipulation}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 22px;padding:14px 16px;border-top:1px solid var(--line)}
+.ctl label{font-size:13.5px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+.ctl label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+.ctl output{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.ctl .lv{display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--blue);height:28px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}
+select{font-size:15px;padding:6px 8px;border-radius:8px;border:1.5px solid var(--edge);background:var(--panel);color:var(--ink)}
+button{font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid var(--edge);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 12px;min-height:36px}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button.pri{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}
+.tabs button.on{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.read{display:flex;flex-wrap:wrap;gap:8px 26px;padding:12px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.read b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums;display:block;font-weight:650}
+.read .w{flex-basis:100%;color:var(--ink);font-size:14.5px}
+.read .hl b{color:var(--blue)}.read .bad b{color:var(--red)}.read .ok b{color:var(--teal)}
+
+/* synthesis + footer */
+.syn{padding:56px 0}
+.syn h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td:first-child{font-weight:600}
+.foot{background:var(--card);border-top:1.5px solid var(--edge);padding:28px 0;margin-top:20px}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.foot a{text-decoration:none;font-weight:600}
+.done{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-top:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}}
+
+/* drafting-paper grids */
+.top{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px)}
+.hero,.ihero{position:relative;isolation:isolate}
+.hero::before,.ihero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+background-image:repeating-linear-gradient(30deg,var(--iso) 0 1px,transparent 1px 28px),repeating-linear-gradient(150deg,var(--iso) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,var(--iso) 0 1px,transparent 1px 48.5px);
+-webkit-mask-image:linear-gradient(100deg,transparent 0%,#000 45%,#000 100%);mask-image:linear-gradient(100deg,transparent 0%,#000 45%,#000 100%)}
+.lab canvas{background-image:radial-gradient(circle,var(--grid2) 1px,transparent 1.3px);background-size:16px 16px;background-position:8px 8px}
+.syn,.foot{position:relative}
+
+/* stepper */
+.stp{border-top:1px solid var(--line);background:var(--bg)}
+.stp .cap{padding:12px 16px 4px;font-size:15px;line-height:1.5;min-height:3.6em}
+.stp .cap b{font-family:'JetBrains Mono',monospace;color:var(--blue)}
+.stp .sc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 16px 12px}
+.stp .sc input{flex:1;min-width:120px}
+.stp .pos{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mute);min-width:96px;text-align:right}
+.lab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.qa{margin:14px 0}.qa summary{cursor:pointer;font-weight:600;font-size:15px;padding:6px 0}
+.qa p{margin:4px 0 10px 18px;font-size:15px;color:var(--ink)}
+.txt h4{font-family:'JetBrains Mono',monospace;font-size:14px;margin:18px 0 6px;color:var(--blue)}
+.mini{width:100%;font-size:14px;margin:10px 0 14px}.mini td,.mini th{padding:6px 8px}
+
+/* canvases keep a readable drawing width; on phones they scroll sideways inside the lab */
+.cvw{overflow-x:auto;overscroll-behavior-x:contain}
+.cvw canvas{min-width:560px}
+@media(max-width:600px){.cvw::after{content:"swipe to see the whole diagram →";display:block;font:12px Inter,sans-serif;color:var(--mute);padding:4px 12px}}
+
+/* ---------- lesson shell: folder tree on the left, one subsection at a time ---------- */
+.top .tw{display:flex;align-items:center;gap:14px;height:56px;padding:0 20px}
+.top .crumb{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.top .alll{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--ink);text-decoration:none;white-space:nowrap;padding:6px 10px;border-radius:6px}
+.top .alll:hover{background:var(--card)}
+.sbt{display:none;min-height:38px;padding:6px 9px}
+.shell{display:grid;grid-template-columns:318px minmax(0,1fr)}
+.side{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);overflow-y:auto;overscroll-behavior:contain;padding:22px 14px 48px 18px;border-right:1.5px solid var(--edge);font-family:'JetBrains Mono',monospace;scrollbar-width:thin}
+.side .root{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:var(--ink);text-decoration:none;padding:6px 8px;margin-bottom:10px;border-radius:8px}
+.side .root:hover{background:var(--card)}
+.side .root small{margin-left:auto;font-weight:500;color:var(--mute);font-size:12px}
+.fd .fh{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border-radius:8px;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:13.5px;font-weight:600;color:var(--ink)}
+.fd .fh:hover{background:var(--card)}
+.fd .fh:focus-visible,.fl:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.fh .chev{flex:none;color:var(--mute);transition:transform .15s}.fd.open .chev{transform:rotate(90deg)}
+.fh .fic{flex:none}
+.fh .nm{flex:1;line-height:1.3}
+
+.fh .ct.full{color:var(--teal);font-weight:700}
+.fd ul{list-style:none;margin:2px 0 8px 14px;padding:2px 0 2px 16px;border-left:1.5px solid var(--edge);display:none}
+.fd.open ul{display:block}
+.fd li{position:relative;margin:2px 0}
+.fd li::before{content:"";position:absolute;left:-16px;top:50%;width:11px;border-top:1.5px solid var(--edge)}
+.fl{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:7px;text-decoration:none;color:var(--ink);font-size:13.5px;line-height:1.3;border:1.5px solid transparent}
+.fl:hover{background:var(--card)}
+.fl .fi{flex:none;color:var(--mute)}.fl .fi .ck{display:none}
+.fl.seen .fi{color:var(--teal)}.fl.seen .fi .ck{display:inline}
+.fl.on{background:var(--sage);color:var(--sageink);border-color:var(--ink);font-weight:600}
+.fl.on .fi{color:var(--sageink)}
+.mainp{min-width:0;padding:30px 40px 0;container-type:inline-size}
+.mainp>*{max-width:1400px;margin-inline:auto}
+.lhead{padding-bottom:4px}
+.lhead .k{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--mute)}
+.lhead h1{font-size:clamp(28px,3.4vw,42px);margin:6px 0 10px}
+.lhead p{margin:0;color:var(--mute);font-size:16.5px;max-width:72ch}
+main section.ch{padding-top:30px}
+main section.syn{padding-top:36px;border-top:1px solid var(--line);margin-top:22px}
+section[hidden]{display:none!important}
+@container (max-width:1180px){.cols{grid-template-columns:minmax(0,1fr)}}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:30px auto 10px}
+.pn a{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1.5px solid var(--edge);border-radius:12px;background:var(--panel);text-decoration:none;color:var(--ink)}
+.pn a:hover{border-color:var(--ink)}
+.pn .nx{text-align:right}
+.pn small{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--mute)}
+.pn b{font-family:'JetBrains Mono',monospace;font-size:15px}
+.foot2{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:22px 0 30px;border-top:1px solid var(--line);margin-top:20px;font-size:14px;color:var(--mute)}
+.foot2 a{font-family:'JetBrains Mono',monospace;font-weight:600;text-decoration:none}
+.scrim{display:none}
+@media(max-width:900px){
+  .sbt{display:inline-flex;align-items:center}
+  .top .alll{display:none}
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;z-index:40;top:0;left:0;bottom:0;height:100vh;height:100dvh;width:min(330px,88vw);background:var(--bg);border-right:1.5px solid var(--ink);transform:translateX(-104%);transition:transform .2s ease;visibility:hidden}
+  .side.open{transform:none;visibility:visible}
+  .scrim{position:fixed;inset:0;z-index:39;background:rgba(20,16,12,.35)}
+  .scrim.on{display:block}
+  .mainp{padding:22px 16px 0}
+  .pn{grid-template-columns:minmax(0,1fr)}.pn .nx{text-align:left}
+}
+
+/* theme toggle */
+.thm{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:5px 11px;font-size:13px;flex:none}
+.thm .moon{display:inline}.thm .sun{display:none}
+.thm.dk .moon{display:none}.thm.dk .sun{display:inline}
+@media(max-width:600px){.thm .tl{display:none}.thm{padding:5px 9px}}
+
+/* navbar search + command palette */
+.sbx{display:inline-flex;align-items:center;gap:9px;min-height:36px;padding:5px 8px 5px 11px;min-width:250px;font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--mute);background:var(--panel);border:1.5px solid var(--edge);border-radius:9px;flex:none;cursor:text}
+.sbx:hover{border-color:var(--ink);color:var(--ink)}
+.sbx .sl{flex:1;text-align:left}
+kbd,.sbx .kb{font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;color:var(--mute);background:var(--bg);border:1px solid var(--edge);border-radius:5px;padding:1px 6px;line-height:1.5}
+.pal{position:fixed;inset:0;z-index:60}
+.pal[hidden]{display:none}
+.pal-bg{position:absolute;inset:0;background:rgba(20,16,12,.42)}
+.pal-box{position:relative;margin:10vh auto 0;width:min(680px,calc(100vw - 24px));max-height:72vh;display:flex;flex-direction:column;background:var(--panel);border:1.5px solid var(--ink);border-radius:14px;overflow:hidden}
+.pal-in{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);color:var(--mute)}
+.pal-in input{flex:1;font:inherit;font-size:17px;border:0;outline:0;background:transparent;color:var(--ink);min-height:30px}
+.pal-in input::-webkit-search-cancel-button{display:none}
+.pal-list{list-style:none;margin:0;padding:6px;overflow-y:auto;overscroll-behavior:contain}
+.pal-list li a{display:flex;gap:12px;align-items:flex-start;padding:10px 10px;border-radius:9px;text-decoration:none;color:var(--ink);border:1.5px solid transparent}
+.pal-list li.on a{background:var(--sage);color:var(--sageink);border-color:var(--ink)}
+.pal-list .pb{flex:none;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;min-width:38px;text-align:center;padding:2px 6px;border:1.5px solid var(--edge);border-radius:7px;background:var(--bg);color:var(--ink)}
+.pal-list li.on .pb{border-color:var(--ink)}
+.pal-list .pt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pal-list .pt b{font-family:'JetBrains Mono',monospace;font-size:14.5px}
+.pal-list .pt small{font-size:12.5px;color:var(--mute)}.pal-list li.on .pt small{color:inherit;opacity:.8}
+.pal-list .ps{font-size:13px;color:var(--mute);line-height:1.45}.pal-list li.on .ps{color:inherit;opacity:.85}
+.pal-list mark{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.pal-none{padding:18px 12px;color:var(--mute);font-size:14.5px}
+.pal-ft{display:flex;gap:18px;padding:9px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mute)}
+.pal-ft kbd{margin-right:3px}
+html.pal-on{overflow:hidden}
+@media(max-width:1100px){.sbx{min-width:0}.sbx .sl{display:none}}
+@media(max-width:600px){.sbx .kb{display:none}.sbx{padding:5px 9px}.pal-box{margin-top:12px;max-height:calc(100dvh - 24px)}.pal-ft{display:none}}
+
+/* lecture notes link */
+.side .notes{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px 8px;border:1px solid var(--line);background:var(--panel);font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none;border-radius:8px}
+.side .notes:hover{background:var(--card)}
+.side .notes small{display:block;font-weight:500;font-size:11.5px;color:var(--mute)}
+.side .notes .ext{margin-left:auto;color:var(--mute)}
+
+.nbtn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:5px 11px;border:1.5px solid var(--edge);border-radius:9px;background:var(--panel);color:var(--ink);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;white-space:nowrap;flex:none}
+.nbtn:hover{border-color:var(--ink)}
+.nbtn .ar{color:var(--mute);font-size:12px}
+@media(max-width:1100px){.nbtn .nl,.nbtn .ar{display:none}.nbtn{padding:5px 9px}}
+.srcl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 20px}
+.srcl a{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border:1.5px solid var(--edge);border-radius:8px;background:var(--panel);color:var(--ink);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:600}
+.srcl a:first-child{border-color:var(--blue);color:var(--blue)}
+.srcl a:hover{border-color:var(--ink);color:var(--ink)}
+.srcl a span{color:var(--mute);font-size:11px}
+.stp .cap.fx{animation:capin .35s ease-out}
+@keyframes capin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.fl.gd svg:first-child{flex:none}.fl.gd .ext{margin-left:auto;color:var(--mute)}
+/* additions from the Google Docs lecture notes */
+.gdx{margin:20px 0 16px;padding:12px 16px 6px;border:1px solid var(--line);border-left:3px solid var(--violet);border-radius:10px;background:var(--panel)}
+.gdx h4{margin:2px 0 8px;color:var(--violet)}
+.gdx h5{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;margin:12px 0 4px;color:var(--ink)}
+.gdx ul{margin:0 0 8px;padding-left:20px}.gdx li{margin:4px 0;font-size:15px}
+/* redrawn lecture diagrams */
+.dia{margin:22px 0;padding:0}
+.dia .dw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px}
+.dia svg{display:block;width:100%;height:auto;font-family:Inter,system-ui,sans-serif}
+.dia figcaption{font-size:13.5px;color:var(--mute);margin-top:7px}.dia figcaption b{font-family:'JetBrains Mono',monospace;color:var(--ink)}
+.dia .b{fill:var(--card);stroke:var(--edge);stroke-width:1.5}
+.dia .b.d{stroke-dasharray:5 4}
+.dia .b-b{fill:color-mix(in srgb,var(--blue) 14%,var(--panel));stroke:var(--blue)}
+.dia .b-t{fill:color-mix(in srgb,var(--teal) 14%,var(--panel));stroke:var(--teal)}
+.dia .b-g{fill:color-mix(in srgb,var(--gold) 16%,var(--panel));stroke:var(--gold)}
+.dia .b-r{fill:color-mix(in srgb,var(--red) 13%,var(--panel));stroke:var(--red)}
+.dia .b-v{fill:color-mix(in srgb,var(--violet) 14%,var(--panel));stroke:var(--violet)}
+.dia .b-s{fill:var(--sage);stroke:var(--ink)}
+.dia .b-w{fill:var(--panel);stroke:var(--edge)}
+.dia .z{fill:none;stroke:var(--edge);stroke-width:1.4;stroke-dasharray:6 5}
+.dia .z-b{stroke:var(--blue)}.dia .z-t{stroke:var(--teal)}.dia .z-g{stroke:var(--gold)}.dia .z-r{stroke:var(--red)}.dia .z-v{stroke:var(--violet)}
+.dia .bt{fill:var(--ink)}.dia .bt.w{font-weight:600}.dia .b-s+.bt{fill:var(--sageink)}
+.dia .bs{fill:var(--mute)}
+.dia .zl{font-size:12px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.dia .tx,.dia .tl{fill:var(--mute)}
+.dia .t-n,.dia .t-i{fill:var(--ink)}.dia .t-m{fill:var(--mute)}.dia .t-b{fill:var(--blue)}.dia .t-t{fill:var(--teal)}.dia .t-g{fill:var(--gold)}.dia .t-r{fill:var(--red)}.dia .t-v{fill:var(--violet)}
+.dia .ln{stroke:var(--mute)}.dia .ln.d{stroke-dasharray:5 4}
+.dia .s-b{stroke:var(--blue)}.dia .s-t{stroke:var(--teal)}.dia .s-g{stroke:var(--gold)}.dia .s-r{stroke:var(--red)}.dia .s-v{stroke:var(--violet)}.dia .s-n{stroke:var(--ink)}
+.dia .ah{fill:var(--mute)}.dia .f-b{fill:var(--blue)}.dia .f-t{fill:var(--teal)}.dia .f-g{fill:var(--gold)}.dia .f-r{fill:var(--red)}.dia .f-v{fill:var(--violet)}.dia .f-n{fill:var(--ink)}
+.dia .lb{fill:var(--panel);opacity:.92}
+/* step-by-step walkthroughs */
+.walk{margin:18px 0;padding:12px 16px 8px;border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:10px;background:var(--panel)}
+.walk h4{margin:2px 0 8px;color:var(--teal)}
+.walk ol{margin:0 0 6px;padding-left:22px;counter-reset:none}.walk li{margin:6px 0;font-size:15px}
+.walk li::marker{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--teal)}
+/* required papers */
+.papers ol{padding-left:22px}.papers li{margin:10px 0}
+.papers .pt{font-weight:600}.papers .pm{color:var(--mute);font-size:14px}
+.papers .tag{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:6px;border:1px solid var(--edge);margin-left:6px;color:var(--mute)}
+.papers .tag.opt{border-color:var(--gold);color:var(--gold)}
+.papers a{font-family:'JetBrains Mono',monospace;font-size:12.5px;margin-left:8px}
+@media(max-width:600px){.dia .dw::after{content:"swipe to see the whole figure →";display:block;font:12px Inter,sans-serif;color:var(--mute);padding:4px 2px 0;position:sticky;left:0}}
+/* credits */
+.credits{margin:34px 0 8px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.credits h3{font-size:15px;margin:0 0 8px;color:var(--ink)}
+.credits ul{margin:0;padding-left:20px}.credits li{margin:5px 0;font-size:14.5px;color:var(--mute)}.credits b{color:var(--ink)}
+.credits a{word-break:break-word}
+.fd.attr{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.fd.attr span.fl{cursor:default}.fd.attr span.fl:hover{background:none}
+/* single-column flow: notes and labs inline */
+.cols{display:block!important}
+details.labx{margin:18px 0 22px;border:1px solid var(--edge);border-radius:12px;background:var(--panel)}
+details.labx>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:14px;border-bottom:1px solid var(--line)}
+details.labx:not([open])>summary{border-bottom:0}
+details.labx>summary::-webkit-details-marker{display:none}
+details.labx>summary::before{content:"▾";color:var(--mute);transition:transform .15s}
+details.labx:not([open])>summary::before{transform:rotate(-90deg)}
+details.labx .lk{font-size:11px;padding:1px 7px;border-radius:6px;background:var(--sage);color:var(--sageink);border:1px solid var(--ink)}
+details.labx>.lab{margin:0;border:0;border-radius:0 0 12px 12px}
+/* animated walkthroughs */
+details.wk{margin:20px 0 22px;border:1px solid var(--edge);border-radius:12px;background:var(--panel)}
+details.wk>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:14px}
+details.wk>summary::-webkit-details-marker{display:none}
+details.wk>summary::before{content:"▾";color:var(--mute);transition:transform .15s}
+details.wk:not([open])>summary::before{transform:rotate(-90deg)}
+details.wk .lk{font-size:11px;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--teal) 18%,var(--panel));color:var(--teal);border:1px solid var(--teal)}
+details.wk .wkb{padding:0 14px 10px}
+details.wk .dia{margin:4px 0 8px}
+.wkc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
+.wkc .wpos{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mute);margin-left:auto}
+.wks{margin:0;padding-left:24px}
+.wks li{margin:4px 0;padding:6px 10px;border-radius:8px;font-size:15px;cursor:pointer;color:var(--mute);border:1px solid transparent;transition:background .25s,color .25s}
+.wks li.past{color:var(--ink)}
+.wks li.on{color:var(--ink);background:color-mix(in srgb,var(--teal) 12%,var(--panel));border-color:var(--teal)}
+.wks li::marker{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--teal)}
+.dia g.e{transition:opacity .35s ease}
+.dia svg.act g.e-box:not(.hot),.dia svg.act g.e-arrow:not(.hot){opacity:.25}
+.dia g.hot rect.b,.dia g.hot circle.b,.dia g.hot ellipse.b{stroke-width:2.8}
+.dia svg.pulse g.hot rect.b,.dia svg.pulse g.hot circle.b,.dia svg.pulse g.hot ellipse.b{animation:wkpulse .7s ease-out}
+@keyframes wkpulse{0%{stroke-width:5}100%{stroke-width:2.8}}
+.dia g.e-arrow.hot polyline{stroke-width:2.6;stroke-dasharray:8 6;animation:wkflow .9s linear infinite}
+@keyframes wkflow{to{stroke-dashoffset:-14}}
+@media (prefers-reduced-motion:reduce){.dia g.e-arrow.hot polyline{animation:none}}
+.lhead .vid{display:inline-flex;align-items:center;gap:5px;margin-left:12px;padding:1px 9px;border:1px solid var(--line);border-radius:99px;color:var(--mute);font-weight:500}
+.fl.pp .bk{color:var(--violet)}
+.credpg .credits{margin:8px 0 40px;font-size:16.5px}
+.credpg .credits h3{display:none}
+.credpg .credits li{margin:10px 0}
+.srcl .nbtn{min-height:0;padding:5px 11px;font-size:12.5px;border-radius:8px}
+.srcl .nbtn .nl,.srcl .nbtn .ar{display:inline}
+.dia svg.act g.e-text[data-s]:not(.hot){opacity:.25}
+/* keep visuals at a comfortable size on wide screens */
+details.labx,details.wk{max-width:920px;margin-left:auto;margin-right:auto}
+.txt>figure.dia{max-width:920px;margin-left:auto;margin-right:auto}
+.ch h2.pph{font-size:28px}
+.sc button:disabled,.wkc button:disabled{opacity:.38;cursor:default;pointer-events:none}
+/* clear hierarchy: lesson title > section title */
+.lhead h1{font-size:clamp(32px,4vw,48px)}
+section.ch h2,.syn h2,.ch h2.pph{font-size:clamp(22px,2.4vw,28px)}
+.dia g.e.only:not(.hot){opacity:0!important}
+.dia g.e.only{transition:opacity .45s ease}
+.tabs[hidden]{display:none!important}
+details.labx>summary b.fno{font-family:'JetBrains Mono',monospace;color:var(--mute);font-weight:700;margin-inline-end:4px}
+.txt li>ul{margin:6px 0 4px;padding-inline-start:20px}.txt li>ul>li{margin:3px 0;list-style:circle}
+.cp{margin:22px 0 10px;padding:12px 16px 6px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.cp .cph{margin:0 0 4px;font-size:15px;letter-spacing:.02em;color:var(--teal)}.cp .qa{margin:4px 0}
+
+.top .bc{display:flex;align-items:center;gap:8px;margin-right:-6px;white-space:nowrap}.top .bc>a:not(.brand),.top .bc>span{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--mute);text-decoration:none}.top .bc>a:not(.brand):hover{color:var(--ink)}
+.inside{list-style:none;margin:0;padding:6px 8px}.inside li{border-bottom:1px solid var(--line)}.inside li:last-child{border:0}.inside a{display:flex;gap:14px;padding:11px 6px;color:var(--ink);text-decoration:none}.inside a:hover{color:var(--blue)}.inside b{font-family:'JetBrains Mono',monospace;color:var(--blue);min-width:42px}
+section.ch h2+.cols{margin-top:16px}
+</style></head><body data-lesson="l14"><header class="top"><div class="tw"><button class="sbt" id="sbt" type="button" aria-label="Show course contents" aria-controls="side"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><span class="bc"><a href="../" title="All OMSCS courses">OMSCS</a><span aria-hidden="true">/</span></span><a class="brand" href="overview.html">DC </a><span class="crumb" id="crumb"></span><button class="sbx" type="button" data-search-open aria-label="Search topics" aria-keyshortcuts="Meta+K Control+K"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="sl">Search topics</span><kbd class="kb"><span class="mk">⌘</span>K</kbd></button><a class="alll" href="overview.html">All lessons</a><button class="thm" type="button" data-theme-toggle aria-label="Switch to dark mode"><svg class="sun" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9L13 13M13 3l-1.1 1.1M4.1 11.9L3 13"/></g></svg><svg class="moon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10.2A5.8 5.8 0 0 1 5.8 2.5a5.8 5.8 0 1 0 7.7 7.7z" fill="currentColor"/></svg><span class="tl">Dark</span></button></div></header><div class="shell"><aside class="side" id="side" aria-label="Course contents"><a class="root" href="overview.html"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--ink)"/></svg>Course<small>6 lessons</small></a><div class="tree"><div class="fd" data-l="l04"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--gold);filter:brightness(1.12)"/></svg><span class="nm">04. Consistent Global States</span></button><ul><li><a class="fl" data-k="l04#a" href="l04.html#introduction"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Introduction</span></a></li><li><a class="fl" data-k="l04#b" href="l04.html#asynchronous-systems"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Asynchronous systems</span></a></li><li><a class="fl" data-k="l04#c" href="l04.html#distributed-computations"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Distributed computations</span></a></li><li><a class="fl" data-k="l04#d" href="l04.html#global-states-cuts-and-runs"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Global states, cuts and runs</span></a></li><li><a class="fl" data-k="l04#e" href="l04.html#consistency"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Consistency</span></a></li><li><a class="fl" data-k="l04#f" href="l04.html#snapshot-protocols"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Snapshot protocols</span></a></li><li><a class="fl" data-k="l04#g" href="l04.html#properties-of-snapshots"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Properties of snapshots</span></a></li><li><a class="fl" data-k="l04#syn" href="l04.html#summary"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl pp" data-k="l04#papers" href="l04.html#papers"><svg class="fi bk" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3c2-1 4.3-1 6.5.6 2.2-1.6 4.5-1.6 6.5-.6v10c-2-1-4.3-1-6.5.6-2.2-1.6-4.5-1.6-6.5-.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 3.6v10" stroke="currentColor" stroke-width="1.3"/></svg><span>Required papers</span></a></li></ul></div><div class="fd" data-l="l10"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue);filter:brightness(1.12)"/></svg><span class="nm">10. Scaling Memcache at Facebook</span></button><ul><li><a class="fl" data-k="l10#a" href="l10.html#overview"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Overview</span></a></li><li><a class="fl" data-k="l10#b" href="l10.html#reducing-latency"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reducing latency</span></a></li><li><a class="fl" data-k="l10#c" href="l10.html#reducing-load"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reducing load</span></a></li><li><a class="fl" data-k="l10#d" href="l10.html#handling-failures"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Handling failures</span></a></li><li><a class="fl" data-k="l10#e" href="l10.html#in-a-region"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>In a region</span></a></li><li><a class="fl" data-k="l10#f" href="l10.html#across-regions"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Across regions</span></a></li><li><a class="fl" data-k="l10#g" href="l10.html#single-server-improvements"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Single-server improvements</span></a></li><li><a class="fl" data-k="l10#syn" href="l10.html#summary"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl pp" data-k="l10#papers" href="l10.html#papers"><svg class="fi bk" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3c2-1 4.3-1 6.5.6 2.2-1.6 4.5-1.6 6.5-.6v10c-2-1-4.3-1-6.5.6-2.2-1.6-4.5-1.6-6.5-.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 3.6v10" stroke="currentColor" stroke-width="1.3"/></svg><span>Required papers</span></a></li></ul></div><div class="fd" data-l="l11"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue);filter:brightness(1.12)"/></svg><span class="nm">11. Chord</span></button><ul><li><a class="fl" data-k="l11#a" href="l11.html#the-lookup-problem"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The lookup problem</span></a></li><li><a class="fl" data-k="l11#b" href="l11.html#consistent-hashing"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Consistent hashing</span></a></li><li><a class="fl" data-k="l11#c" href="l11.html#finger-tables"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Finger tables</span></a></li><li><a class="fl" data-k="l11#d" href="l11.html#joins-and-stabilization"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Joins and stabilization</span></a></li><li><a class="fl" data-k="l11#e" href="l11.html#failures-and-replication"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Failures and replication</span></a></li><li><a class="fl" data-k="l11#f" href="l11.html#evaluation"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Evaluation</span></a></li><li><a class="fl" data-k="l11#syn" href="l11.html#summary"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl pp" data-k="l11#papers" href="l11.html#papers"><svg class="fi bk" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3c2-1 4.3-1 6.5.6 2.2-1.6 4.5-1.6 6.5-.6v10c-2-1-4.3-1-6.5.6-2.2-1.6-4.5-1.6-6.5-.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 3.6v10" stroke="currentColor" stroke-width="1.3"/></svg><span>Required papers</span></a></li></ul></div><div class="fd" data-l="l12"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue);filter:brightness(1.12)"/></svg><span class="nm">12. Spark RDDs</span></button><ul><li><a class="fl" data-k="l12#a" href="l12.html#motivation"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Motivation</span></a></li><li><a class="fl" data-k="l12#b" href="l12.html#the-rdd-abstraction"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The RDD abstraction</span></a></li><li><a class="fl" data-k="l12#c" href="l12.html#rdds-vs-shared-memory"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>RDDs vs shared memory</span></a></li><li><a class="fl" data-k="l12#d" href="l12.html#programming-interface"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Programming interface</span></a></li><li><a class="fl" data-k="l12#e" href="l12.html#representing-rdds"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Representing RDDs</span></a></li><li><a class="fl" data-k="l12#f" href="l12.html#implementation"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Implementation</span></a></li><li><a class="fl" data-k="l12#g" href="l12.html#evaluation"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Evaluation</span></a></li><li><a class="fl" data-k="l12#syn" href="l12.html#summary"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl pp" data-k="l12#papers" href="l12.html#papers"><svg class="fi bk" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3c2-1 4.3-1 6.5.6 2.2-1.6 4.5-1.6 6.5-.6v10c-2-1-4.3-1-6.5.6-2.2-1.6-4.5-1.6-6.5-.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 3.6v10" stroke="currentColor" stroke-width="1.3"/></svg><span>Required papers</span></a></li></ul></div><div class="fd" data-l="l13"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue);filter:brightness(1.12)"/></svg><span class="nm">13. LegoOS</span></button><ul><li><a class="fl" data-k="l13#a" href="l13.html#why-disaggregate"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Why disaggregate</span></a></li><li><a class="fl" data-k="l13#b" href="l13.html#the-splitkernel"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The splitkernel</span></a></li><li><a class="fl" data-k="l13#c" href="l13.html#abstraction-and-hardware"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Abstraction and hardware</span></a></li><li><a class="fl" data-k="l13#d" href="l13.html#process-and-memory-monitors"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Process and memory monitors</span></a></li><li><a class="fl" data-k="l13#e" href="l13.html#storage-resources-failures"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Storage, resources, failures</span></a></li><li><a class="fl" data-k="l13#f" href="l13.html#evaluation"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Evaluation</span></a></li><li><a class="fl" data-k="l13#syn" href="l13.html#summary"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl pp" data-k="l13#papers" href="l13.html#papers"><svg class="fi bk" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3c2-1 4.3-1 6.5.6 2.2-1.6 4.5-1.6 6.5-.6v10c-2-1-4.3-1-6.5.6-2.2-1.6-4.5-1.6-6.5-.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 3.6v10" stroke="currentColor" stroke-width="1.3"/></svg><span>Required papers</span></a></li></ul></div><div class="fd open" data-l="l14"><button class="fh" type="button" aria-expanded="true"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--blue);filter:brightness(1.12)"/></svg><span class="nm">14. Borg</span></button><ul><li><a class="fl" data-k="l14#a" href="l14.html#the-user-perspective"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The user perspective</span></a></li><li><a class="fl" data-k="l14#b" href="l14.html#priority-quota-naming"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Priority, quota, naming</span></a></li><li><a class="fl" data-k="l14#c" href="l14.html#architecture"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Architecture</span></a></li><li><a class="fl" data-k="l14#d" href="l14.html#scheduling"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Scheduling</span></a></li><li><a class="fl" data-k="l14#e" href="l14.html#availability"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Availability</span></a></li><li><a class="fl" data-k="l14#f" href="l14.html#utilization"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Utilization</span></a></li><li><a class="fl" data-k="l14#g" href="l14.html#isolation"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Isolation</span></a></li><li><a class="fl" data-k="l14#h" href="l14.html#lessons"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Lessons</span></a></li><li><a class="fl" data-k="l14#syn" href="l14.html#summary"><svg class="fi" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="ck" d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Summary</span></a></li><li><a class="fl pp" data-k="l14#papers" href="l14.html#papers"><svg class="fi bk" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3c2-1 4.3-1 6.5.6 2.2-1.6 4.5-1.6 6.5-.6v10c-2-1-4.3-1-6.5.6-2.2-1.6-4.5-1.6-6.5-.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 3.6v10" stroke="currentColor" stroke-width="1.3"/></svg><span>Required papers</span></a></li></ul></div><div class="fd attr" data-l="attr"><button class="fh" type="button" aria-expanded="false"><svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="fic" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--edge)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--edge);filter:brightness(1.12)"/></svg><span class="nm">Attributions</span></button><ul><li><a class="fl gd" href="credits.html"><svg class="fi" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="6" r="4.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.4 9.4L4 15l4-2 4 2-1.4-5.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><span>Credits</span></a></li></ul></div></div></aside><div class="scrim" id="scrim"></div><div class="mainp"><div class="lhead"><div class="k">Lesson 14 · Systems at scale</div><h1>Borg</h1><p>Google’s cluster manager, which admits, schedules, starts, restarts and monitors almost every workload Google runs. Covers jobs and allocs, priority and quota, the Borgmaster and Borglet, scheduling, availability, utilization, isolation and the lessons that shaped Kubernetes.</p></div><main><section class="ch" id="a" data-nav="2 · The user perspective">
+<h2><span>2</span>The user perspective: jobs, tasks and allocs</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>Users describe what to run and how much it needs. Borg decides where, installs it, watches it and restarts it.</li><li>Mixing long-running services and batch work on the same machines is the whole point: services reserve for peaks, and batch fills the gaps.</li></ul></div>
+<h4>The workload</h4>
+<p>Borg cells run two kinds of work:</p>
+<ul>
+<li><b>Long-running services</b> that should never go down and answer latency-sensitive requests, from microseconds to a few hundred milliseconds: Gmail, Docs, web search, Bigtable.</li>
+<li><b>Batch jobs</b> that run from seconds to days and care little about short-term performance.</li>
+</ul>
+<p>The paper calls higher-priority jobs <b>prod</b> and the rest <b>non-prod</b>. In a representative cell, prod jobs are allocated about 70% of the CPU and use about 60% of it, and are allocated about 55% of the memory while using about 85% of it. MapReduce, FlumeJava, MillWheel, Pregel, GFS, Bigtable and Megastore all run on Borg.</p>
+<h4>Clusters and cells</h4>
+<p>A <b>cluster</b> is a set of machines in one datacenter building, joined by a high-performance network. A cluster usually hosts one large <b>cell</b>, the set of machines one Borg instance manages, plus perhaps a few small test cells. The median cell has about 10,000 machines, which differ in CPU, RAM, disk, network, processor type and capabilities such as flash or an external IP.</p>
+<h4>Jobs and tasks</h4>
+<p>A <b>job</b> has a name, an owner and a number of <b>tasks</b> that run the same binary. Jobs can have hard or soft <b>constraints</b> on machine attributes such as processor architecture or OS version, and a job runs in exactly one cell. Each task is a set of Linux processes in a <b>container</b>, not a virtual machine, to avoid the cost of virtualization. Resources are requested per dimension at fine granularity: CPU cores, RAM, disk space, disk access rate, TCP ports. Binaries are statically linked, and jobs are described in the declarative configuration language BCL.</p>
+<details class="wk" open><summary>The life of a job or task</summary><div class="wkb"><figure class="dia"><div class="dw"><svg viewBox="0 0 740 260" role="img" aria-label="Job and task states: submit leads to Pending or Dead, schedule leads to Running, evict returns to Pending, and finish, fail, kill or lost lead to Dead." style="min-width:560px"><g class="e e-box" data-s="0 1 2 3 5"><circle class="b b-g" cx="150" cy="120" r="46"/><text class="bt w" x="150" y="120" font-size="13" text-anchor="middle" dominant-baseline="central">Pending</text></g>
+<g class="e e-box" data-s="2 3 4 5"><circle class="b b-t" cx="410" cy="120" r="46"/><text class="bt w" x="410" y="120" font-size="13" text-anchor="middle" dominant-baseline="central">Running</text></g>
+<g class="e e-box" data-s="0 4 5"><circle class="b b-r" cx="660" cy="120" r="46"/><text class="bt w" x="660" y="120" font-size="13" text-anchor="middle" dominant-baseline="central">Dead</text></g>
+<g class="e e-arrow" data-s="0"><polyline class="ln s-g" points="14,120 104,120" stroke-width="1.8" fill="none"/><polygon class="ah f-g" points="104,120 94.5,124.2 94.5,115.8"/><rect class="lb" x="8.2" y="92.5" width="101.5" height="19" rx="4"/><text class="tl t-g" x="59" y="102" font-size="11.5" text-anchor="middle" dominant-baseline="central">submit + accept</text></g>
+<g class="e e-arrow" data-s="0"><polyline class="ln s-r" points="40,120 40,236 660,236 660,166" stroke-width="1.8" fill="none"/><polygon class="ah f-r" points="660,166 664.2,175.5 655.8,175.5"/><rect class="lb" x="276.2" y="226.5" width="101.5" height="19" rx="4"/><text class="tl t-r" x="327" y="236" font-size="11.5" text-anchor="middle" dominant-baseline="central">submit + reject</text></g>
+<g class="e e-arrow" data-s="2"><polyline class="ln s-t" points="196,108 364,108" stroke-width="1.8" fill="none"/><polygon class="ah f-t" points="364,108 354.5,112.2 354.5,103.8"/><rect class="lb" x="250.6" y="84.5" width="58.8" height="19" rx="4"/><text class="tl t-t" x="280" y="94" font-size="11.5" text-anchor="middle" dominant-baseline="central">schedule</text></g>
+<g class="e e-arrow" data-s="3"><polyline class="ln s-g" points="364,134 196,134" stroke-width="1.8" fill="none"/><polygon class="ah f-g" points="196,134 205.5,129.8 205.5,138.2"/><rect class="lb" x="259.8" y="140.5" width="40.5" height="19" rx="4"/><text class="tl t-g" x="280" y="150" font-size="11.5" text-anchor="middle" dominant-baseline="central">evict</text></g>
+<g class="e e-arrow" data-s="4"><polyline class="ln s-r" points="456,120 614,120" stroke-width="1.8" fill="none"/><polygon class="ah f-r" points="614,120 604.5,124.2 604.5,115.8"/><rect class="lb" x="456.8" y="96.5" width="156.4" height="19" rx="4"/><text class="tl t-r" x="535" y="106" font-size="11.5" text-anchor="middle" dominant-baseline="central">finish, fail, kill, lost</text></g>
+<g class="e e-arrow" data-s="4"><polyline class="ln d s-r" points="180,156 240,196 600,196 630,156" stroke-width="1.8" fill="none"/><polygon class="ah f-r" points="630,156 627.7,166.1 620.9,161.1"/><rect class="lb" x="413" y="186.5" width="107.6" height="19" rx="4"/><text class="tl t-r" x="466.8" y="196" font-size="11.5" text-anchor="middle" dominant-baseline="central">fail, kill, lost</text></g>
+<g class="e e-arrow" data-s="5"><polyline class="ln s-g" points="130,76 130,30 170,30 170,76" stroke-width="1.8" fill="none"/><polygon class="ah f-g" points="170,76 165.8,66.5 174.2,66.5"/><rect class="lb" x="126.7" y="20.5" width="46.6" height="19" rx="4"/><text class="tl t-g" x="150" y="30" font-size="11.5" text-anchor="middle" dominant-baseline="central">update</text></g>
+<g class="e e-arrow" data-s="5"><polyline class="ln s-t" points="390,76 390,30 430,30 430,76" stroke-width="1.8" fill="none"/><polygon class="ah f-t" points="430,76 425.8,66.5 434.2,66.5"/><rect class="lb" x="386.7" y="20.5" width="46.6" height="19" rx="4"/><text class="tl t-t" x="410" y="30" font-size="11.5" text-anchor="middle" dominant-baseline="central">update</text></g></svg></div><figcaption><b>Figure 0.</b> The state diagram for both jobs and tasks, redrawn from Figure 2. Users can trigger submit, kill and update.</figcaption></figure><div class="wkc"><button type="button" data-w="first" aria-label="First step">⏮</button><button type="button" data-w="prev">◀ Back</button><button type="button" data-w="next" class="pri">Next ▶</button><button type="button" data-w="auto">Autoplay</button><span class="wpos"></span></div><ol class="wks"><li>A user <b>submits</b> a job. If admission control accepts it, its tasks become <b>Pending</b>. If it is rejected, for example for lack of quota, it goes straight to Dead.</li><li>Pending tasks wait in the scheduler’s queue until a machine with enough resources is found.</li><li>The scheduler places a task on a machine and it starts <b>Running</b> in a container there.</li><li>A running task can be <b>evicted</b>, for example preempted by a higher-priority task or moved off a machine under maintenance. It goes back to Pending and is rescheduled.</li><li>A task ends up <b>Dead</b> when it finishes, fails, is killed, or its machine is lost.</li><li>An <b>update</b> pushes a new configuration. Some updates restart the task, some move it, and some, like a priority change, apply in place.</li></ol></div></details>
+<p>Updates roll through a job’s tasks, with a limit on how many tasks may be disrupted at once. Before a task is preempted with SIGKILL, it can ask for a SIGTERM so it can clean up. In practice the notice arrives about 80% of the time.</p>
+<h4>Allocs</h4>
+<p>An <b>alloc</b> is a reserved set of resources on one machine in which one or more tasks can run. The resources stay assigned whether or not they are used. Allocs keep resources between stopping and restarting a task, or group tasks from different jobs on one machine, for example a web server with a logsaver that ships its logs to a distributed file system. An <b>alloc set</b> reserves allocs on many machines, and jobs can be submitted into it.</p>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Why do prod jobs use more memory than they are allocated in this cell, but less CPU?</summary><p>The allocation figures count only prod’s own reservations, but prod can also use resources nobody else is using right now. Section 5 explains how Borg reclaims resources that are allocated but idle and gives them to other work.</p></details>
+</div>
+</div>
+
+</div></section>
+<section class="ch" id="b" data-nav="2.5 · Priority, quota, naming">
+<h2><span>2.5</span>Priority, quota, naming and monitoring</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>Priority decides who wins on a busy machine. Quota decides who gets into the cell at all.</li><li>Every task gets a stable name, so clients find it even after it moves.</li></ul></div>
+<h4>Priority</h4>
+<p>Every job has a <b>priority</b>, a small positive integer. A higher-priority task can take resources from a lower-priority one, even by preempting (killing) it. Borg defines non-overlapping bands, from highest to lowest: <b>monitoring</b>, <b>production</b>, <b>batch</b> and <b>best effort</b>. Prod means the monitoring and production bands.</p>
+<p>To avoid preemption cascades, where each task bumps one slightly below it, tasks in the production band may not preempt each other. Fine-grained priorities still help elsewhere, for example a MapReduce master runs slightly above its workers.</p>
+<h4>Quota and admission control</h4>
+<p><b>Quota</b> decides which jobs are admitted. It is a vector of resource amounts at a given priority for a period of time, such as “20 TiB of RAM at prod priority in cell xx until the end of July”. Checking quota is part of <b>admission control</b>, not scheduling: a job without enough quota is rejected on submission.</p>
+<p>Higher-priority quota costs more. Production quota is limited to the resources actually in the cell, so a prod job within quota can expect to run. Lower priorities are oversold: everyone has infinite quota at priority zero, though such jobs may stay pending for a long time. Quota allocation and capacity planning happen outside Borg, and quota reduces the need for policies like Dominant Resource Fairness.</p>
+<h4>Naming</h4>
+<p>The <b>Borg name service</b> (BNS) gives each task a stable name made of the cell, job and task number. Borg writes the task’s hostname and port into a consistent, highly available file in Chubby under that name, which the RPC system uses to find it. The name also forms a DNS name: task 50 of job jfoo owned by user ubar in cell cc is <code>50.jfoo.ubar.cc.borg.google.com</code>. Job size and task health also go into Chubby, so load balancers know where to send requests.</p>
+<h4>Monitoring</h4>
+<p>Almost every task runs a built-in HTTP server that reports health and thousands of metrics. Borg restarts tasks whose health check fails or does not answer. <b>Sigma</b> is a web UI for inspecting jobs, cells and tasks, and a pending job gets a <b>“why pending?”</b> note with advice on changing its request. Every job submission, task event and per-task resource usage record is stored in <b>Infrastore</b>, which is used for billing, debugging and capacity planning. All of this lets a few site reliability engineers manage tens of thousands of machines each.</p>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Why is quota checked at admission and not by the scheduler?</summary><p>Quota is a business decision about how much a team may use, made over months. Checking it on submission rejects impossible requests early, and leaves the scheduler to deal only with placing work that is entitled to run.</p></details>
+</div>
+</div>
+
+</div></section>
+<section class="ch" id="c" data-nav="3 · Architecture">
+<h2><span>3</span>Borgmaster and Borglet</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>One logically central controller per cell keeps the design simple. It is replicated with Paxos so it is not a single point of failure.</li><li>Machines keep running their tasks even if the controller disappears.</li></ul></div>
+<h4>Borgmaster</h4>
+<p>Each cell has a logically centralized controller, the <b>Borgmaster</b>, and an agent, the <b>Borglet</b>, on every machine. The Borgmaster has two processes: the main process, which handles client RPCs, manages the state machines for machines, tasks and allocs, and talks to Borglets, and a separate <b>scheduler</b>.</p>
+<p>The Borgmaster is replicated <b>five times</b>. Each replica holds most of the cell state in memory, and the state is recorded in a Paxos-based store on the replicas’ local disks. One elected master is the Paxos leader and performs every state change. Electing a new master and failing over takes about 10 seconds, up to a minute in a big cell.</p>
+<figure class="dia"><div class="dw"><svg viewBox="0 0 780 300" role="img" aria-label="Borg architecture: clients and tools talk to the replicated Borgmaster, which keeps state in a Paxos store, runs a separate scheduler, and polls Borglets through link shards." style="min-width:560px"><g class="e e-box"><rect class="b b-w" x="10" y="20" width="150" height="40" rx="8"/><text class="bt w" x="85" y="32.8" font-size="12" text-anchor="middle" dominant-baseline="central">config file</text><text class="bs" x="85" y="47.2" font-size="10.5" text-anchor="middle" dominant-baseline="central">borgcfg</text></g>
+<g class="e e-box"><rect class="b b-w" x="10" y="78" width="150" height="40" rx="8"/><text class="bt w" x="85" y="98" font-size="11.5" text-anchor="middle" dominant-baseline="central">command-line tools</text></g>
+<g class="e e-box"><rect class="b b-w" x="10" y="136" width="150" height="40" rx="8"/><text class="bt w" x="85" y="148.8" font-size="12" text-anchor="middle" dominant-baseline="central">web browsers</text><text class="bs" x="85" y="163.2" font-size="10.5" text-anchor="middle" dominant-baseline="central">Sigma UI</text></g>
+<g class="e e-zone"><rect class="z z-b" x="196" y="10" width="330" height="280" rx="12"/><text class="zl t-b" x="208" y="26" font-size="12" dominant-baseline="central">cell</text></g>
+<g class="e e-zone"><rect class="z z-v" x="212" y="34" width="298" height="166" rx="12"/><text class="zl t-v" x="224" y="50" font-size="12" dominant-baseline="central">Borgmaster, replicated 5 times</text></g>
+<g class="e e-box"><rect class="b b-v" x="226" y="60" width="48" height="60" rx="8"/><text class="bt w" x="250" y="82.8" font-size="12" text-anchor="middle" dominant-baseline="central">1</text><text class="bs" x="250" y="97.2" font-size="10.5" text-anchor="middle" dominant-baseline="central">UI, links</text></g>
+<g class="e e-box"><rect class="b b-v" x="282" y="60" width="48" height="60" rx="8"/><text class="bt w" x="306" y="82.8" font-size="12" text-anchor="middle" dominant-baseline="central">2</text><text class="bs" x="306" y="97.2" font-size="10.5" text-anchor="middle" dominant-baseline="central">UI, links</text></g>
+<g class="e e-box"><rect class="b b-s" x="338" y="60" width="48" height="60" rx="8"/><text class="bt w" x="362" y="82.8" font-size="12" text-anchor="middle" dominant-baseline="central">3</text><text class="bs" x="362" y="97.2" font-size="10.5" text-anchor="middle" dominant-baseline="central">UI, links</text></g>
+<g class="e e-box"><rect class="b b-v" x="394" y="60" width="48" height="60" rx="8"/><text class="bt w" x="418" y="82.8" font-size="12" text-anchor="middle" dominant-baseline="central">4</text><text class="bs" x="418" y="97.2" font-size="10.5" text-anchor="middle" dominant-baseline="central">UI, links</text></g>
+<g class="e e-box"><rect class="b b-v" x="450" y="60" width="48" height="60" rx="8"/><text class="bt w" x="474" y="82.8" font-size="12" text-anchor="middle" dominant-baseline="central">5</text><text class="bs" x="474" y="97.2" font-size="10.5" text-anchor="middle" dominant-baseline="central">UI, links</text></g>
+<g class="e e-box"><rect class="b b-w" x="226" y="132" width="272" height="30" rx="8"/><text class="bt w" x="362" y="147" font-size="11.5" text-anchor="middle" dominant-baseline="central">persistent store (Paxos)</text></g>
+<g class="e e-text"><text class="tx t-v" x="361" y="184" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">replica 3 is the elected master</text></g>
+<g class="e e-box"><rect class="b b-g" x="226" y="220" width="140" height="52" rx="8"/><text class="bt w" x="296" y="238.8" font-size="12.5" text-anchor="middle" dominant-baseline="central">scheduler</text><text class="bs" x="296" y="253.2" font-size="10.5" text-anchor="middle" dominant-baseline="central">separate process</text></g>
+<g class="e e-arrow"><polyline class="ln s-m" points="160,98 212,98" stroke-width="1.8" fill="none"/><polygon class="ah f-m" points="212,98 202.5,102.2 202.5,93.8"/></g>
+<g class="e e-arrow"><polyline class="ln s-g" points="296,200 296,220" stroke-width="1.8" fill="none"/><polygon class="ah f-g" points="296,220 291.8,210.5 300.2,210.5"/><polygon class="ah f-g" points="296,200 300.2,209.5 291.8,209.5"/></g>
+<g class="e e-box"><rect class="b b-t" x="580" y="20" width="180" height="48" rx="8"/><text class="bt w" x="670" y="36.8" font-size="12.5" text-anchor="middle" dominant-baseline="central">Borglet</text><text class="bs" x="670" y="51.2" font-size="10.5" text-anchor="middle" dominant-baseline="central">machine 1: tasks in containers</text></g>
+<g class="e e-arrow"><polyline class="ln s-t" points="510,110 580,44" stroke-width="1.8" fill="none"/><polygon class="ah f-t" points="580,44 576,53.6 570.2,47.5"/></g>
+<g class="e e-box"><rect class="b b-t" x="580" y="88" width="180" height="48" rx="8"/><text class="bt w" x="670" y="104.8" font-size="12.5" text-anchor="middle" dominant-baseline="central">Borglet</text><text class="bs" x="670" y="119.2" font-size="10.5" text-anchor="middle" dominant-baseline="central">machine 2: tasks in containers</text></g>
+<g class="e e-arrow"><polyline class="ln s-t" points="510,110 580,112" stroke-width="1.8" fill="none"/><polygon class="ah f-t" points="580,112 570.4,115.9 570.6,107.5"/></g>
+<g class="e e-box"><rect class="b b-t" x="580" y="156" width="180" height="48" rx="8"/><text class="bt w" x="670" y="172.8" font-size="12.5" text-anchor="middle" dominant-baseline="central">Borglet</text><text class="bs" x="670" y="187.2" font-size="10.5" text-anchor="middle" dominant-baseline="central">machine 3: tasks in containers</text></g>
+<g class="e e-arrow"><polyline class="ln s-t" points="510,110 580,180" stroke-width="1.8" fill="none"/><polygon class="ah f-t" points="580,180 570.3,176.3 576.3,170.3"/></g>
+<g class="e e-box"><rect class="b b-t" x="580" y="224" width="180" height="48" rx="8"/><text class="bt w" x="670" y="240.8" font-size="12.5" text-anchor="middle" dominant-baseline="central">Borglet</text><text class="bs" x="670" y="255.2" font-size="10.5" text-anchor="middle" dominant-baseline="central">machine 4: tasks in containers</text></g>
+<g class="e e-arrow"><polyline class="ln s-t" points="510,110 580,248" stroke-width="1.8" fill="none"/><polygon class="ah f-t" points="580,248 572,241.4 579.4,237.6"/></g>
+<g class="e e-text"><text class="tx t-t" x="670" y="290" font-size="11" text-anchor="middle" dominant-baseline="central">polled every few seconds</text></g></svg></div><figcaption><b>Figure 0.</b> The high-level architecture of a Borg cell, redrawn from Figure 1. Only a few of the thousands of machines are shown.</figcaption></figure>
+<h4>Checkpoints and Fauxmaster</h4>
+<p>The Borgmaster’s state at a point in time, a <b>checkpoint</b>, is a periodic snapshot plus a change log in the Paxos store. Checkpoints let engineers restore the state to any past point, for example just before a request that triggered a bug. <b>Fauxmaster</b> is a simulator that runs the real Borgmaster code against a checkpoint, with stubbed Borglets. It is used for debugging, capacity planning (“how many of these jobs would fit?”) and checking configuration changes before making them.</p>
+<h4>Borglet</h4>
+<p>The Borglet starts and stops tasks, restarts failed ones, manages local resources by setting kernel parameters, rolls over logs, and reports the machine’s state. The Borgmaster <b>polls</b> each Borglet every few seconds, which keeps it in control of the communication rate and avoids recovery storms.</p>
+<p>Each Borgmaster replica runs a stateless <b>link shard</b> that handles the communication with some of the Borglets. A Borglet always reports its full state, and link shards forward only the differences to the elected master, which cuts its update load.</p>
+<p>If a Borglet misses several polls, its machine is marked down and its tasks are rescheduled elsewhere. If the machine comes back, the Borgmaster tells it to kill those tasks to avoid duplicates. A Borglet keeps running its tasks even if it loses contact with the Borgmaster, so services stay up even if every replica fails.</p>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Why does the Borgmaster poll the Borglets instead of letting them push updates?</summary><p>Polling puts the master in charge of the message rate, so it never has to throttle incoming traffic. After an outage, thousands of machines reporting at once could otherwise overwhelm it.</p></details>
+</div>
+</div>
+
+</div></section>
+<section class="ch" id="d" data-nav="3.2 · Scheduling">
+<h2><span>3.2</span>Scheduling: feasibility, scoring and scale</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>Placing a task is two questions: where could it run, and which of those places is best.</li><li>Spreading load leaves room for spikes but fragments the cell. Packing tightly keeps big holes free but punishes bad estimates.</li></ul></div>
+<h4>The pending queue</h4>
+<p>A submitted job is recorded in the Paxos store and its tasks join the <b>pending queue</b>. The scheduler scans the queue asynchronously, from high to low priority, with round-robin within a priority so that one large job does not block other users. It works on tasks, not jobs.</p>
+<h4>Feasibility and scoring</h4>
+<ul>
+<li><b>Feasibility checking</b> finds the machines that meet the task’s constraints and have enough <b>available</b> resources, which includes resources held by lower-priority tasks that could be evicted.</li>
+<li><b>Scoring</b> ranks the feasible machines. User preferences count, but the built-in criteria dominate: preempt as few and as low-priority tasks as possible, prefer machines that already have the task’s packages, spread a job’s tasks across power and failure domains, and pack well, including mixing high- and low-priority tasks so the high ones can grow during a spike.</li>
+</ul>
+<p>If the chosen machine lacks free resources, Borg <b>preempts</b> lower-priority tasks, lowest first, until the task fits. Preempted tasks go back to the pending queue. They are not migrated or hibernated.</p>
+<h4>Worst fit, best fit and hybrid</h4>
+<p>Borg first used a variant of <b>E-PVM</b>, which spreads load across all machines. That leaves headroom for spikes but fragments the cell, so large tasks that need most of a machine have nowhere to go. The paper calls this <b>worst fit</b>. <b>Best fit</b> fills machines as tightly as possible, which leaves some machines empty for large tasks, but punishes any underestimate of resource needs. That hurts bursty services and batch jobs, which often ask for very little CPU so they schedule easily (20% of non-prod tasks request less than 0.1 cores).</p>
+<p>The current model is a <b>hybrid</b> that minimizes <b>stranded resources</b>, resources that cannot be used because another resource on the same machine is fully allocated. It packs 3% to 5% better than best fit.</p>
+<h4>Startup latency</h4>
+<p>The median time from submission to a running task is about 25 seconds, and installing packages takes about 80% of it. The scheduler therefore prefers machines that already have the packages, which is the only kind of data locality Borg supports, and packages are distributed with tree- and torrent-like protocols.</p>
+<h4>Scaling the scheduler</h4>
+<p>The scheduler runs as a separate process on a cached copy of the cell state. It repeatedly fetches changes from the elected master, schedules, and sends back assignments, which the master rejects if they are based on out-of-date state, similar to optimistic concurrency control in Omega. Separate threads handle Borglets and read-only RPCs. Three techniques make each pass cheap:</p>
+<ul>
+<li><b>Score caching</b>: scores stay valid until the machine or task changes, ignoring small changes in resource amounts.</li>
+<li><b>Equivalence classes</b>: tasks of a job usually have identical requirements, so feasibility and scoring are done once per class.</li>
+<li><b>Relaxed randomization</b>: examine machines in random order until “enough” feasible ones are found, then pick the best of those.</li>
+</ul>
+<p>With these, scheduling a whole cell from scratch took a few hundred seconds. Without them it had not finished after more than three days. A normal online pass over the pending queue takes less than half a second.</p>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Why does feasibility count resources held by lower-priority tasks?</summary><p>Those tasks can be preempted to make room. Counting their resources as available lets a high-priority task land on a busy machine, and scoring then tries to keep the number and priority of victims low.</p></details>
+</div>
+</div>
+<div class="lab" id="wsched"><div class="bar"><span class="ttl">Placing a prod task</span></div><canvas style="--h:390px"></canvas><div class="stp"></div></div><div class="lab" id="wfit"><div class="bar"><span class="ttl">Spreading versus packing</span><div class="tabs" data-k="k"><button data-v="worst" class="on">worst fit</button><button data-v="best">best fit</button></div></div><canvas style="--h:400px"></canvas><div class="stp"></div></div>
+</div></section>
+<section class="ch" id="e" data-nav="3.3 · Availability">
+<h2><span>3.3</span>Availability</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>At this scale something is always failing. Borg assumes applications can survive a lost task and focuses on making losses rare, spread out and quickly repaired.</li></ul></div>
+<h4>Living with failures</h4>
+<p>Applications on Borg are expected to handle failures with replication, persistent state in a distributed file system, and occasional checkpoints. Borg reduces the impact further. It:</p>
+<ul>
+<li>automatically reschedules evicted tasks, on a new machine if needed,</li>
+<li>spreads a job’s tasks across failure domains such as machines, racks and power domains,</li>
+<li>limits how many tasks of a job may be down at once during maintenance such as OS upgrades,</li>
+<li>uses declarative desired state and idempotent operations, so a failed client can safely resubmit,</li>
+<li>rate-limits rescheduling from unreachable machines, because it cannot tell a large machine failure from a network partition,</li>
+<li>avoids task and machine pairings that have caused crashes, and</li>
+<li>keeps rerunning a logsaver task to recover critical data written to local disk, even after its alloc is gone.</li>
+</ul>
+<h4>Keeping the master up</h4>
+<p>Running tasks keep running if the Borgmaster or their Borglet is down. But while the master is down, no jobs can be submitted or updated and tasks from failed machines cannot be rescheduled. The Borgmaster reaches <b>99.99%</b> availability through replication, admission control to avoid overload, and deployment with simple, low-level tools to minimize dependencies.</p>
+<h4>Independent cells</h4>
+<p>Each cell is independent of the others, which limits the spread of operator errors and failures. That, not scalability, is the main argument against making cells even larger.</p>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Why rate-limit rescheduling tasks from machines that stop responding?</summary><p>If the machines are actually fine but cut off by a network partition, rescheduling all their tasks at once would create a flood of duplicates and load. Going slowly bounds the damage of guessing wrong.</p></details>
+</div>
+</div>
+
+</div></section>
+<section class="ch" id="f" data-nav="5 · Utilization">
+<h2><span>5</span>Utilization</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>A few percent of utilization is worth millions of dollars, so every policy is judged by how many machines it saves.</li><li>Services ask for their peak and use much less. Borg lends the difference to batch work and takes it back when needed.</li></ul></div>
+<h4>Measuring with cell compaction</h4>
+<p>Average utilization is a poor metric when jobs have constraints, machines differ and batch runs on reclaimed resources. Borg instead uses <b>cell compaction</b>: remove machines from a cell until its workload no longer fits, repacking from scratch each time, and compare policies by how small the cell can get. The experiments ran in Fauxmaster on checkpoints of 15 real cells, each repeated 11 times, reporting the 90th percentile. Fewer machines for the same workload means a better policy.</p>
+<h4>Sharing cells</h4>
+<ul>
+<li><b>Mixing prod and non-prod</b>: 98% of machines in shared cells run both. Segregating them would need 20% to 30% more machines in the median cell, because prod reserves for rare spikes that batch can otherwise use.</li>
+<li><b>Mixing users</b>: giving each large user (over 10 TiB of memory) its own cell would need 2 to 16 times as many cells and 20% to 150% more machines.</li>
+<li><b>Interference</b>: measured by cycles per instruction (CPI), each extra task on a machine raises other tasks’ CPI by 0.3%, and CPU in shared cells is about 3% slower than in dedicated cells (mean CPI 1.58 versus 1.53). The savings from sharing outweigh this.</li>
+<li><b>Large cells</b>: splitting a cell’s workload into several smaller cells needs significantly more machines, because of fragmentation.</li>
+</ul>
+<h4>Fine-grained requests</h4>
+<p>Users request CPU in milli-cores and memory in bytes, and their requests show no obvious sweet spots. Rounding requests up to the next power of two, like fixed-size VM types, would need <b>30% to 50%</b> more resources in the median case.</p>
+<h4>Resource reclamation</h4>
+<p>A job states a <b>limit</b>, the most each task may use. Borg uses it for quota and admission. Many tasks use much less than their limit most of the time. Borg <b>estimates</b> what each task will actually use, its <b>reservation</b>, and lends the rest to work that tolerates lower-quality resources, such as batch.</p>
+<ul>
+<li>The reservation starts at the limit. After 300 seconds, to allow for startup, it decays slowly toward actual usage plus a safety margin, and rises quickly if usage exceeds it.</li>
+<li>Prod tasks are scheduled against <b>limits</b>, so they never depend on reclaimed resources. Non-prod tasks are scheduled against the <b>reservations</b> of existing tasks, so they fit into reclaimed resources.</li>
+<li>If estimates are wrong and a machine runs short, Borg kills or throttles non-prod tasks, never prod ones.</li>
+</ul>
+<p>About 20% of the workload in a median cell runs in reclaimed resources. A week-long experiment with a more aggressive safety margin reclaimed more with only slightly more out-of-memory kills, and a setting halfway between was rolled out to other cells.</p>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Why schedule prod tasks against limits but non-prod tasks against reservations?</summary><p>Prod tasks must never be hurt when an estimate is wrong, so they only count on what was promised. Non-prod tasks accept being throttled or killed, so they can use the gap between what was promised and what is really being used.</p></details>
+</div>
+</div>
+<div class="lab" id="wrec"><div class="bar"><span class="ttl">Limit, reservation and usage</span></div><canvas style="--h:400px"></canvas><div class="stp"></div></div>
+</div></section>
+<section class="ch" id="g" data-nav="6 · Isolation">
+<h2><span>6</span>Isolation</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>Sharing machines only works if tasks cannot hurt each other, whether by attacking or by hogging.</li><li>CPU can be squeezed without killing anyone. Memory cannot, so running out of memory means someone must die.</li></ul></div>
+<h4>Security isolation</h4>
+<p>Half of Borg’s machines run 9 or more tasks, and a 90th-percentile machine runs about 25 tasks with 4,500 threads. Tasks are isolated with a Linux <b>chroot</b> jail. borgssh gives a user a shell inside the same chroot and cgroup as their task. External software for App Engine and Compute Engine runs in VMs and sandboxes, with each VM in a KVM process that is itself a Borg task.</p>
+<h4>Performance isolation</h4>
+<p>Early Borglets only checked usage after the fact, which let rogue tasks slow others, and some users inflated their requests to keep neighbours away. Now every task runs in a <b>cgroup</b>-based container whose settings the Borglet controls, with the kernel in the loop.</p>
+<p>Tasks have an <b>application class</b>. <b>Latency-sensitive</b> (LS) tasks serve users and shared infrastructure and get the best treatment, even starving batch tasks for a few seconds. Everything else is <b>batch</b>.</p>
+<h4>Compressible and non-compressible resources</h4>
+<ul>
+<li><b>Compressible</b> resources, such as CPU cycles and disk I/O bandwidth, are rate-based and can be taken back by lowering a task’s quality of service. When a machine runs short, the Borglet throttles usage, favouring LS tasks, so short spikes kill nothing.</li>
+<li><b>Non-compressible</b> resources, such as memory and disk space, cannot be taken back without killing the task. When a machine runs short, the Borglet kills tasks from lowest to highest priority until the remaining reservations fit.</li>
+</ul>
+<p>A task that exceeds its memory limit is the first to be preempted, whatever its priority. If the machine stays overloaded, the Borgmaster moves tasks off it.</p>
+<h4>Tuning the kernel</h4>
+<p>LS tasks can reserve whole physical cores. Batch tasks may run on any core but get tiny scheduler shares. The Linux CFS scheduler needed significant tuning to deliver both low latency and high utilization: per-cgroup load history, preemption of batch by LS tasks, and shorter quanta when several LS tasks share a CPU. Most tasks may use unused (slack) CPU beyond their limit. Using slack memory is off by default because it raises the risk of being killed, though 79% of batch tasks turn it on through a MapReduce default.</p>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>Why can a CPU spike be absorbed while a memory spike kills a task?</summary><p>CPU is a rate: giving a task fewer cycles for a moment only slows it down. Memory is a quantity a task already holds, and the only way to get it back is to end the task that holds it.</p></details>
+</div>
+</div>
+
+</div></section>
+<section class="ch" id="h" data-nav="8 · Lessons">
+<h2><span>8</span>Lessons and Kubernetes</h2>
+<div class="cols"><div class="txt">
+<div class="intu"><b>Intuition:</b><ul><li>After a decade in production, some of Borg’s choices proved limiting and some proved essential. Kubernetes, built by many of the same engineers, keeps the good ones and redesigns the rest.</li></ul></div>
+<h4>The bad</h4>
+<ul>
+<li><b>Jobs are the only way to group tasks.</b> There is no first-class way to manage a multi-job service or a subset of a job, so users encode topology in job names. Kubernetes uses <b>labels</b>, arbitrary key-value pairs on any object, and selects targets with label queries.</li>
+<li><b>One IP address per machine.</b> Tasks share the host’s ports, so Borg must schedule ports as a resource and the naming system must track them. Kubernetes gives every pod and service <b>its own IP address</b>.</li>
+<li><b>Optimizing for power users.</b> BCL has about 230 parameters, which serves the largest users but confuses casual ones. Borg’s answer is automation that picks settings by experiment.</li>
+</ul>
+<h4>The good</h4>
+<ul>
+<li><b>Allocs are useful.</b> They enabled the logsaver and data-loader helper patterns, developed by separate teams. Kubernetes’ <b>pod</b> is the same idea: one or more containers always scheduled together and sharing resources.</li>
+<li><b>Cluster management is more than task management.</b> Applications also need naming and load balancing. Kubernetes provides <b>services</b>: a name plus a label selector, with connections balanced across the matching pods as they move.</li>
+<li><b>Introspection is vital.</b> Borg shows debugging information to all users, because with thousands of users, self-help must come first. Kubernetes ships similar tools for monitoring, log aggregation and events.</li>
+<li><b>The master is the kernel of a distributed system.</b> Borgmaster grew from a monolith into a core surrounded by cooperating services: the scheduler, Sigma, admission control, autoscaling, cron and more. Kubernetes goes further with an API server that only manages state, and controllers built as small clients of it, such as the replication controller and the node controller.</li>
+</ul>
+<h4>Related systems</h4>
+<p>Mesos splits resource management from placement with resource offers to frameworks, while Borg centralizes placement with requests. YARN has a per-application manager negotiating with a central resource manager, much as Google’s MapReduce has used Borg since about 2008. Omega runs several specialized schedulers in parallel over shared state with optimistic concurrency, while Borg offers one scheduler and interface for all workloads. Apollo, Fuxi, Quincy, Tupperware and Aurora explore other points in the design space.</p>
+<div class="cp"><h4 class="cph">Checkpoint</h4><details class="qa"><summary>What problem do Kubernetes labels solve that Borg jobs could not?</summary><p>A Borg task belongs to exactly one job, so there is no way to act on a service made of several jobs, or on part of a job, such as a canary. Labels let any object belong to many overlapping groups, and operations target whichever group a label query selects.</p></details>
+</div>
+</div>
+
+</div></section>
+<section class="syn" id="syn"><h2>Summary</h2>
+<div class="scroll"><table><thead><tr><th>Idea</th><th>What to remember</th></tr></thead><tbody>
+<tr><td>Cell, job, task</td><td>A cell is about 10,000 machines run by one Borgmaster. A job is a set of identical tasks, each a set of processes in a container.</td></tr>
+<tr><td>Alloc</td><td>Resources reserved on a machine for one or more tasks, used for helpers like logsavers. The idea became the Kubernetes pod.</td></tr>
+<tr><td>Priority and quota</td><td>Priority bands decide preemption, and production tasks do not preempt each other. Quota is checked at admission.</td></tr>
+<tr><td>Borgmaster</td><td>Replicated five times with Paxos, with a separate scheduler and link shards that poll Borglets. Tasks survive master outages.</td></tr>
+<tr><td>Scheduling</td><td>Feasibility then scoring. A hybrid score minimizes stranded resources. Score caching, equivalence classes and relaxed randomization make it scale.</td></tr>
+<tr><td>Cell compaction</td><td>Policies are compared by the smallest cell that fits the workload. Sharing cells and fine-grained requests both save many machines.</td></tr>
+<tr><td>Resource reclamation</td><td>Reservations decay from the limit toward usage plus a margin. Prod schedules on limits, non-prod on reservations.</td></tr>
+<tr><td>Isolation</td><td>chroot and cgroups. Latency-sensitive tasks win. Compressible resources are throttled, non-compressible ones lead to kills.</td></tr>
+</tbody></table></div></section>
+<section class="ch" id="papers" data-nav="Required papers"><h2 class="pph">Required papers</h2><p class="sub">The reading these notes cover.</p><div class="txt papers"><ol><li><span class="pt">Large-scale cluster management at Google with Borg</span> <a href="https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/" target="_blank" rel="noopener">Paper ↗</a><br><span class="pm">Verma, Pedrosa, Korupolu, Oppenheimer, Tune, Wilkes · EuroSys 2015</span></li></ol><p class="pm">These notes cover Sections 2 to 6 and the lessons in Section 8, with a short look at related work from Section 7.</p></div></section>
+</main><nav class="pn" id="pn" aria-label="Previous and next subsection"></nav><footer class="foot2"><a href="overview.html">← Course overview</a><span>DC visual notes · CS 7210</span></footer></div></div><script>const FLAT=[{"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "a", "code": "1", "name": "Introduction", "s": "introduction"}, {"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "b", "code": "2", "name": "Asynchronous systems", "s": "asynchronous-systems"}, {"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "c", "code": "3", "name": "Distributed computations", "s": "distributed-computations"}, {"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "d", "code": "4", "name": "Global states, cuts and runs", "s": "global-states-cuts-and-runs"}, {"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "e", "code": "6", "name": "Consistency", "s": "consistency"}, {"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "f", "code": "13.1", "name": "Snapshot protocols", "s": "snapshot-protocols"}, {"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "g", "code": "13.2", "name": "Properties of snapshots", "s": "properties-of-snapshots"}, {"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "syn", "code": "", "name": "Summary", "s": "summary"}, {"l": "l04", "num": "L04", "title": "Consistent Global States", "id": "papers", "code": "", "name": "Required papers", "s": "papers"}, {"l": "l10", "num": "L10", "title": "Scaling Memcache at Facebook", "id": "a", "code": "2", "name": "Overview", "s": "overview"}, {"l": "l10", "num": "L10", "title": "Scaling Memcache at Facebook", "id": "b", "code": "3.1", "name": "Reducing latency", "s": "reducing-latency"}, {"l": "l10", "num": "L10", "title": "Scaling Memcache at Facebook", "id": "c", "code": "3.2", "name": "Reducing load", "s": "reducing-load"}, {"l": "l10", "num": "L10", "title": "Scaling Memcache at Facebook", "id": "d", "code": "3.3", "name": "Handling failures", "s": "handling-failures"}, {"l": "l10", "num": "L10", "title": "Scaling Memcache at Facebook", "id": "e", "code": "4", "name": "In a region", "s": "in-a-region"}, {"l": "l10", "num": "L10", "title": "Scaling Memcache at Facebook", "id": "f", "code": "5", "name": "Across regions", "s": "across-regions"}, {"l": "l10", "num": "L10", "title": "Scaling Memcache at Facebook", "id": "g", "code": "6", "name": "Single-server improvements", "s": "single-server-improvements"}, {"l": "l10", "num": "L10", "title": "Scaling Memcache at Facebook", "id": "syn", "code": "", "name": "Summary", "s": "summary"}, {"l": "l10", "num": "L10", "title": "Scaling Memcache at Facebook", "id": "papers", "code": "", "name": "Required papers", "s": "papers"}, {"l": "l11", "num": "L11", "title": "Chord", "id": "a", "code": "I", "name": "The lookup problem", "s": "the-lookup-problem"}, {"l": "l11", "num": "L11", "title": "Chord", "id": "b", "code": "IV-B", "name": "Consistent hashing", "s": "consistent-hashing"}, {"l": "l11", "num": "L11", "title": "Chord", "id": "c", "code": "IV-D", "name": "Finger tables", "s": "finger-tables"}, {"l": "l11", "num": "L11", "title": "Chord", "id": "d", "code": "IV-E1", "name": "Joins and stabilization", "s": "joins-and-stabilization"}, {"l": "l11", "num": "L11", "title": "Chord", "id": "e", "code": "IV-E3", "name": "Failures and replication", "s": "failures-and-replication"}, {"l": "l11", "num": "L11", "title": "Chord", "id": "f", "code": "V", "name": "Evaluation", "s": "evaluation"}, {"l": "l11", "num": "L11", "title": "Chord", "id": "syn", "code": "", "name": "Summary", "s": "summary"}, {"l": "l11", "num": "L11", "title": "Chord", "id": "papers", "code": "", "name": "Required papers", "s": "papers"}, {"l": "l12", "num": "L12", "title": "Spark RDDs", "id": "a", "code": "1", "name": "Motivation", "s": "motivation"}, {"l": "l12", "num": "L12", "title": "Spark RDDs", "id": "b", "code": "2", "name": "The RDD abstraction", "s": "the-rdd-abstraction"}, {"l": "l12", "num": "L12", "title": "Spark RDDs", "id": "c", "code": "2.3", "name": "RDDs vs shared memory", "s": "rdds-vs-shared-memory"}, {"l": "l12", "num": "L12", "title": "Spark RDDs", "id": "d", "code": "3", "name": "Programming interface", "s": "programming-interface"}, {"l": "l12", "num": "L12", "title": "Spark RDDs", "id": "e", "code": "4", "name": "Representing RDDs", "s": "representing-rdds"}, {"l": "l12", "num": "L12", "title": "Spark RDDs", "id": "f", "code": "5", "name": "Implementation", "s": "implementation"}, {"l": "l12", "num": "L12", "title": "Spark RDDs", "id": "g", "code": "6", "name": "Evaluation", "s": "evaluation"}, {"l": "l12", "num": "L12", "title": "Spark RDDs", "id": "syn", "code": "", "name": "Summary", "s": "summary"}, {"l": "l12", "num": "L12", "title": "Spark RDDs", "id": "papers", "code": "", "name": "Required papers", "s": "papers"}, {"l": "l13", "num": "L13", "title": "LegoOS", "id": "a", "code": "2", "name": "Why disaggregate", "s": "why-disaggregate"}, {"l": "l13", "num": "L13", "title": "LegoOS", "id": "b", "code": "3", "name": "The splitkernel", "s": "the-splitkernel"}, {"l": "l13", "num": "L13", "title": "LegoOS", "id": "c", "code": "4.2", "name": "Abstraction and hardware", "s": "abstraction-and-hardware"}, {"l": "l13", "num": "L13", "title": "LegoOS", "id": "d", "code": "4.4", "name": "Process and memory monitors", "s": "process-and-memory-monitors"}, {"l": "l13", "num": "L13", "title": "LegoOS", "id": "e", "code": "4.5", "name": "Storage, resources, failures", "s": "storage-resources-failures"}, {"l": "l13", "num": "L13", "title": "LegoOS", "id": "f", "code": "6", "name": "Evaluation", "s": "evaluation"}, {"l": "l13", "num": "L13", "title": "LegoOS", "id": "syn", "code": "", "name": "Summary", "s": "summary"}, {"l": "l13", "num": "L13", "title": "LegoOS", "id": "papers", "code": "", "name": "Required papers", "s": "papers"}, {"l": "l14", "num": "L14", "title": "Borg", "id": "a", "code": "2", "name": "The user perspective", "s": "the-user-perspective"}, {"l": "l14", "num": "L14", "title": "Borg", "id": "b", "code": "2.5", "name": "Priority, quota, naming", "s": "priority-quota-naming"}, {"l": "l14", "num": "L14", "title": "Borg", "id": "c", "code": "3", "name": "Architecture", "s": "architecture"}, {"l": "l14", "num": "L14", "title": "Borg", "id": "d", "code": "3.2", "name": "Scheduling", "s": "scheduling"}, {"l": "l14", "num": "L14", "title": "Borg", "id": "e", "code": "3.3", "name": "Availability", "s": "availability"}, {"l": "l14", "num": "L14", "title": "Borg", "id": "f", "code": "5", "name": "Utilization", "s": "utilization"}, {"l": "l14", "num": "L14", "title": "Borg", "id": "g", "code": "6", "name": "Isolation", "s": "isolation"}, {"l": "l14", "num": "L14", "title": "Borg", "id": "h", "code": "8", "name": "Lessons", "s": "lessons"}, {"l": "l14", "num": "L14", "title": "Borg", "id": "syn", "code": "", "name": "Summary", "s": "summary"}, {"l": "l14", "num": "L14", "title": "Borg", "id": "papers", "code": "", "name": "Required papers", "s": "papers"}];const SITE_TITLE="DC visual notes";const THEME_KEY="dc-vn-theme";const PLACE={"wsched": "Feasibility and scoring", "wfit-worst": "Worst fit, best fit and hybrid", "wfit-best": "Worst fit, best fit and hybrid", "wrec": "Resource reclamation"};</script><script>const SEARCH=[{"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "a", "s": "introduction", "code": "1", "name": "Introduction", "h": "Why global states are hard to see", "sub": "", "k": "The global state problem Global Predicate Evaluation Two strategies Intuition: global state Obsolete Incomplete Inconsistent Global Predicate Evaluation Active Passive"}, {"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "b", "s": "asynchronous-systems", "code": "2", "name": "Asynchronous systems", "h": "Asynchronous distributed systems", "sub": "", "k": "The system model Strongly connected networks What asynchronous means Intuition: reliable out of order strongly connected Figure 0."}, {"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "c", "s": "distributed-computations", "code": "3", "name": "Distributed computations", "h": "Distributed computations", "sub": "", "k": "Events and local histories Causal precedence Space-time diagrams Intuition: events e\u2081\u00b3 local history global history concurrent"}, {"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "d", "s": "global-states-cuts-and-runs", "code": "4", "name": "Global states, cuts and runs", "h": "Global states, cuts and runs", "sub": "", "k": "Local states Global states Cuts Runs Intuition: local state Figure 0. global state cut frontier run"}, {"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "e", "s": "consistency", "code": "6", "name": "Consistency", "h": "Consistency", "sub": "", "k": "How cut C\u2032 comes about The ghost deadlock The same check on cut C Consistent cuts The lattice of global states Intuition: waits-for graph ghost deadlock (e \u2208 C) \u2227 (e\u2032 \u2192 e) \u21d2 e\u2032 \u2208 C Figure 0. consistent global state consistent run lattice level"}, {"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "f", "s": "snapshot-protocols", "code": "13.1", "name": "Snapshot protocols", "h": "Snapshot protocols", "sub": "", "k": "Channel states Protocol 1: a real-time clock Replacing the clock with logical clocks Protocol 2: logical clocks Protocol 3: Chandy-Lamport The three protocols compared Intuition: FIFO channel state liveness clock condition A logical clock can skip values. Figure 0. p\u2080 cannot choose a suitable time. \u201ctake snapshot\u201d"}, {"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "g", "s": "properties-of-snapshots", "code": "13.2", "name": "Properties of snapshots", "h": "Properties of snapshots", "sub": "", "k": "Three states to keep apart A snapshot the run never passed through Prerecording and postrecording events Reordering the run Why every swap is allowed What the result is good for Intuition: \u03a3\u1d43 \u03a3\u02e2 \u03a3\u1da0 \u03a3\u1d43 \u21dd \u03a3\u02e2 \u21dd \u03a3\u1da0 prerecording postrecording Both events are on the same process. e sends a message and e\u2032 receives it. stable"}, {"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "syn", "s": "summary", "code": "", "name": "Summary", "h": "Consistent Global States \u2014 summary", "sub": "Summary table: Asynchronous system, Causal precedence, Cut, Consistent cut, Ghost deadlock, Lattice, Chandy-Lamport, Snapshot property", "k": "cuts and runs ghost deadlock consistent cuts lattice of global states Chandy-Lamport snapshots"}, {"l": "l04", "num": "L04", "lt": "Consistent Global States", "id": "papers", "s": "papers", "code": "", "name": "Required papers", "h": "Required papers", "sub": "The reading these notes cover.", "k": ""}, {"l": "l10", "num": "L10", "lt": "Scaling Memcache at Facebook", "id": "a", "s": "overview", "code": "2", "name": "Overview", "h": "Memcache as a look-aside cache", "sub": "", "k": "The workload A demand-filled look-aside cache Three scales Two design goals Intuition: get set delete memcached memcache idempotent Figure 0. k deletes generic cache One cluster One region Many regions transiently stale"}, {"l": "l10", "num": "L10", "lt": "Scaling Memcache at Facebook", "id": "b", "s": "reducing-latency", "code": "3.1", "name": "Reducing latency", "h": "In a cluster: reducing latency", "sub": "", "k": "All-to-all fan-out A stateless client does the work Batching with a dependency graph Incast congestion and the sliding window UDP for gets, TCP for everything else Intuition: consistent hashing incast congestion mcrouter sliding window get skips the set set delete"}, {"l": "l10", "num": "L10", "lt": "Scaling Memcache at Facebook", "id": "c", "s": "reducing-load", "code": "3.2", "name": "Reducing load", "h": "In a cluster: reducing load", "sub": "", "k": "Leases Thundering herds Stale values Memcache pools Replication within a pool Intuition: stale set thundering herd lease stale pools wildcard Figure 0."}, {"l": "l10", "num": "L10", "lt": "Scaling Memcache at Facebook", "id": "d", "s": "handling-failures", "code": "3.3", "name": "Handling failures", "h": "In a cluster: handling failures", "sub": "", "k": "Two scales of failure Gutter Why not rehash the keys? How well it works Intuition: Figure 0."}, {"l": "l10", "num": "L10", "lt": "Scaling Memcache at Facebook", "id": "e", "s": "in-a-region", "code": "4", "name": "In a region", "h": "In a region: replication", "sub": "", "k": "Frontend clusters and regions Regional invalidations Reducing packet rates Cold cluster warmup Regional pools Intuition: frontend clusters storage cluster region mcsqueal Figure 0. every hold-off adds regional pool"}, {"l": "l10", "num": "L10", "lt": "Scaling Memcache at Facebook", "id": "f", "s": "across-regions", "code": "5", "name": "Across regions", "h": "Across regions: consistency", "sub": "", "k": "Master and replica regions Writes from the master region Writes from a non-master region Operational considerations Intuition: replica databases may lag behind the master remote marker"}, {"l": "l10", "num": "L10", "lt": "Scaling Memcache at Facebook", "id": "g", "s": "single-server-improvements", "code": "6", "name": "Single-server improvements", "h": "Single-server improvements and the workload", "sub": "", "k": "Performance Adaptive slab allocator Transient item cache Software upgrades What the workload looks like Lessons Intuition: fine-grained locking slab class age Fan-out Response size Latency Invalidation latency"}, {"l": "l10", "num": "L10", "lt": "Scaling Memcache at Facebook", "id": "syn", "s": "summary", "code": "", "name": "Summary", "h": "Summary", "sub": "", "k": "Look-aside cache Stateless client UDP and the window Leases Pools and replication Gutter mcsqueal Cold cluster warmup Remote markers"}, {"l": "l10", "num": "L10", "lt": "Scaling Memcache at Facebook", "id": "papers", "s": "papers", "code": "", "name": "Required papers", "h": "Required papers", "sub": "", "k": "Scaling Memcache at Facebook PDF \u2197 Nishtala, Fugal, Grimm, Kwiatkowski, Lee, Li, McElroy, Paleczny, Peek, Saab, Stafford, Tung, Venkataramani \u00b7 NSDI 2013 These notes cover Sections 2 to 7 and the lessons in Section 9."}, {"l": "l11", "num": "L11", "lt": "Chord", "id": "a", "s": "the-lookup-problem", "code": "I", "name": "The lookup problem", "h": "One operation: map a key to a node", "sub": "", "k": "The problem How other systems answer it Design goals What Chord leaves to the application Intuition: key node Napster Gnutella DNS Freenet Plaxton, Tapestry, Pastry and CAN Load balance Decentralization Scalability Availability Flexible naming Figure 0."}, {"l": "l11", "num": "L11", "lt": "Chord", "id": "b", "s": "consistent-hashing", "code": "IV-B", "name": "Consistent hashing", "h": "Consistent hashing on the identifier ring", "sub": "", "k": "The identifier ring Joins and departures move few keys The guarantees Intuition: m-bit identifier Chord ring successor(k) (1 + \u03b5) K / N O(K / N) virtual nodes"}, {"l": "l11", "num": "L11", "lt": "Chord", "id": "c", "s": "finger-tables", "code": "IV-D", "name": "Finger tables", "h": "Key location: from O(N) to O(log N)", "sub": "", "k": "Simple key location Finger tables Why it takes O(log N) hops The average is half of log N Intuition: finger table precedes O(log N) \u00bd log\u2082 N"}, {"l": "l11", "num": "L11", "lt": "Chord", "id": "d", "s": "joins-and-stabilization", "code": "IV-E1", "name": "Joins and stabilization", "h": "Joins and stabilization", "sub": "", "k": "The protocol An example join What lookups see during joins Why the ring converges Intuition: join(n\u2032) stabilize() notifies notify(n) fix_fingers() check_predecessor() Theorem IV.3 Theorem IV.4"}, {"l": "l11", "num": "L11", "lt": "Chord", "id": "e", "s": "failures-and-replication", "code": "IV-E3", "name": "Failures and replication", "h": "Failures, successor lists and departures", "sub": "", "k": "Why a single successor is not enough Successor lists The guarantees Replication comes almost free Voluntary departures Continuous churn Intuition: successor list p r Theorem IV.5 Theorem IV.6"}, {"l": "l11", "num": "L11", "lt": "Chord", "id": "f", "s": "evaluation", "code": "V", "name": "Evaluation", "h": "Simulation results", "sub": "", "k": "Load balance Path length Many simultaneous failures Lookups during stabilization Improving latency Future work Intuition: Virtual nodes \u00bd log\u2082 N stretch"}, {"l": "l11", "num": "L11", "lt": "Chord", "id": "syn", "s": "summary", "code": "", "name": "Summary", "h": "Summary", "sub": "", "k": "One operation Consistent hashing Virtual nodes Finger table Correctness Stabilization Successor list"}, {"l": "l11", "num": "L11", "lt": "Chord", "id": "papers", "s": "papers", "code": "", "name": "Required papers", "h": "Required papers", "sub": "", "k": "Chord: A Scalable Peer-to-Peer Lookup Protocol for Internet Applications PDF \u2197 Stoica, Morris, Liben-Nowell, Karger, Kaashoek, Dabek, Balakrishnan \u00b7 IEEE/ACM Transactions on Networking 2003 These notes cover Sections I to V. The examples use the paper\u2019s ring with m = 6 and nodes 1, 8, 14, 21, 32, 38"}, {"l": "l12", "num": "L12", "lt": "Spark RDDs", "id": "a", "s": "motivation", "code": "1", "name": "Motivation", "h": "Sharing data between computations", "sub": "", "k": "The gap in MapReduce and Dryad Fine-grained versus coarse-grained What the paper shows Intuition: distributed memory Iterative algorithms Interactive data mining coarse-grained transformations lineage"}, {"l": "l12", "num": "L12", "lt": "Spark RDDs", "id": "b", "s": "the-rdd-abstraction", "code": "2", "name": "The RDD abstraction", "h": "The RDD abstraction", "sub": "", "k": "Definition Transformations and actions Example: console log mining Why immutable? Intuition: read-only, partitioned collection of records transformations lineage persistence partitioning lazy Actions"}, {"l": "l12", "num": "L12", "lt": "Spark RDDs", "id": "c", "s": "rdds-vs-shared-memory", "code": "2.3", "name": "RDDs vs shared memory", "h": "RDDs versus distributed shared memory", "sub": "", "k": "The comparison What the restriction buys Where RDDs do not fit Intuition: Recovery without checkpoints Backup tasks for stragglers Locality-aware scheduling Graceful degradation asynchronous fine-grained updates"}, {"l": "l12", "num": "L12", "lt": "Spark RDDs", "id": "d", "s": "programming-interface", "code": "3", "name": "Programming interface", "h": "The Spark programming interface", "sub": "", "k": "Driver and workers Operations Logistic regression PageRank Controlling partitioning Intuition: driver workers Figure 0. replicate"}, {"l": "l12", "num": "L12", "lt": "Spark RDDs", "id": "e", "s": "representing-rdds", "code": "4", "name": "Representing RDDs", "h": "Representing RDDs: narrow and wide dependencies", "sub": "", "k": "A common interface Narrow and wide dependencies Why the distinction matters Intuition: Narrow Wide Pipelining Recovery"}, {"l": "l12", "num": "L12", "lt": "Spark RDDs", "id": "f", "s": "implementation", "code": "5", "name": "Implementation", "h": "Implementation: scheduling, memory and checkpoints", "sub": "", "k": "Spark in brief Job scheduling Recovering from failures Interpreter integration Memory management Checkpointing Intuition: stages delay scheduling least recently accessed RDD"}, {"l": "l12", "num": "L12", "lt": "Spark RDDs", "id": "g", "s": "evaluation", "code": "6", "name": "Evaluation", "h": "Evaluation and expressiveness", "sub": "", "k": "Iterative machine learning PageRank Fault recovery Not enough memory Users and interactive queries Expressing other models Intuition: 25.3\u00d7 7.4\u00d7 40\u00d7 MapReduce DryadLINQ SQL Pregel Iterative MapReduce Batched stream processing debugging"}, {"l": "l12", "num": "L12", "lt": "Spark RDDs", "id": "syn", "s": "summary", "code": "", "name": "Summary", "h": "Summary", "sub": "", "k": "RDD Lineage Lazy evaluation persist and partitionBy Narrow vs wide Stages Limits"}, {"l": "l12", "num": "L12", "lt": "Spark RDDs", "id": "papers", "s": "papers", "code": "", "name": "Required papers", "h": "Required papers", "sub": "", "k": "Resilient Distributed Datasets: A Fault-Tolerant Abstraction for In-Memory Cluster Computing PDF \u2197 Zaharia, Chowdhury, Das, Dave, Ma, McCauley, Franklin, Shenker, Stoica \u00b7 NSDI 2012 These notes cover Sections 1 to 7."}, {"l": "l13", "num": "L13", "lt": "LegoOS", "id": "a", "s": "why-disaggregate", "code": "2", "name": "Why disaggregate", "h": "Breaking up the monolithic server", "sub": "", "k": "Limits of monolithic servers Hardware resource disaggregation Packing jobs onto hardware Why now Intuition: Inefficient utilization Poor elasticity Coarse failure domains Poor support for heterogeneity disaggregated components Faster networks Network interfaces next to devices Processing power in devices"}, {"l": "l13", "num": "L13", "lt": "LegoOS", "id": "b", "s": "the-splitkernel", "code": "3", "name": "The splitkernel", "h": "The splitkernel architecture", "sub": "", "k": "Why existing OSes do not fit Challenges The four concepts of a splitkernel Intuition: Monolithic kernels and microkernels Multi-kernels Distributed OSes Figure 0. Split OS functionality monitors Run monitors at the components Message passing across non-coherent components Global resource management and failure handling"}, {"l": "l13", "num": "L13", "lt": "LegoOS", "id": "c", "s": "abstraction-and-hardware", "code": "4.2", "name": "Abstraction and hardware", "h": "vNodes, components and the ExCache", "sub": "", "k": "vNodes Three kinds of component Separating processor and memory ExCache What goes over the network Intuition: virtual nodes writable memory shared between processes pComponent mComponent sComponent virtual caches Synonyms Homonyms extended cache virtual, inclusive"}, {"l": "l13", "num": "L13", "lt": "LegoOS", "id": "d", "s": "process-and-memory-monitors", "code": "4.4", "name": "Process and memory monitors", "h": "Process and memory management", "sub": "", "k": "The process monitor The memory monitor Two-level virtual memory management Physical memory Skipping the first access Intuition: home mComponent vRegions p-local line"}, {"l": "l13", "num": "L13", "lt": "LegoOS", "id": "e", "s": "storage-resources-failures", "code": "4.5", "name": "Storage, resources, failures", "h": "Storage, global resources and failure handling", "sub": "", "k": "Stateless storage Two-level resource management Memory replication Recovery Intuition: buffer cache GPM GMM GSM mComponent failures primary secondary backup file"}, {"l": "l13", "num": "L13", "lt": "LegoOS", "id": "f", "s": "evaluation", "code": "6", "name": "Evaluation", "h": "Implementation and evaluation", "sub": "", "k": "Implementation Experience Performance Failure rate Intuition: Network ExCache Memory monitor Storage monitor hints Applications Network and RPC tuning ExCache policy More mComponents Replication Storage"}, {"l": "l13", "num": "L13", "lt": "LegoOS", "id": "syn", "s": "summary", "code": "", "name": "Summary", "h": "Summary", "sub": "", "k": "Disaggregation Splitkernel vNode Virtual caches and ExCache vRegions p-local lines Memory replication"}, {"l": "l13", "num": "L13", "lt": "LegoOS", "id": "papers", "s": "papers", "code": "", "name": "Required papers", "h": "Required papers", "sub": "", "k": "LegoOS: A Disseminated, Distributed OS for Hardware Resource Disaggregation PDF \u2197 Shan, Huang, Chen, Zhang \u00b7 OSDI 2018 These notes cover Sections 1 to 6."}, {"l": "l14", "num": "L14", "lt": "Borg", "id": "a", "s": "the-user-perspective", "code": "2", "name": "The user perspective", "h": "The user perspective: jobs, tasks and allocs", "sub": "", "k": "The workload Clusters and cells Jobs and tasks Allocs Intuition: Long-running services Batch jobs prod non-prod cluster cell job tasks constraints container Figure 0. submits Pending Running evicted Dead update alloc alloc set"}, {"l": "l14", "num": "L14", "lt": "Borg", "id": "b", "s": "priority-quota-naming", "code": "2.5", "name": "Priority, quota, naming", "h": "Priority, quota, naming and monitoring", "sub": "", "k": "Priority Quota and admission control Naming Monitoring Intuition: priority monitoring production batch best effort Quota admission control Borg name service Sigma \u201cwhy pending?\u201d Infrastore"}, {"l": "l14", "num": "L14", "lt": "Borg", "id": "c", "s": "architecture", "code": "3", "name": "Architecture", "h": "Borgmaster and Borglet", "sub": "", "k": "Borgmaster Checkpoints and Fauxmaster Borglet Intuition: scheduler five times Figure 0. checkpoint Fauxmaster polls link shard"}, {"l": "l14", "num": "L14", "lt": "Borg", "id": "d", "s": "scheduling", "code": "3.2", "name": "Scheduling", "h": "Scheduling: feasibility, scoring and scale", "sub": "", "k": "The pending queue Feasibility and scoring Worst fit, best fit and hybrid Startup latency Scaling the scheduler Intuition: pending queue Feasibility checking available Scoring preempts E-PVM worst fit Best fit hybrid stranded resources Score caching Equivalence classes Relaxed randomization"}, {"l": "l14", "num": "L14", "lt": "Borg", "id": "e", "s": "availability", "code": "3.3", "name": "Availability", "h": "Availability", "sub": "", "k": "Living with failures Keeping the master up Independent cells Intuition: 99.99%"}, {"l": "l14", "num": "L14", "lt": "Borg", "id": "f", "s": "utilization", "code": "5", "name": "Utilization", "h": "Utilization", "sub": "", "k": "Measuring with cell compaction Sharing cells Fine-grained requests Resource reclamation Intuition: cell compaction Mixing prod and non-prod Mixing users Interference Large cells 30% to 50% limit estimates reservation limits reservations"}, {"l": "l14", "num": "L14", "lt": "Borg", "id": "g", "s": "isolation", "code": "6", "name": "Isolation", "h": "Isolation", "sub": "", "k": "Security isolation Performance isolation Compressible and non-compressible resources Tuning the kernel Intuition: chroot cgroup application class Latency-sensitive batch Compressible Non-compressible"}, {"l": "l14", "num": "L14", "lt": "Borg", "id": "h", "s": "lessons", "code": "8", "name": "Lessons", "h": "Lessons and Kubernetes", "sub": "", "k": "The bad The good Related systems Intuition: Jobs are the only way to group tasks. labels One IP address per machine. its own IP address Optimizing for power users. Allocs are useful. pod Cluster management is more than task management. services Introspection is vital. The master is the kernel of a distributed system."}, {"l": "l14", "num": "L14", "lt": "Borg", "id": "syn", "s": "summary", "code": "", "name": "Summary", "h": "Summary", "sub": "", "k": "Cell, job, task Alloc Priority and quota Borgmaster Scheduling Cell compaction Resource reclamation Isolation"}, {"l": "l14", "num": "L14", "lt": "Borg", "id": "papers", "s": "papers", "code": "", "name": "Required papers", "h": "Required papers", "sub": "", "k": "Large-scale cluster management at Google with Borg Paper \u2197 Verma, Pedrosa, Korupolu, Oppenheimer, Tune, Wilkes \u00b7 EuroSys 2015 These notes cover Sections 2 to 6 and the lessons in Section 8, with a short look at related work from Section 7."}];</script><script>/* Visual notes — tiny canvas + knob toolkit (no dependencies) */
+const K = (() => {
+  /* ---------- layout: one lab per tab, inline with the notes, collapsible ---------- */
+  (function layout() {
+    if (!document.body || !document.body.dataset.lesson) return;
+    const PL = (typeof PLACE !== 'undefined') ? PLACE : {};
+    const words = t => (t || '').toLowerCase().replace(/&amp;/g, '&').match(/[a-z0-9][a-z0-9\-']+/g) || [];
+    const STOP = new Set(['the', 'and', 'of', 'a', 'an', 'in', 'on', 'to', 'for', 'with', 'one', 'two', 'by', 'at', 'is', 'vs', 'how', 'why', 'what']);
+    const wrap = (labEl, title) => {
+      const d = document.createElement('details'); d.className = 'labx'; d.open = true;
+      const sm = document.createElement('summary'); sm.innerHTML = title;
+      d.append(sm, labEl); return d;
+    };
+    const endOfBlock = h => { let n = h.nextElementSibling;
+      while (n && !(n.tagName === 'H4' || n.matches('details.qa, details.wk, figure.dia, .walk, .fx'))) n = n.nextElementSibling; return n; };
+    document.querySelectorAll('main section.ch').forEach(sec => {
+      const txt = sec.querySelector('.txt'); if (!txt) return;
+      const labs = [...sec.querySelectorAll(':scope .lab')];
+      const heads = () => [...txt.querySelectorAll(':scope > h4')];
+      const firstTail = () => txt.querySelector(':scope > details.qa, :scope > figure.dia, :scope > details.wk, :scope > .walk');
+      labs.forEach(lab => {
+        const ttl = lab.querySelector('.bar .ttl'); const base = ttl ? ttl.textContent.trim() : 'Lab';
+        const tabs = lab.querySelector('.bar .tabs[data-k]');
+        const parts = [];
+        if (tabs) {
+          [...tabs.querySelectorAll('button[data-v]')].forEach(btn => {
+            const c = lab.cloneNode(true), v = btn.dataset.v;
+            c.id = lab.id + '-' + v; c.dataset.cloneOf = lab.id; c.dataset.fix = tabs.dataset.k + '=' + v;
+            c.querySelector('.bar .tabs[data-k]').remove();
+            parts.push({ el: c, key: c.id, title: tabs.querySelectorAll("button[data-v]").length>1?`${base}: ${btn.textContent.trim()}`:base, q: btn.textContent + ' ' + base });
+          });
+          lab.remove();
+        } else parts.push({ el: lab, key: lab.id, title: base, q: base });
+        parts.forEach(pt => {
+          const t = pt.el.querySelector('.bar .ttl'); if (t) t.remove();
+          const bar = pt.el.querySelector('.bar'); if (bar && !bar.children.length) bar.remove();
+          const box = wrap(pt.el, pt.title);
+          let anchor = null; const want = PL[pt.key];
+          const hs = heads();
+          if (want === 'end') anchor = null;
+          else if (want) anchor = hs.find(h => h.textContent.toLowerCase().includes(want.toLowerCase())) || null;
+          else {
+            const q = new Set(words(pt.q).filter(w => !STOP.has(w))); let best = 0;
+            hs.forEach(h => { const sc = words(h.textContent).filter(w => q.has(w)).length; if (sc > best) { best = sc; anchor = h; } });
+          }
+          const before = anchor ? endOfBlock(anchor) : firstTail();
+          if (before) before.before(box); else txt.append(box);
+        });
+      });
+      /* one numbering for every figure in the section, animations and step-through diagrams alike, in reading order */
+      const code = ((sec.querySelector('h2 span') || {}).textContent || '').trim();
+      if (code) { let n = 0;
+        txt.querySelectorAll('details.labx, figure.dia').forEach(el => { n++; const lab = `Figure ${code}.${n}.`;
+          if (el.matches('details.labx')) { const sm = el.querySelector(':scope > summary'); sm.innerHTML = `<b class="fno">${lab}</b> ` + sm.innerHTML; }
+          else { const fc = el.querySelector('figcaption'); if (fc) { const b = fc.querySelector('b'); if (b && /^Figure /.test(b.textContent)) b.textContent = lab; else fc.insertAdjacentHTML('afterbegin', `<b>${lab}</b> `); } }
+        }); }
+    });
+  })();
+  const root = document.documentElement;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const P = {};
+  const names = ['bg', 'ink', 'mute', 'line', 'card', 'panel', 'edge', 'sage', 'sageink', 'blue', 'red', 'teal', 'gold', 'violet'];
+  const labs = [];
+  function pal() {
+    const cs = getComputedStyle(root);
+    names.forEach(n => P[n] = cs.getPropertyValue('--' + n).trim());
+    labs.forEach(s => s.dirty = true);
+  }
+  pal();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', pal);
+  new MutationObserver(pal).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
+  /* light / dark toggle: saved choice wins, otherwise follow the system */
+  const sysDark = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : sysDark.matches;
+  function syncBtns() { const d = isDark(); document.querySelectorAll('[data-theme-toggle]').forEach(b => { b.setAttribute('aria-label', d ? 'Switch to light mode' : 'Switch to dark mode'); b.setAttribute('aria-pressed', d); const l = b.querySelector('.tl'); if (l) l.textContent = d ? 'Light' : 'Dark'; b.classList.toggle('dk', d); }); }
+  addEventListener('DOMContentLoaded', () => { syncBtns(); document.querySelectorAll('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark'; root.dataset.theme = next; try { localStorage.setItem(typeof THEME_KEY !== 'undefined' ? THEME_KEY : 'vn-theme', next); } catch (e) { } syncBtns(); })); });
+  sysDark.addEventListener('change', syncBtns);
+
+  /* search palette: navbar button or Cmd/Ctrl+K */
+  addEventListener('DOMContentLoaded', () => {
+    if (typeof SEARCH === 'undefined') return;
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    document.querySelectorAll('.sbx .mk').forEach(e => e.textContent = mac ? '⌘' : 'Ctrl ');
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const dlg = document.createElement('div'); dlg.className = 'pal'; dlg.hidden = true;
+    dlg.innerHTML = `<div class="pal-bg" data-close></div><div class="pal-box" role="dialog" aria-modal="true" aria-label="Search topics">
+      <div class="pal-in"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <input type="search" placeholder="Search topics, e.g. cut, lattice, channel state" aria-label="Search topics" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pal-list"><kbd>esc</kbd></div>
+      <ul class="pal-list" id="pal-list" role="listbox"></ul><div class="pal-ft"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div></div>`;
+    document.body.appendChild(dlg);
+    const inp = dlg.querySelector('input'), list = dlg.querySelector('.pal-list');
+    const here = document.body.dataset.lesson;
+    const docs = SEARCH.map(d => ({ d, t: (d.h + ' ' + d.name).toLowerCase(), all: (d.num + ' ' + d.lt + ' ' + d.code + ' ' + d.h + ' ' + d.name + ' ' + d.sub + ' ' + d.k).toLowerCase() }));
+    let res = [], sel = 0, last = null;
+    const mark = (txt, ws) => { let h = esc(txt); ws.forEach(w => { if (w.length > 1) h = h.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>'); }); return h; };
+    function run() {
+      const q = inp.value.trim().toLowerCase(), ws = q.split(/\s+/).filter(Boolean);
+      if (!ws.length) res = docs.slice().sort((a, b) => (b.d.l === here) - (a.d.l === here));
+      else res = docs.filter(x => ws.every(w => x.all.includes(w))).map(x => ({ ...x, s: ws.reduce((s, w) => s + (x.t.includes(w) ? 10 : 0) + (x.d.k.toLowerCase().includes(w) ? 3 : 0) + (x.d.sub.toLowerCase().includes(w) ? 2 : 0), 0) + (x.d.l === here ? 1 : 0) })).sort((a, b) => b.s - a.s);
+      sel = 0;
+      list.innerHTML = res.length ? res.slice(0, 60).map((x, i) => { const d = x.d; const snip = d.sub.length > 150 ? d.sub.slice(0, 150) + '…' : d.sub;
+        return `<li role="option" id="po${i}" data-i="${i}"><a href="${d.l === here ? '' : d.l + '.html'}#${d.s || d.id}"><span class="pb">${esc(d.code || 'Σ')}</span><span class="pt"><b>${mark(d.h, ws)}</b><small>${esc(d.num)} · ${esc(d.lt)}</small>${snip ? `<span class="ps">${mark(snip, ws)}</span>` : ''}</span></a></li>`; }).join('')
+        : `<li class="pal-none">No subsection mentions “${esc(inp.value.trim())}”. Try a shorter word.</li>`;
+      hl();
+    }
+    function hl() { list.querySelectorAll('li[data-i]').forEach(li => { const on = +li.dataset.i === sel; li.classList.toggle('on', on); li.setAttribute('aria-selected', on); if (on) li.scrollIntoView({ block: 'nearest' }); }); inp.setAttribute('aria-activedescendant', res.length ? 'po' + sel : ''); }
+    function open() { if (!dlg.hidden) return; last = document.activeElement; dlg.hidden = false; document.documentElement.classList.add('pal-on'); inp.value = ''; run(); inp.focus(); setTimeout(() => inp.focus(), 0); }
+    function close() { if (dlg.hidden) return; dlg.hidden = true; document.documentElement.classList.remove('pal-on'); if (last && last.focus) last.focus(); }
+    function go() { const a = list.querySelector(`li[data-i="${sel}"] a`); if (a) { close(); a.click(); } }
+    inp.addEventListener('input', run);
+    inp.addEventListener('keydown', e => {
+      const n = Math.min(res.length, 60);
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (n) { sel = (sel + 1) % n; hl(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (n) { sel = (sel - 1 + n) % n; hl(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); go(); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+      e.stopPropagation();
+    });
+    list.addEventListener('mousemove', e => { const li = e.target.closest('li[data-i]'); if (li && +li.dataset.i !== sel) { sel = +li.dataset.i; hl(); } });
+    list.addEventListener('click', e => { if (e.target.closest('a')) close(); });
+    dlg.addEventListener('click', e => { if (e.target.hasAttribute('data-close')) close(); });
+    document.querySelectorAll('[data-search-open]').forEach(b => b.addEventListener('click', open));
+    addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); e.stopPropagation(); dlg.hidden ? open() : close(); }
+      else if (e.key === '/' && dlg.hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); open(); }
+    }, true);
+  });
+
+  /* animated step-by-step walkthroughs */
+  addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('details.wk').forEach(wk => {
+      const lis = [...wk.querySelectorAll('.wks > li')], svg = wk.querySelector('svg'), pos = wk.querySelector('.wpos'), ab = wk.querySelector('[data-w=auto]');
+      const els = svg ? [...svg.querySelectorAll('g.e')] : [];
+      let i = 0, timer = null;
+      function show(j) {
+        i = Math.max(0, Math.min(lis.length - 1, j));
+        lis.forEach((li, k) => { li.classList.toggle('on', k === i); li.classList.toggle('past', k < i); });
+        if (svg) {
+          const hot = els.filter(e => (e.dataset.s || '').split(' ').includes(String(i)));
+          svg.classList.toggle('act', hot.length > 0);
+          els.forEach(e => e.classList.toggle('hot', hot.includes(e)));
+          svg.classList.remove('pulse'); void svg.getBoundingClientRect(); svg.classList.add('pulse');
+        }
+        if (pos) pos.textContent = `step ${i + 1} / ${lis.length}`;
+        const q = k => wk.querySelector(`[data-w=${k}]`); if (q('next')) { q('next').disabled = i >= lis.length - 1; q('prev').disabled = q('first').disabled = i === 0; }
+      }
+      const stop = () => { clearInterval(timer); timer = null; if (ab) ab.textContent = 'Autoplay'; };
+      wk.querySelector('.wkc').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return; const a = b.dataset.w;
+        if (a === 'first') { stop(); show(0); } if (a === 'prev') { stop(); show(i - 1); } if (a === 'next') { stop(); show(i + 1); }
+        if (a === 'auto') { if (timer) return stop(); if (i >= lis.length - 1) show(0); ab.textContent = 'Pause';
+          timer = setInterval(() => { if (i >= lis.length - 1) return stop(); show(i + 1); }, reduce ? 4000 : 2800); }
+      });
+      lis.forEach((li, k) => li.addEventListener('click', () => { stop(); show(k); }));
+      wk.addEventListener('toggle', () => { if (!wk.open) stop(); });
+      show(0);
+    });
+  });
+
+  /* ---------- drawing helpers ---------- */
+  function A(col, a) {
+    if (!col) return col;
+    if (col[0] === '#') {
+      let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join('');
+      const n = parseInt(h, 16);
+      return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+    }
+    return col;
+  }
+  /* motion state shared by the drawing helpers */
+  const M = { T: 0, dt: 0.016, busy: false };
+  function rgba(col) {
+    if (!col || typeof col !== 'string') return null;
+    if (col[0] === '#') { let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join(''); if (h.length !== 6) return null; const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, 1]; }
+    const m = col.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(',').map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1];
+  }
+  const css = v => `rgba(${v[0] | 0},${v[1] | 0},${v[2] | 0},${+v[3].toFixed(3)})`;
+  const memo = new WeakMap();
+  /* ease a colour toward its target, remembered per box position, so state changes fade instead of snapping */
+  function tween(c, key, target) {
+    if (reduce) return target; const tv = rgba(target); if (!tv) return target;
+    let m = memo.get(c); if (!m) { m = new Map(); memo.set(c, m); }
+    const e = m.get(key); if (!e) { m.set(key, { v: tv.slice(), g: M.gen }); return target; }
+    e.g = M.gen; const k = 1 - Math.exp(-M.dt / 0.09); let far = false;
+    for (let i = 0; i < 4; i++) { const d = tv[i] - e.v[i]; e.v[i] += d * k; if (Math.abs(d) > (i === 3 ? 0.01 : 1.5)) far = true; }
+    if (far) M.busy = true; else e.v = tv.slice();
+    return css(e.v);
+  }
+  M.gen = 0;
+  function rr(c, x, y, w, h, r = 8) {
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); else c.rect(x, y, w, h);
+  }
+  function txt(c, s, x, y, o = {}) {
+    c.font = `${o.w || 500} ${o.size || 12}px Inter,system-ui,sans-serif`;
+    c.fillStyle = o.col || P.ink; c.textAlign = o.align || 'center'; c.textBaseline = o.base || 'middle';
+    /* a step label written as "3  text" gets its number in a circle, like the numbered arrows */
+    const m = typeof s === 'string' && /^(\d{1,2})\s{2}(.+)$/.exec(s);
+    if (!m) { c.fillText(s, x, y); return; }
+    const sz = o.size || 12, r = Math.max(7.5, sz * 0.72), rest = m[2], tw = c.measureText(rest).width, W = 2 * r + 5 + tw, al = o.align || 'center';
+    const x0 = al === 'center' ? x - W / 2 : al === 'right' || al === 'end' ? x - W : x, cy = o.base === 'bottom' ? y - r : o.base === 'top' ? y + r : y, col = o.col || P.ink;
+    c.beginPath(); c.arc(x0 + r, cy, r, 0, Math.PI * 2); c.fillStyle = 'rgba(0,0,0,0.18)'; c.fill(); c.strokeStyle = col; c.lineWidth = 1.4; c.stroke();
+    c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${Math.max(9, sz - 1.5)}px Inter,system-ui,sans-serif`; c.fillText(m[1], x0 + r, cy + 0.5);
+    c.font = `${o.w || 500} ${sz}px Inter,system-ui,sans-serif`; c.textAlign = 'left'; c.fillText(rest, x0 + 2 * r + 5, cy);
+  }
+  function lum(col) {
+    let r, g, b, a = 1; const bg = isDark() ? 0.08 : 0.95;
+    if (col[0] === '#') { let h = col.slice(1); if (h.length === 3) h = h.split('').map(x => x + x).join(''); const n = parseInt(h, 16); r = n >> 16 & 255; g = n >> 8 & 255; b = n & 255; }
+    else { const m = col.match(/[\d.]+/g); if (!m) return 0; [r, g, b] = m.map(Number); a = m[3] != null ? +m[3] : 1; }
+    const L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; return a * L + (1 - a) * bg;
+  }
+  function box(c, x, y, w, h, o = {}) {
+    const key = `${Math.round(x)}|${Math.round(y)}|${Math.round(w)}|${Math.round(h)}`;
+    rr(c, x, y, w, h, o.r ?? 8);
+    if (o.fill !== false) { c.fillStyle = tween(c, 'f' + key, o.fill || P.card); c.fill(); }
+    if (o.stroke !== false) { const sc = tween(c, 's' + key, o.stroke || P.line); c.strokeStyle = sc; c.lineWidth = o.lw || 1.5; c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]);
+      }
+    let lc = o.col || P.ink;
+    /* white text on a light chip (gold, teal, green in the dark theme) is hard to read: switch to dark text when the chip is light */
+    if ((lc === '#fff' || lc === '#ffffff') && o.fill) { const L = lum(o.fill); if (L > 0.42) lc = '#1d1b17'; }
+    if (o.label != null) txt(c, o.label, x + w / 2, y + h / 2 + (o.sub ? -7 : 0), { col: lc, size: o.size || 13, w: o.label && /^\d{1,2}\s{2}/.test(o.label) ? 700 : 600 });
+    if (o.sub) txt(c, o.sub, x + w / 2, y + h / 2 + 10, { col: o.subcol || P.mute, size: o.subsize || 11 });
+  }
+  function line(c, x1, y1, x2, y2, col, lw = 1.5, dash) {
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2);
+    c.strokeStyle = col || P.mute; c.lineWidth = lw; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]);
+  }
+  function arrow(c, x1, y1, x2, y2, col, lw = 1.5, dash) {
+    line(c, x1, y1, x2, y2, col, lw, dash);
+    const a = Math.atan2(y2 - y1, x2 - x1), s = 6 + lw * 1.5;
+    c.beginPath(); c.moveTo(x2, y2);
+    c.lineTo(x2 - s * Math.cos(a - .45), y2 - s * Math.sin(a - .45));
+    c.lineTo(x2 - s * Math.cos(a + .45), y2 - s * Math.sin(a + .45));
+    c.closePath(); c.fillStyle = col || P.mute; c.fill();
+  }
+  function dot(c, x, y, r, col, stroke) {
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = col; c.fill();
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1.5; c.stroke(); }
+  }
+  /* a message: an arrow that grows along a path from its sender to its receiver (no free-flying dots) */
+  function send(c, pts, t, col, label, o = {}) {
+    if (pts.length === 2 && Array.isArray(pts[0]) === false) pts = [pts];
+    let L = 0; const seg = [];
+    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+    let d = clamp(t, 0, 1) * L; const part = [pts[0]];
+    for (let i = 0; i < seg.length && d > 0; i++) { if (d >= seg[i]) { part.push(pts[i + 1]); d -= seg[i]; } else { const u = d / seg[i]; part.push([lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)]); d = 0; } }
+    const lw = o.lw || 2.2; c.beginPath(); c.moveTo(part[0][0], part[0][1]); part.slice(1).forEach(p => c.lineTo(p[0], p[1]));
+    c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]);
+    if (part.length > 1) { const q = part[part.length - 1], r = part[part.length - 2], a = Math.atan2(q[1] - r[1], q[0] - r[0]), s = 6 + lw * 1.5;
+      c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0] - s * Math.cos(a - .45), q[1] - s * Math.sin(a - .45)); c.lineTo(q[0] - s * Math.cos(a + .45), q[1] - s * Math.sin(a + .45)); c.closePath(); c.fillStyle = col; c.fill(); }
+    if (label && t > .25) { const m = along(pts, o.at ?? .5), wd = label.length * 6.2 + 14; c.save(); c.globalAlpha = Math.min(1, (t - .25) * 3);
+      box(c, m[0] - wd / 2 + (o.dx || 0), m[1] - 10 + (o.dy ?? -14), wd, 20, { label, fill: col, stroke: false, col: '#fff', size: 10, r: 5 }); c.restore(); }
+  }
+  /* a numbered step marker for message sequences */
+  function num(c, x, y, n, col, faded) { c.beginPath(); c.arc(x, y, 10, 0, Math.PI * 2); c.fillStyle = faded ? P.panel : col; c.fill(); c.strokeStyle = col; c.lineWidth = 1.5; c.stroke(); txt(c, String(n), x, y, { size: 10.5, w: 700, col: faded ? col : '#fff' }); }
+  /* polyline with an arrowhead, for messages that already happened */
+  function path(c, pts, col, lw = 1.8, dash) { c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); const q = pts[pts.length - 1], r = pts[pts.length - 2]; arrow(c, r[0], r[1], q[0], q[1], col, lw); }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+  /* position along polyline pts at t∈[0,1] */
+  function along(pts, t) {
+    let L = 0; const seg = [];
+    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+    let d = clamp(t, 0, 1) * L;
+    for (let i = 0; i < seg.length; i++) {
+      if (d <= seg[i] || i === seg.length - 1) { const u = seg[i] ? d / seg[i] : 0; return [lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)]; }
+      d -= seg[i];
+    }
+    return pts[pts.length - 1];
+  }
+  /* seeded random for reproducible sims */
+  function rng(seed = 1) { let s = seed >>> 0; return () => ((s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 >>> 0) % 1e6) / 1e6; }
+
+  /* ---------- lab: a widget with canvas + knobs ---------- */
+  function fanout(id, spec, fn) {
+    if (typeof id !== 'string') return null;
+    const cl = [...document.querySelectorAll(`[data-clone-of="${id}"]`)];
+    if (!cl.length) return null;
+    let first; cl.forEach(c => { const s = fn(c, Object.assign({}, spec)); first = first || s; }); return first || true;
+  }
+  function lab(id, spec) {
+    const fo = fanout(id, spec, lab); if (fo) return fo === true ? undefined : fo;
+    const el = typeof id === 'string' ? document.getElementById(id) : id;
+    if (!el) return;
+    const cv = el.querySelector('canvas'), c = cv.getContext('2d');
+    if (!cv.parentElement.classList.contains('cvw')) { const wr = document.createElement('div'); wr.className = 'cvw'; cv.before(wr); wr.appendChild(cv); }
+    const S = Object.assign({ el, c, w: 0, h: 0, t: 0, k: {}, playing: !reduce, dirty: true, vis: false, act: {} }, spec);
+    const fmt = (i) => {
+      const v = +i.value, f = i.dataset.f;
+      let s = f === '%' ? Math.round(v * 100) + '%' : f ? v.toFixed(+f) : String(v);
+      if (i.dataset.map) s = i.dataset.map.split('|')[v - (+i.min || 0)] ?? s;
+      return s + (i.dataset.u || '');
+    };
+    function read() {
+      el.querySelectorAll('input[name],select[name]').forEach(i => {
+        S.k[i.name] = i.type === 'checkbox' ? i.checked : (i.type === 'range' || i.type === 'number') ? +i.value : i.value;
+        const o = i.closest('label')?.querySelector('output'); if (o) o.textContent = fmt(i);
+      });
+      el.querySelectorAll('.tabs[data-k]').forEach(t => { S.k[t.dataset.k] = t.querySelector('.on')?.dataset.v; });
+      if (el.dataset.fix) { const [fk, fv] = el.dataset.fix.split('='); S.k[fk] = fv; }
+    }
+    S.read = read;
+    S.set = (name, v) => { const i = el.querySelector(`[name="${name}"]`); if (i) { if (i.type === 'checkbox') i.checked = v; else i.value = v; read(); } };
+    el.addEventListener('input', e => { if (!e.target.name) return; read(); S.change && S.change(e.target.name); S.dirty = true; });
+    el.querySelectorAll('.tabs[data-k] button').forEach(b => b.addEventListener('click', () => {
+      b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      read(); S.change && S.change(b.parentElement.dataset.k); S.dirty = true;
+    }));
+    const pb = el.querySelector('.play');
+    const sync = () => { if (pb) pb.textContent = S.playing ? 'Pause' : 'Play'; };
+    if (pb) pb.addEventListener('click', () => { S.playing = !S.playing; sync(); });
+    S.pause = () => { S.playing = false; sync(); };
+    S.resume = () => { S.playing = true; sync(); };
+    el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => { const f = S.act[b.dataset.act]; f && f.call(S, b); S.dirty = true; }));
+    let last = '';
+    const rd = el.querySelector('.read');
+    S.out = html => { if (rd && html !== last) { rd.innerHTML = html; last = html; } };
+    function fit() {
+      const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+      if (!r.width) return;
+      cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+      c.setTransform(d, 0, 0, d, 0, 0); S.w = r.width; S.h = r.height; S.dirty = true;
+      S.resize && S.resize();
+    }
+    const ro = new ResizeObserver(fit); ro.observe(cv);
+    const io = new IntersectionObserver(es => { S.vis = es[0].isIntersecting; }, { rootMargin: '120px' }); io.observe(el);
+    read(); sync(); fit();
+    S.init && S.init();
+    labs.push(S);
+    return S;
+  }
+
+
+  /* ---------- steps: a scripted, reversible animation ----------
+     spec.build(k) -> [{cap, ...state}]  (rebuilt when a knob changes)
+     spec.draw(c,w,h,F,Pv,t,i)  F = current frame, Pv = previous frame, t = 0..1 transition */
+  function steps(id, spec) {
+    const fo = fanout(id, spec, steps); if (fo) return fo === true ? undefined : fo;
+    const el = typeof id === 'string' ? document.getElementById(id) : id; if (!el) return;
+    let host = el.querySelector('.stp');
+    if (!host) { host = document.createElement('div'); host.className = 'stp'; el.querySelector('canvas').after(host); }
+    host.innerHTML = `<div class="cap" aria-live="polite"></div><div class="sc"><button data-s="first" title="First step" aria-label="First step">⏮</button><button data-s="prev" aria-label="Previous step">◀ Back</button><button data-s="next" class="pri" aria-label="Next step">Next ▶</button><button data-s="auto" aria-label="Autoplay">Autoplay</button><input type="range" min="0" value="0" aria-label="Step"><span class="pos"></span></div>`;
+    const cap = host.querySelector('.cap'), rng_ = host.querySelector('input'), pos = host.querySelector('.pos'), ab = host.querySelector('[data-s=auto]');
+    let S;
+    const go = (j, anim = true) => {
+      j = clamp(j, 0, S.frames.length - 1); if (j !== S.i + 1) anim = false; S.prevI = anim ? S.i : j; S.i = j; S.tt = anim ? 0 : 1; S.acc = 0;
+      const F = S.frames[S.i]; cap.innerHTML = `<b>${S.i + 1}.</b> ${F.cap || ''}`; if (anim && !reduce) { cap.classList.remove('fx'); void cap.offsetWidth; cap.classList.add('fx'); } rng_.value = S.i; pos.textContent = `step ${S.i + 1} / ${S.frames.length}`; { const last = S.i >= S.frames.length - 1; host.querySelector('[data-s=next]').disabled = last; host.querySelector('[data-s=prev]').disabled = host.querySelector('[data-s=first]').disabled = S.i === 0; }
+      if (S.i >= S.frames.length - 1 && S.auto) { S.auto = false; ab.textContent = 'Autoplay'; }
+      spec.stat && S.out(spec.stat.call(S, F, S.i, S.frames) || ''); S.dirty = true;
+    };
+    const rebuild = (keep) => { const old = S.i || 0; S.frames = spec.build.call(S, S.k); rng_.max = S.frames.length - 1; go(keep ? Math.min(old, S.frames.length - 1) : 0, false); };
+    S = lab(el, Object.assign({}, spec, {
+      playing: true, i: 0, prevI: 0, tt: 1, acc: 0, auto: false,
+      init() { S = this; spec.init && spec.init.call(this); rebuild(false); },
+      change(k) { spec.change && spec.change.call(this, k); if (k !== 'speed') rebuild(spec.keep && spec.keep.includes(k)); },
+      tick(dt) { if (this.tt < 1) this.tt = Math.min(1, this.tt + dt / (spec.dur || 0.8)); if (this.auto) { this.acc += dt; if (this.acc > (spec.dwell || 1.9) && this.tt >= 1) go(this.i + 1); } spec.tick && spec.tick.call(this, dt); },
+      draw(c, w, h) { const F = this.frames[this.i], Pv = this.frames[this.prevI] || F; spec.draw.call(this, c, w, h, F, Pv, ease(this.tt), this.i); if (this.tt < 1) this.dirty = true; }
+    }));
+    if (!S) return;
+    S.go = go; S.rebuild = rebuild;
+    host.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.s;
+      if (a === 'first') go(0, false); if (a === 'prev') go(S.i - 1); if (a === 'next') go(S.i + 1);
+      if (a === 'auto') { if (S.i >= S.frames.length - 1) go(0, false); S.auto = !S.auto; ab.textContent = S.auto ? 'Pause' : 'Autoplay'; } });
+    rng_.addEventListener('input', e => { e.stopPropagation(); go(+rng_.value, false); });
+    el.tabIndex = 0;
+    el.addEventListener('keydown', e => { if (e.target.closest('input,select')) return; if (e.key === 'ArrowRight') { go(S.i + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') { go(S.i - 1); e.preventDefault(); } });
+    return S;
+  }
+  /* layout helper: interpolate a point between frames */
+  const mixp = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min(.05, (now - prev) / 1000); prev = now; M.T = now / 1000; M.dt = dt;
+    for (const S of labs) {
+      if (!S.vis || !S.w) continue;
+      if (S.playing) { const sp = S.k.speed ?? 1; S.t += dt * sp; S.tick && S.tick(dt * sp); S.dirty = true; }
+      if (S.dirty) {
+        S.dirty = false; const c = S.c; M.gen++; M.busy = false;
+        c.clearRect(0, 0, S.w, S.h);
+        try { S.draw && S.draw(c, S.w, S.h); } catch (e) { console.error(S.el.id, e); }
+        if (M.busy) S.dirty = true;
+        const mm = memo.get(c); if (mm && mm.size > 400) for (const [k, e] of mm) if (M.gen - e.g > 3) mm.delete(k);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* sidebar tree, one subsection at a time, progress */
+  addEventListener('DOMContentLoaded', () => {
+    const pg = document.body.dataset.lesson;
+    if (!pg) return;
+    const ld = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
+    const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+    const side = document.getElementById('side'), scrim = document.getElementById('scrim'), sbt = document.getElementById('sbt');
+    const secs = [...document.querySelectorAll('main section.ch, main section.syn')];
+    const ids = secs.map(x => x.id), all = new URLSearchParams(location.search).has('all');
+    const flat = typeof FLAT !== 'undefined' ? FLAT : [];
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    document.querySelectorAll('.fh').forEach(b => b.addEventListener('click', () => {
+      const f = b.parentElement, o = !f.classList.contains('open'); f.classList.toggle('open', o); b.setAttribute('aria-expanded', o);
+    }));
+    const drawer = o => { side.classList.toggle('open', o); scrim.classList.toggle('on', o); sbt.setAttribute('aria-expanded', o); };
+    sbt.addEventListener('click', () => drawer(!side.classList.contains('open')));
+    scrim.addEventListener('click', () => drawer(false));
+    addEventListener('keydown', e => { if (e.key === 'Escape') drawer(false); });
+    side.addEventListener('click', e => { if (e.target.closest('.fl')) drawer(false); });
+    const card = (x, dir) => x ? `<a class="${dir}" href="${x.l === pg ? '' : x.l + '.html'}#${x.s || x.id}"><small>${dir === 'pv' ? '← Previous' : 'Next →'}</small><b>${x.l === pg ? '' : esc(x.num) + ' · '}${esc(x.name)}</b></a>`
+      : `<a class="${dir}" href="overview.html"><small>${dir === 'pv' ? '← Back' : 'Done →'}</small><b>Course overview</b></a>`;
+    const slug = {}, unslug = {};
+    flat.forEach(x => { if (x.l === pg && x.s) { slug[x.id] = x.s; unslug[x.s] = x.id; } });
+    function show(h, jump) {
+      if (!secs.length) return;
+      let id = unslug[h] || h;
+      if (!ids.includes(id)) id = ids[0];
+      const want = slug[id] || id;
+      if (h !== want) history.replaceState(null, '', location.pathname + location.search + '#' + want);
+      const cur = secs.find(x => x.id === id);
+      if (!all) secs.forEach(x => { x.hidden = x !== cur; });
+      document.querySelectorAll('.fl').forEach(a => { const on = a.dataset.k === pg + '#' + id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+      const fi = flat.findIndex(x => x.l === pg && x.id === id), me = flat[fi];
+      document.getElementById('crumb').textContent = me ? (me.code ? me.code + ' · ' : '') + me.name : '';
+      document.getElementById('pn').innerHTML = all ? '' : card(flat[fi - 1], 'pv') + card(flat[fi + 1], 'nx');
+      if (me) document.title = `${me.num} ${me.name} · ${typeof SITE_TITLE !== 'undefined' ? SITE_TITLE : ''}`;
+      if (jump) scrollTo({ top: 0, behavior: 'instant' });
+    }
+    addEventListener('hashchange', () => show(location.hash.slice(1), true));
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    show(location.hash.slice(1), false);
+    if (!all) { scrollTo({ top: 0, behavior: 'instant' }); addEventListener('load', () => scrollTo({ top: 0, behavior: 'instant' })); }
+    const on = side.querySelector('.fl.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  });
+
+  return { P, A, rr, txt, box, line, arrow, send, num, path, dot, lerp, clamp, ease, along, rng, lab, steps, mixp, reduce };
+})();
+</script><script>{
+const {P,A,txt,box,line,send,dot,lerp,clamp,rr}=K;
+const chip=(c,s,x,y,col,o={})=>{const sz=o.size||11; c.font=`700 ${sz}px Inter,system-ui,sans-serif`; const wd=c.measureText(s).width+12, x0=o.align==='left'?x:o.align==='right'?x-wd:x-wd/2; rr(c,x0,y-10,wd,20,5); c.fillStyle=P.panel; c.fill(); c.strokeStyle=col; c.lineWidth=1.3; c.stroke(); txt(c,s,x0+wd/2,y,{size:sz,w:700,col});};
+/* a machine: two columns of 8 units (CPU, memory); tasks are [cpu, mem, col, label] stacked bottom-up */
+function machine(c,x,y,u,name,tasks,o={}){const wd=u*2+22, hh=8*u+40; K.rr(c,x,y,wd,hh,9); c.fillStyle=o.hot?A(o.hcol||P.blue,.12):P.panel; c.fill(); c.strokeStyle=o.hot?(o.hcol||P.blue):o.dim?A(P.edge,.5):P.edge; c.lineWidth=o.hot?2.4:1.3; c.stroke();
+  txt(c,name,x+wd/2,y+12,{size:11.5,w:700,col:o.dim?P.mute:P.ink});
+  [0,1].forEach(dim=>{const cx=x+8+dim*(u+6); let at=0; for(let k=0;k<8;k++){K.rr(c,cx,y+24+(7-k)*u+1,u,u-2,2); c.fillStyle=P.card; c.fill();}
+    tasks.forEach(tk=>{const n=tk[dim]; for(let k=at;k<at+n&&k<8;k++){K.rr(c,cx,y+24+(7-k)*u+1,u,u-2,2); c.fillStyle=A(tk[2],tk[4]?.25:.62); c.fill(); c.strokeStyle=tk[2]; c.lineWidth=1; c.setLineDash(tk[4]?[3,2]:[]); c.stroke(); c.setLineDash([]);} at+=n;});});
+  txt(c,'CPU',x+8+u/2,y+hh-6,{size:9.5,col:P.mute}); txt(c,'mem',x+14+u*1.5,y+hh-6,{size:9.5,col:P.mute}); return [x,y,wd,hh];}
+
+/* ---------- placing a prod task ---------- */
+K.steps('wsched',{dur:1.1,
+  build(){const pb=P.blue, bt=P.gold; return [
+    {s:0,cap:'A prod task needing 4 CPU and 4 memory units is at the head of the pending queue. Four machines; blue tasks are prod, gold ones are batch.'},
+    {s:1,cap:'<b>Feasibility</b>: M1 lacks the required attribute (a hard constraint). M2 is full of prod work, which this task cannot preempt. M3 and M4 qualify: M4 has free space, and M3 has enough if its batch task is counted as available.'},
+    {s:2,cap:'<b>Scoring</b> ranks M3 and M4. M4 already has the task’s packages installed and needs no preemption, so it scores higher.'},
+    {s:3,cap:'Suppose instead M4 were taken by a burst of new work. Then M3 wins, and Borg <b>preempts</b> its batch task, lowest priority first, until the prod task fits.'},
+    {s:4,cap:'The preempted batch task is not migrated. It goes back to the pending queue and will be scheduled again, perhaps into resources reclaimed elsewhere.'}];},
+  draw(c,w,h,F,Pv,t,i){const s=F.s, u=Math.min(30,(h-120)/8), mw=u*2+22, gap=Math.max(14,(w-200-4*mw)/3), x0=170, y=44;
+    const PB=P.blue, BT=P.gold;
+    const M=[['M1',[[2,3,PB],[1,1,BT]]],['M2',[[4,4,PB],[4,3,PB]]],['M3',[[3,2,PB],[4,4,BT]]],['M4',[[2,2,PB],[1,1,BT]]]];
+    if(s>=3){M[3][1]=[[3,3,PB],[3,4,PB]];}
+    if(s===3&&t>.5||s===4){M[2][1]=[[3,2,PB]].concat(s===4||t>.8?[[4,4,PB]]:[[4,4,BT,'',1]]);}
+    const feas=s>=1?[2,3]:[], best=s===2?3:s>=3?2:-1;
+    /* pending queue */
+    K.rr(c,14,y,136,8*u+40,9); c.strokeStyle=P.edge; c.lineWidth=1.3; c.stroke(); txt(c,'pending queue',82,y+12,{size:11.5,w:700});
+    const q=s===4?[['batch 4×4',BT]]:s>=3&&t>.8?[]:[['prod 4×4',PB]]; q.forEach(([l,col],k)=>chip(c,l,82,y+44+k*30,col));
+    M.forEach(([nm,tk],k)=>{const x=x0+k*(mw+gap), hot=k===best, dim=s>=1&&!feas.includes(k);
+      machine(c,x,y,u,nm,tk,{hot,hcol:s>=3?P.gold:P.teal,dim});
+      if(s===1&&dim)txt(c,k===0?'constraint fails':'no room',x+mw/2,y+8*u+58,{size:11,w:700,col:P.red});
+      if(s===1&&!dim)txt(c,'feasible',x+mw/2,y+8*u+58,{size:11,w:700,col:P.teal});
+      if(s===2&&feas.includes(k))txt(c,k===3?'score: high':'score: lower',x+mw/2,y+8*u+58,{size:11,w:700,col:k===3?P.teal:P.mute});
+      if(s>=3&&k===3)txt(c,'now full',x+mw/2,y+8*u+58,{size:11,w:700,col:P.mute});
+      if(s===3&&k===2)txt(c,'preempt batch',x+mw/2,y+8*u+58,{size:11,w:700,col:P.gold});});
+    if(s===2){const x=x0+3*(mw+gap)+mw/2; send(c,[[122,y+44],[160,y-14],[x,y-14],[x,y-2]],t,P.teal,null,{lw:2.2});}
+    if(s===3){const x=x0+2*(mw+gap)+mw/2; send(c,[[122,y+44],[160,y-14],[x,y-14],[x,y-2]],t,P.gold,null,{lw:2.2});}
+    if(s===4){const x=x0+2*(mw+gap)+mw/2; send(c,[[x,y+8*u+40],[82,y+60]],t,P.gold,'back to pending',{lw:2});}}});
+
+/* ---------- worst fit vs best fit ---------- */
+K.steps('wfit',{dur:1.1,
+  build(k){const best=k.k==='best'; return [
+    {n:0,cap:'Four empty machines with 8 CPU and 8 memory units each. Eight small tasks arrive, each needing 2 and 2.'},
+    {n:8,cap:best?'<b>Best fit</b> fills machines as tightly as possible: the eight small tasks pack onto M1 and M2, leaving M3 and M4 empty.':'<b>Worst fit</b> puts each task on the emptiest machine, so the eight small tasks spread evenly across all four machines.'},
+    {n:9,cap:best?'A large task needing 6 and 6 arrives. M3 is empty, so it fits at once.':'A large task needing 6 and 6 arrives. Every machine has at most 4 units free, so it cannot be placed: the free space is <b>fragmented</b>.'},
+    {n:9,cap:best?'The catch: M1 and M2 are completely full. If any task there used more than it asked for, or a service hit a load spike, there would be no headroom. Underestimates hurt.':'The upside of spreading is headroom: every machine has spare capacity, so tasks can grow during a spike. Borg’s hybrid instead minimizes resources stranded on machines where some other dimension is full.'}];},
+  draw(c,w,h,F,Pv,t,i){const best=this.k.k==='best', u=Math.min(30,(h-110)/8), mw=u*2+22, gap=Math.max(14,(w-60-4*mw)/3), x0=30, y=36;
+    const T=[]; for(let k=0;k<4;k++)T.push([]);
+    const place=n=>{for(let j=0;j<Math.min(n,8);j++){const m=best?(j<4?0:1):(j%4); T[m].push([2,2,P.blue]);}};
+    place(F.n);
+    const free=T.map(ts=>8-ts.reduce((a,b)=>a+b[0],0));
+    let big=-1; if(F.n>=9){big=free.findIndex(f=>f>=6); if(big>=0)T[big].push([6,6,P.violet]);}
+    T.forEach((ts,k)=>{const x=x0+k*(mw+gap); machine(c,x,y,u,'M'+(k+1),ts,{hot:k===big&&i===2,hcol:P.violet}); if(F.n>=8)txt(c,`${8-ts.reduce((a,b)=>a+b[0],0)} free`,x+mw/2,y+8*u+58,{size:11,w:700,col:P.mute});});
+    if(F.n>=9&&big<0){chip(c,'large task 6×6: nowhere to go',w/2,h-22,P.red);}
+    if(F.n>=9&&big>=0&&i===3)chip(c,'no headroom on M1 and M2',w/2,h-22,P.gold);}});
+
+/* ---------- resource reclamation timeline ---------- */
+K.steps('wrec',{dur:1.4,
+  build(){return [
+    {T:0,cap:'A prod task asks for a <b>limit</b> of 8 units. Borg will never let it use more, and admits it against that limit.'},
+    {T:300,cap:'For the first 300 seconds the <b>reservation</b>, Borg’s estimate of what the task needs, stays at the limit while the task starts up.'},
+    {T:900,cap:'After that, the reservation decays slowly toward actual <b>usage</b> plus a safety margin.'},
+    {T:900,rec:1,cap:'The gap between limit and reservation is <b>reclaimed</b>. Non-prod tasks are scheduled against reservations, so batch work can run in it.'},
+    {T:1300,cap:'A load spike pushes usage above the reservation. The reservation rises quickly to follow it.'},
+    {T:1300,squeeze:1,cap:'If the machine runs short, Borg throttles or kills the non-prod tasks in the reclaimed space, never the prod task. CPU is throttled; memory shortage means a kill.'}];},
+  draw(c,w,h,F,Pv,t,i){const L=56, R=w-24, top=28, bot=h-44, X=s=>L+(s/1500)*(R-L), Y=v=>bot-(v/9)*(bot-top), now=lerp(Pv.T,F.T,t);
+    line(c,L,bot,R,bot,P.edge,1.4); line(c,L,top,L,bot,P.edge,1.4); txt(c,'time (s) →',R,bot+20,{align:'right',size:11,col:P.mute}); [0,300,600,900,1200,1500].forEach(s=>txt(c,String(s),X(s),bot+12,{size:10,col:P.mute}));
+    txt(c,'units',L-8,top-6,{align:'right',size:11,col:P.mute});
+    const use=s=>s<60?s/60*2.5:s<1050?2.6+.35*Math.sin(s/37)+.25*Math.sin(s/11):s<1200?2.6+(s-1050)/150*3.6:6.2+.3*Math.sin(s/13);
+    const res=s=>s<300?8:s<1050?Math.max(use(s)+1.2,8-(s-300)/260*4.2):Math.min(8,Math.max(use(s)+.8,use(s)+1.2));
+    const pts=(f)=>{const a=[]; for(let s=0;s<=now;s+=6)a.push([X(s),Y(f(s))]); return a;};
+    const stroke=(a,col,lw,dash)=>{if(a.length<2)return; c.beginPath(); a.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.strokeStyle=col; c.lineWidth=lw; c.setLineDash(dash||[]); c.stroke(); c.setLineDash([]);};
+    const rs=pts(res), us=pts(use);
+    if(F.rec||F.squeeze){c.beginPath(); c.moveTo(X(0),Y(8)); for(let s=0;s<=now;s+=6)c.lineTo(X(s),Y(8)); for(let s=Math.floor(now/6)*6;s>=0;s-=6)c.lineTo(X(s),Y(res(s))); c.closePath(); c.fillStyle=A(F.squeeze?P.red:P.gold,.18); c.fill();
+      txt(c,F.squeeze?'reclaimed space shrinks: batch throttled or killed':'reclaimed: batch runs here',X(Math.min(now,900))-10,Y(7.1),{align:'right',size:12,w:700,col:F.squeeze?P.red:P.gold});}
+    stroke([[X(0),Y(8)],[X(Math.max(now,1)),Y(8)]],P.ink,2,[6,4]); txt(c,'limit',X(Math.max(now,1))+4,Y(8)-10,{align:'right',size:11.5,w:700});
+    stroke(rs,P.teal,2.6); stroke(us,P.blue,2);
+    if(now>40){txt(c,'reservation',X(now)-4,Y(res(now))-12,{align:'right',size:11.5,w:700,col:P.teal}); txt(c,'usage',X(now)-4,Y(use(now))+14,{align:'right',size:11.5,w:700,col:P.blue});}
+    if(now>=300&&now<1500){line(c,X(300),top,X(300),bot,A(P.mute,.5),1,[3,4]); txt(c,'300 s',X(300)+4,top+6,{align:'left',size:10.5,col:P.mute});}}});
+}</script></body></html>
