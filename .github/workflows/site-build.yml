@@ -1,0 +1,23 @@
+name: Site build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  sitemap:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the site
+        run: bundle exec jekyll build
+      - name: Sitemap lists every page at its clean URL
+        run: python3 -m unittest discover _scripts/site
