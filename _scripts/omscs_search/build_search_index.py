@@ -9,11 +9,13 @@ Usage:
     python3 _scripts/omscs_search/build_search_index.py            # rebuild every course
     python3 _scripts/omscs_search/build_search_index.py --check    # exit 1 if any index is stale
     python3 _scripts/omscs_search/build_search_index.py omscs/dc   # rebuild one course
+    python3 _scripts/omscs_search/build_search_index.py --staged   # build from staged pages (the pre-commit hook)
 """
 import glob
 import json
 import os
 import re
+import subprocess
 import sys
 import unicodedata
 from html.parser import HTMLParser
@@ -179,12 +181,30 @@ def render(docs):
     return HEADER + 'window.NOTES_SEARCH=' + json.dumps(docs, ensure_ascii=False, separators=(',', ':')) + ';\n'
 
 
-def build_course(course_dir, check=False):
-    """Rebuild course_dir/search.js. Returns True if it was (or, with check, would be) changed."""
-    docs = []
+def staged_pages(course_dir, repo):
+    """(path, html) of the course's pages as staged in repo's git index, so unstaged edits are left out."""
+    rel = os.path.relpath(course_dir, repo).replace(os.sep, '/')
+    names = subprocess.run(['git', '-C', repo, 'ls-files', '--cached', '--', rel + '/*.html'],
+                           check=True, capture_output=True, text=True).stdout.split()
+    for name in sorted(n for n in names if '/' not in n[len(rel) + 1:]):
+        html = subprocess.run(['git', '-C', repo, 'show', ':' + name], check=True, capture_output=True).stdout.decode('utf-8')
+        yield os.path.join(repo, name), html
+
+
+def working_pages(course_dir):
     for path in sorted(glob.glob(os.path.join(course_dir, '*.html'))):
+        yield path, read(path)
+
+
+def build_course(course_dir, check=False, staged_root=None):
+    """Rebuild course_dir/search.js. Returns True if it was (or, with check, would be) changed.
+
+    With staged_root, the pages are read from that repository's git index instead of the working tree.
+    """
+    docs = []
+    pages = staged_pages(course_dir, staged_root) if staged_root else working_pages(course_dir)
+    for path, html in pages:
         page = os.path.splitext(os.path.basename(path))[0]
-        html = read(path)
         if any(e['l'] == page for e in flat_entries(html)):
             docs.extend(extract_docs(html, page))
     out = render(docs)
@@ -203,9 +223,9 @@ def courses():
 
 
 def main(argv):
-    check = '--check' in argv
+    check, staged = '--check' in argv, '--staged' in argv
     dirs = [a for a in argv if not a.startswith('--')] or courses()
-    stale = [d for d in dirs if build_course(d, check=check)]
+    stale = [d for d in dirs if build_course(d, check=check, staged_root=ROOT if staged else None)]
     for d in stale:
         print(('stale: ' if check else 'updated: ') + os.path.relpath(os.path.join(d, 'search.js'), ROOT))
     if check and stale:

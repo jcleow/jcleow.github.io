@@ -1,6 +1,7 @@
 """Tests for build_search_index.py. Run with: python3 -m unittest discover _scripts/omscs_search"""
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -224,6 +225,49 @@ class BuildCourseTest(unittest.TestCase):
             # Assert
             self.assertTrue(changed)
             self.assertEqual(b.read(os.path.join(course, "search.js")), before)
+
+
+class StagedBuildTest(unittest.TestCase):
+    def _git(self, repo, *args):
+        subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True)
+
+    def test_staged_build_indexes_what_is_staged_not_unstaged_edits(self):
+        with tempfile.TemporaryDirectory() as repo:
+            # Arrange
+            course = os.path.join(repo, "omscs", "dc")
+            os.makedirs(course)
+            page = os.path.join(course, "l09.html")
+            with open(page, "w", encoding="utf-8") as f:
+                f.write(PAGE.replace("Real-time order", "Staged wording"))
+            self._git(repo, "init", "-q")
+            self._git(repo, "add", "omscs/dc/l09.html")
+            with open(page, "w", encoding="utf-8") as f:
+                f.write(PAGE.replace("Real-time order", "Unstaged wording"))
+
+            # Act
+            changed = b.build_course(course, staged_root=repo)
+
+            # Assert
+            out = b.read(os.path.join(course, "search.js"))
+            self.assertTrue(changed)
+            self.assertIn("Staged wording", out)
+            self.assertNotIn("Unstaged wording", out)
+
+    def test_staged_build_ignores_pages_that_are_not_tracked(self):
+        with tempfile.TemporaryDirectory() as repo:
+            # Arrange
+            course = os.path.join(repo, "omscs", "dc")
+            os.makedirs(course)
+            with open(os.path.join(course, "l09.html"), "w", encoding="utf-8") as f:
+                f.write(PAGE)
+            self._git(repo, "init", "-q")
+
+            # Act
+            b.build_course(course, staged_root=repo)
+
+            # Assert
+            out = b.read(os.path.join(course, "search.js"))
+            self.assertIn("window.NOTES_SEARCH=[];", out)
 
 
 if __name__ == "__main__":

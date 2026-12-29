@@ -10,13 +10,21 @@ The "Search topics" palette on the OMSCS visual notes (`omscs/aos`, `omscs/cn`, 
 
 ## After editing a lesson page
 
-Rebuild the indexes and commit them with the page:
+The pre-commit hook in `.githooks/pre-commit` does this for you.
+When a commit includes a lesson page, it rebuilds the indexes from the staged pages, so unstaged edits are left out, and stages the result.
+Enable it once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+Without the hook, rebuild the indexes and commit them with the page:
 
 ```sh
 python3 _scripts/omscs_search/build_search_index.py
 ```
 
-CI runs the same script with `--check` and fails if an index does not match its pages.
+CI runs the same script with `--check` and fails if an index does not match its pages, so a commit made without the hook, or with `--no-verify`, is still caught.
 
 ## How the index is built
 
