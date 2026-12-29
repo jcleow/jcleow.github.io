@@ -1,0 +1,32 @@
+name: OMSCS notes search
+
+on:
+  pull_request:
+    paths:
+      - "omscs/**"
+      - "_scripts/omscs_search/**"
+      - ".github/workflows/omscs-search.yml"
+  push:
+    branches: [main]
+    paths:
+      - "omscs/**"
+      - "_scripts/omscs_search/**"
+      - ".github/workflows/omscs-search.yml"
+
+jobs:
+  search-index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Index builder tests
+        run: python3 -m unittest discover _scripts/omscs_search
+      - name: Search palette tests
+        run: node --test _scripts/omscs_search/*.test.mjs
+      - name: Search indexes match the lesson pages
+        run: python3 _scripts/omscs_search/build_search_index.py --check
