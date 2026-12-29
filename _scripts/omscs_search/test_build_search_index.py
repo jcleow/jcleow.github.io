@@ -227,6 +227,29 @@ class BuildCourseTest(unittest.TestCase):
             self.assertEqual(b.read(os.path.join(course, "search.js")), before)
 
 
+class SharedCourseDataTest(unittest.TestCase):
+    def test_flat_is_read_from_course_data_when_the_page_has_none(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # Arrange
+            course = os.path.join(tmp, "dc")
+            os.makedirs(course)
+            with open(os.path.join(course, "index.md"), "w", encoding="utf-8") as f:
+                f.write("---\n---\n")
+            page = PAGE.replace(f"<script>const FLAT={json.dumps(FLAT)};</script>", '<script src="course-data.js"></script>')
+            with open(os.path.join(course, "l09.html"), "w", encoding="utf-8") as f:
+                f.write(page)
+            with open(os.path.join(course, "course-data.js"), "w", encoding="utf-8") as f:
+                f.write(f'const FLAT={json.dumps(FLAT)};const SITE_TITLE="DC visual notes";\n')
+
+            # Act
+            b.build_course(course)
+
+            # Assert
+            out = b.read(os.path.join(course, "search.js"))
+            docs = json.loads(out[out.index("["):out.rindex("]") + 1])
+            self.assertEqual(sorted({d["s"] for d in docs}), ["papers", "structure"])
+
+
 class StagedBuildTest(unittest.TestCase):
     def _git(self, repo, *args):
         subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True)

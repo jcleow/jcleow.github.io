@@ -11,7 +11,7 @@ The "Search topics" palette on the OMSCS visual notes (`omscs/aos`, `omscs/cn`, 
 ## After editing a lesson page
 
 The pre-commit hook in `.githooks/pre-commit` does this for you.
-When a commit includes a lesson page, it rebuilds the indexes from the staged pages, so unstaged edits are left out, and stages the result.
+When a commit includes a lesson page or a `course-data.js`, it rebuilds the indexes from the staged files, so unstaged edits are left out, and stages the result.
 Enable it once per clone:
 
 ```sh
@@ -29,7 +29,7 @@ CI runs the same script with `--check` and fails if an index does not match its 
 ## How the index is built
 
 `build_search_index.py` reads every lesson page of a course.
-It indexes only the sections listed for that page in the page's `FLAT` array, which is what the sidebar shows.
+It indexes only the sections listed for that page in the course's `FLAT` array (in `omscs/<course>/course-data.js`), which is what the sidebar shows.
 Each section becomes one document for its intro, plus one document per `<h4>` subsection.
 
 A document holds:

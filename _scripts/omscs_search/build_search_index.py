@@ -160,8 +160,9 @@ def section_docs(sec, base):
     return [d for d in out if d['x'] or d['t']]
 
 
-def extract_docs(html, page):
-    flat = {e['id']: e for e in flat_entries(html) if e['l'] == page}
+def extract_docs(html, page, course_flat=None):
+    """Documents for one page. FLAT comes from the page itself or, once shared, from the course's course-data.js."""
+    flat = {e['id']: e for e in (flat_entries(html) or course_flat or []) if e['l'] == page}
     docs = []
     for sec in parse(html).iter():
         if sec.tag != 'section' or sec.attrs.get('id') not in flat:
@@ -191,6 +192,13 @@ def staged_pages(course_dir, repo):
         yield os.path.join(repo, name), html
 
 
+def staged_file(path, repo):
+    """A file's staged content, or None if it is not in repo's git index."""
+    name = os.path.relpath(path, repo).replace(os.sep, '/')
+    r = subprocess.run(['git', '-C', repo, 'show', ':' + name], capture_output=True)
+    return r.stdout.decode('utf-8') if r.returncode == 0 else None
+
+
 def working_pages(course_dir):
     for path in sorted(glob.glob(os.path.join(course_dir, '*.html'))):
         yield path, read(path)
@@ -202,11 +210,14 @@ def build_course(course_dir, check=False, staged_root=None):
     With staged_root, the pages are read from that repository's git index instead of the working tree.
     """
     docs = []
+    data = os.path.join(course_dir, 'course-data.js')
+    data = staged_file(data, staged_root) if staged_root else (read(data) if os.path.exists(data) else None)
+    course_flat = flat_entries(data or '')
     pages = staged_pages(course_dir, staged_root) if staged_root else working_pages(course_dir)
     for path, html in pages:
         page = os.path.splitext(os.path.basename(path))[0]
-        if any(e['l'] == page for e in flat_entries(html)):
-            docs.extend(extract_docs(html, page))
+        if any(e['l'] == page for e in (flat_entries(html) or course_flat)):
+            docs.extend(extract_docs(html, page, course_flat))
     out = render(docs)
     target = os.path.join(course_dir, 'search.js')
     old = read(target) if os.path.exists(target) else None
