@@ -338,7 +338,7 @@ sub,sup{font-size:.82em;line-height:0}.ss{display:inline-flex;flex-direction:col
 .txt>ul>li,.txt>ol>li{margin:7px 0}.txt li>ul,.txt li>ol{margin:6px 0 4px;padding-inline-start:22px}.txt li>ol>li{list-style:decimal}
 .qa ul,.qq ul{margin:4px 0 12px;padding-left:36px;font-size:15px}.qq ul{font-size:inherit}.qa li,.qq li{margin:5px 0}
 .fd.open>ul{display:block}.fd:not(.open)>ul{display:none}.fd>.fh .chev{transition:transform .15s}.fd.open>.fh .chev{transform:rotate(90deg)}.fd:not(.open)>.fh .chev{transform:none}.fd.paper>.fh{font-size:13px;font-weight:600;padding:6px 8px;gap:8px}.fd.paper>.fh .fic{width:16px;height:13px}.fd.paper>ul{margin:2px 0 6px 12px}.fd li:has(>.fd.paper)::before{top:17px}
-.fd:has(>.star),.fd:has(>.sti){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:2px}.fd:has(>.star)>ul,.fd:has(>.sti)>ul{grid-column:1/-1}.fd>.star{all:unset;box-sizing:border-box;display:grid;place-items:center;width:28px;height:28px;border-radius:7px;cursor:pointer;color:var(--edge)}.fd>.star:hover{background:var(--card);color:var(--gold)}.fd>.star:focus-visible{outline:2px solid var(--ink);outline-offset:1px}.fd>.star[aria-pressed="true"]{color:var(--gold)}.star path{fill:none}.star[aria-pressed="true"] path{fill:currentColor}.fd>.sti{display:grid;place-items:center;width:28px;height:28px;color:var(--gold);visibility:hidden}.fd.hasstar>.sti{visibility:visible}
+
 .fd li:has(>.fd.opt)::before{top:17px}.fd.opt>.fh{font-size:13px;font-weight:600;padding:6px 38px 6px 8px;gap:8px;color:var(--mute)}.fd.opt>.fh .fic{width:16px;height:13px}.fd.opt>ul{margin:2px 0 6px 12px}
 </style><script>/* Clean URLs: over http(s) a page answers as /l09 as well as /l09.html, so the extension is hidden from the address bar and the links. Opened from disk, links keep .html so they still work. */
 const PAGE_EXT = location.protocol === 'file:' ? '.html' : '';
@@ -699,82 +699,8 @@ const K = (() => {
   }
   requestAnimationFrame(frame);
 
-  /* sidebar tree, one subsection at a time, progress */
-  addEventListener('DOMContentLoaded', () => {
-    const pg = document.body.dataset.lesson;
-    if (!pg) return;
-    const ld = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
-    const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
-    const side = document.getElementById('side'), scrim = document.getElementById('scrim'), sbt = document.getElementById('sbt');
-    const secs = [...document.querySelectorAll('main section.ch, main section.syn')];
-    const ids = secs.map(x => x.id), all = new URLSearchParams(location.search).has('all');
-    const flat = typeof FLAT !== 'undefined' ? FLAT : [];
-    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    document.querySelectorAll('.fh').forEach(b => b.addEventListener('click', () => {
-      const f = b.parentElement, o = !f.classList.contains('open'); f.classList.toggle('open', o); b.setAttribute('aria-expanded', o);
-    }));
-    /* papers starred as important; the stars live in this browser and every page's directory shows them */
-    const STAR = 'dc-vn-star', SP = '<path d="M8 1.6l1.9 4 4.4.5-3.3 3 .9 4.4L8 11.3l-3.9 2.2.9-4.4-3.3-3 4.4-.5z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>';
-    const papers = [...side.querySelectorAll('.tree .fd.paper, .tree > .fd:not(.attr)')].filter(f => f.matches('.paper') || !f.querySelector('.fd.paper'));
-    const stars = papers.map(f => {
-      const s = document.createElement('button'); s.type = 'button'; s.className = 'star'; s.dataset.k = f.dataset.p || f.dataset.l;
-      s.innerHTML = `<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">${SP}</svg>`;
-      const fh = f.querySelector(':scope > .fh'); fh.after(s);
-      return s;
-    });
-    const parents = [...side.querySelectorAll('.tree > .fd')].filter(f => f.querySelector('.fd.paper'));
-    parents.forEach(f => f.querySelector(':scope > .fh').insertAdjacentHTML('afterend', `<span class="sti" title="Has a starred paper"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">${SP}</svg></span>`));
-    const paintStars = () => {
-      const st = new Set(ld(STAR));
-      stars.forEach(s => { const on = st.has(s.dataset.k), nm = s.previousElementSibling.querySelector('.nm').textContent; s.setAttribute('aria-pressed', on); s.setAttribute('aria-label', (on ? 'Unstar ' : 'Star ') + nm); s.title = on ? 'Starred as important' : 'Star as important'; });
-      parents.forEach(f => f.classList.toggle('hasstar', [...f.querySelectorAll('.fd.paper')].some(p => st.has(p.dataset.p))));
-    };
-    stars.forEach(s => s.addEventListener('click', () => { const st = new Set(ld(STAR)), k = s.dataset.k; if (st.has(k)) st.delete(k); else st.add(k); sv(STAR, [...st]); paintStars(); }));
-    paintStars(); addEventListener('storage', e => { if (e.key === STAR) paintStars(); });
-    const drawer = o => { side.classList.toggle('open', o); scrim.classList.toggle('on', o); sbt.setAttribute('aria-expanded', o); };
-    sbt.addEventListener('click', () => drawer(!side.classList.contains('open')));
-    scrim.addEventListener('click', () => drawer(false));
-    addEventListener('keydown', e => { if (e.key === 'Escape') drawer(false); });
-    side.addEventListener('click', e => { if (e.target.closest('.fl')) drawer(false); });
-    const card = (x, dir) => x ? `<a class="${dir}" href="${x.l === pg ? '' : x.l + PAGE_EXT}#${x.s || x.id}"><small>${dir === 'pv' ? '← Previous' : 'Next →'}</small><b>${x.l === pg ? '' : esc(x.num) + ' · '}${esc(x.name)}</b></a>`
-      : `<a class="${dir}" href="../"><small>${dir === 'pv' ? '← Back' : 'Done →'}</small><b>All OMSCS courses</b></a>`;
-    const slug = {}, unslug = {};
-    flat.forEach(x => { if (x.l === pg && x.s) { slug[x.id] = x.s; unslug[x.s] = x.id; } });
-    /* #section/subsection opens a section and scrolls to the <h4> whose slug matches, as search results do */
-    const slugOf = t => t.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-    const headText = el => [...el.childNodes].map(n => (n.nodeType === 3 ? n.data : /^(BUTTON|svg)$/i.test(n.nodeName) || (n.classList && n.classList.contains('ts')) ? '' : headText(n))).join('');
-    function toSub(sec, sub) {
-      const h4 = [...sec.querySelectorAll('h4')].find(x => slugOf(headText(x)) === sub); if (!h4) return false;
-      const go = () => { const top = h4.getBoundingClientRect().top + scrollY - (document.querySelector('header.top') || { offsetHeight: 0 }).offsetHeight - 14; scrollTo({ top, behavior: 'instant' }); };
-      go(); if (document.readyState !== 'complete') addEventListener('load', go, { once: true });
-      h4.classList.remove('hit'); void h4.offsetWidth; h4.classList.add('hit');
-      document.dispatchEvent(new CustomEvent('notes:sub', { detail: { sec, h4 } }));
-      return true;
-    }
-    function show(h, jump) {
-      if (!secs.length) return;
-      const cut = h.indexOf('/'), sub = cut < 0 ? '' : h.slice(cut + 1); if (cut >= 0) h = h.slice(0, cut);
-      let id = unslug[h] || h;
-      if (!ids.includes(id)) id = ids[0];
-      const want = slug[id] || id;
-      const full = want + (sub ? '/' + sub : ''); if (location.hash.slice(1) !== full) history.replaceState(null, '', location.pathname + location.search + '#' + full);
-      const cur = secs.find(x => x.id === id);
-      if (!all) secs.forEach(x => { x.hidden = x !== cur; });
-      document.querySelectorAll('.fl').forEach(a => { const on = a.dataset.k === pg + '#' + id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); /* open every folder above the current subsection */ document.querySelectorAll('.fl.on').forEach(a => { let f = a.closest('.fd'); while (f) { f.classList.add('open'); const b = f.querySelector(':scope > .fh'); if (b) b.setAttribute('aria-expanded', 'true'); f = f.parentElement.closest('.fd'); } });
-      const fi = flat.findIndex(x => x.l === pg && x.id === id), me = flat[fi];
-      document.getElementById('crumb').textContent = me ? (me.code ? me.code + ' · ' : '') + me.name : '';
-      document.getElementById('pn').innerHTML = all ? '' : card(flat[fi - 1], 'pv') + card(flat[fi + 1], 'nx');
-      if (me) document.title = `${me.num} ${me.name} · ${typeof SITE_TITLE !== 'undefined' ? SITE_TITLE : ''}`;
-      if (!(sub && toSub(cur, sub)) && jump) scrollTo({ top: 0, behavior: 'instant' });
-    }
-    addEventListener('hashchange', () => show(location.hash.slice(1), true));
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    show(location.hash.slice(1), false);
-    if (!all && !location.hash.includes('/')) { scrollTo({ top: 0, behavior: 'instant' }); addEventListener('load', () => scrollTo({ top: 0, behavior: 'instant' })); }
-    const on = side.querySelector('.fl.on'); if (on) on.scrollIntoView({ block: 'nearest' });
-  });
 
   return { mw, rt, P, A, rr, txt, box, line, arrow, send, num, path, dot, lerp, clamp, ease, along, rng, lab, steps, mixp, reduce };
 })();
-</script><script defer src="../shared/notes-search.js" data-placeholder="Search topics, e.g. cut, lattice, channel state"></script>
+</script><script defer src="../shared/notes-sidebar.js" data-course="dc" data-unit="paper"></script><script defer src="../shared/notes-search.js" data-placeholder="Search topics, e.g. cut, lattice, channel state"></script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><!-- sidebar icons, defined once and reused with <use> --><symbol id="ico-file" viewBox="0 0 14 16"><path d="M2 1h6.5L12.5 5v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.5 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol><symbol id="ico-check" viewBox="0 0 14 16"><path d="M4 10l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="ico-chev" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="ico-book" viewBox="0 0 16 16"><path d="M1.5 3c2-1 4.3-1 6.5.6 2.2-1.6 4.5-1.6 6.5-.6v10c-2-1-4.3-1-6.5.6-2.2-1.6-4.5-1.6-6.5-.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 3.6v10" stroke="currentColor" stroke-width="1.3"/></symbol><symbol id="ico-badge" viewBox="0 0 16 16"><circle cx="8" cy="6" r="4.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.4 9.4L4 15l4-2 4 2-1.4-5.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol><symbol id="ico-root" viewBox="0 0 20 16"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--ink)"/></symbol><symbol id="ico-folder" viewBox="0 0 20 16"><path d="M1 3.2C1 2 1.9 1 3 1h4.2l2 2.2H17c1.1 0 2 .9 2 2V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--fc)"/><path d="M1 5.4h18V13c0 1.1-.9 2-2 2H3c-1.1 0-2-.9-2-2z" style="fill:var(--fc);filter:brightness(1.12)"/></symbol></svg></body></html>
