@@ -1,8 +1,4 @@
 ---
-layout: page
-nav_exclude: true
+redirect_to: /omscs/nlp/m01
+sitemap: false
 ---
-
-# CS 7650 Natural Language Processing (WIP)
-
-- [Notes]({{ "/omscs/nlp/overview" | relative_url }})

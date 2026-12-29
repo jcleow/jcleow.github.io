@@ -1,8 +1,4 @@
 ---
-layout: page
-nav_exclude: true
+redirect_to: /omscs/aos/l02
+sitemap: false
 ---
-
-# CS 6210 Advanced Operating Systems
-
-- [Notes]({{ "/omscs/aos/overview" | relative_url }})

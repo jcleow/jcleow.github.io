@@ -218,8 +218,8 @@ def build_course(course_dir, check=False, staged_root=None):
     return True
 
 
-def courses():
-    return sorted(os.path.dirname(p) for p in glob.glob(os.path.join(ROOT, 'omscs', '*', 'overview.html')))
+def courses(root=ROOT):
+    return sorted(os.path.dirname(p) for p in glob.glob(os.path.join(root, 'omscs', '*', 'index.md')))
 
 
 def main(argv):
