@@ -32,5 +32,7 @@ jobs:
         run: node --test _scripts/omscs_search/*.test.mjs
       - name: Sidebar progress tests
         run: node --test _scripts/omscs_notes/*.test.mjs
+      - name: Page description and link preview tags
+        run: python3 -m unittest discover _scripts/omscs_notes
       - name: Search indexes match the lesson pages
         run: python3 _scripts/omscs_search/build_search_index.py --check
