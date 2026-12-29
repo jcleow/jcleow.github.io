@@ -4,6 +4,15 @@
  * following the W3C Web Annotation TextQuoteSelector and TextPositionSelector. When the page loads, each
  * highlight is found again by its text, so it survives edits elsewhere on the page and small edits inside it.
  * A highlight whose text can no longer be found is kept as an orphan instead of being dropped.
+ *
+ * Select text to highlight it in one of four colors or to add a note; click a highlight to change its color,
+ * edit its note or delete it. Highlights live in this browser's localStorage, one list per course, and are
+ * drawn with the CSS Custom Highlight API, so the page's HTML is never changed. They are offered only with a
+ * mouse or trackpad, in browsers that have that API.
+ *
+ * Include on a lesson page, after notes-sidebar.js, with:
+ *   <script defer src="../shared/notes-annotate.js" data-course="dc"></script>
+ * data-course names the storage key (dc-vn-hl).
  */
 (function (root) {
   'use strict';
@@ -159,4 +168,232 @@
 
   root.NOTES_ANNOTATE_CORE = { CONTEXT, storeKey, buildText, describe, approxSearch, locate, hitTest };
   if (typeof document === 'undefined') return;
+
+  /* ---------- highlighting on the page ---------- */
+
+  const me = document.currentScript, course = me && me.dataset.course;
+  const supported = !!(window.CSS && CSS.highlights && typeof Highlight === 'function' && (document.caretPositionFromPoint || document.caretRangeFromPoint));
+  if (!course || !supported || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  const KEY = storeKey(course);
+  const COLORS = [['yellow', 'Yellow'], ['green', 'Green'], ['blue', 'Blue'], ['pink', 'Pink']];
+  /* text that can't be highlighted: headings with their buttons, sources, labs, figures, controls and tooltips */
+  const SKIP = 'h2, p.src, .lab, svg, canvas, button, .tip, input, textarea, select, script, style, .ts, #pn, figure .dw';
+  const BLOCK = 'p, li, h1, h2, h3, h4, h5, h6, td, th, dt, dd, figcaption, summary, blockquote, pre, div, section, details, ul, ol, table, tr, figure';
+
+  const tint = (light, dark) => ({ light, dark });
+  const TINT = {
+    yellow: tint('rgba(242, 190, 34, .42)', 'rgba(240, 196, 64, .34)'),
+    green: tint('rgba(120, 196, 98, .38)', 'rgba(108, 194, 140, .32)'),
+    blue: tint('rgba(110, 160, 235, .34)', 'rgba(118, 160, 232, .36)'),
+    pink: tint('rgba(236, 120, 160, .32)', 'rgba(236, 133, 170, .34)'),
+  };
+  const hl = (theme, sel) => COLORS.map(([c]) => `${sel}::highlight(nhl-${c}){background-color:${TINT[c][theme]}}`).join('');
+  const style = document.createElement('style');
+  style.textContent = `
+${hl('light', ':root')}
+@media (prefers-color-scheme:dark){${hl('dark', ':root:not([data-theme=light])')}}
+${hl('dark', ':root[data-theme=dark]')}
+::highlight(nhl-note){text-decoration:underline dotted 1.5px;text-underline-offset:3px}
+::highlight(nhl-focus){text-decoration:underline solid 2px;text-underline-offset:3px}
+.nhl{position:absolute;z-index:70;display:flex;flex-direction:column;gap:8px;padding:6px;border:1px solid var(--edge);border-radius:8px;background:var(--panel);color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.28);font:400 13px/1.4 Inter,system-ui,sans-serif}
+.nhl[hidden]{display:none}.nhl.edit{width:272px;padding:8px}
+.nhl-row{display:flex;align-items:center;gap:2px}
+.nhl button{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;height:28px;min-width:28px;border-radius:6px;cursor:pointer;color:var(--ink)}
+.nhl button:hover{background:var(--card)}.nhl button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.nhl .nhl-sw i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.18)}
+.nhl .nhl-sw[aria-pressed="true"] i{outline:2px solid var(--ink);outline-offset:2px}
+.nhl .nhl-tx{gap:6px;padding:0 9px;font-weight:600;font-size:12.5px;grid-auto-flow:column}
+.nhl .nhl-sep{width:1px;align-self:stretch;margin:4px 4px;background:var(--line)}
+.nhl .nhl-del{margin-left:auto;color:var(--mute)}.nhl .nhl-del:hover{color:var(--red)}
+.nhl textarea{box-sizing:border-box;width:100%;min-height:76px;resize:vertical;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:400 14px/1.45 Inter,system-ui,sans-serif}
+.nhl textarea:focus{outline:2px solid var(--teal);outline-offset:-1px;border-color:transparent}
+.nhl small{color:var(--mute);font-size:11.5px;padding:0 2px}`;
+  COLORS.forEach(([c, name]) => { style.textContent += `\n.nhl .nhl-sw[data-c=${c}] i{background:${TINT[c].light.replace(/[\d.]+\)$/, '1)')}}`; });
+  document.head.appendChild(style);
+
+  addEventListener('DOMContentLoaded', () => {
+    const page = document.body.dataset.lesson, main = document.querySelector('main');
+    if (!page || !main) return;
+    const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { } };
+    const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+    let all = load();
+    const mine = () => all.filter(h => h.page === page);
+
+    /* each section's text, rebuilt whenever its text changes */
+    const secs = [...main.querySelectorAll('section.ch, section.syn')];
+    let maps = new Map();
+    function mapOf(sec) {
+      const nodes = [], chunks = [];
+      const w = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT, { acceptNode: t => t.parentElement.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+      while (w.nextNode()) { nodes.push(w.currentNode); chunks.push({ data: w.currentNode.data, block: w.currentNode.parentElement.closest(BLOCK) }); }
+      return { sec, nodes, ...buildText(chunks), t: null };
+    }
+    const rebuild = () => { maps = new Map(secs.map(s => [s.id, mapOf(s)])); };
+    const textOf = m => m.text;
+    function rangeOf(m, start, end) {
+      const a = m.toStart(start), b = m.toEnd(end), r = document.createRange();
+      r.setStart(m.nodes[a.chunk], a.offset); r.setEnd(m.nodes[b.chunk], b.offset);
+      return r;
+    }
+    /* a DOM boundary point as an index into a section's text; points outside its text nodes snap to the nearest one */
+    function indexOf(m, node, offset, side) {
+      const ci = m.nodes.indexOf(node);
+      if (ci >= 0) return m.toIndex(ci, offset);
+      const p = document.createRange(); p.setStart(node, offset);
+      if (side === 'start') { for (let i = 0; i < m.nodes.length; i++) if (p.comparePoint(m.nodes[i], 0) >= 0) return m.toIndex(i, 0); return m.text.length; }
+      for (let i = m.nodes.length - 1; i >= 0; i--) if (p.comparePoint(m.nodes[i], m.nodes[i].length) <= 0) return m.toIndex(i, m.nodes[i].length);
+      return 0;
+    }
+
+    /* find every highlight of this page and draw it; a highlight that moved or changed is saved where it is now */
+    let placed = [];
+    function paint() {
+      placed = [];
+      let moved = false;
+      for (const h of mine()) {
+        let m = maps.get(h.sec), at = m && locate(textOf(m), h);
+        if (!at) for (const [id, o] of maps) if (id !== h.sec && (at = locate(textOf(o), h, { fuzzy: false }))) { m = o; break; }
+        if (!at) continue;
+        if (m.sec.id !== h.sec || at.start !== h.start || at.end !== h.end) { Object.assign(h, { sec: m.sec.id }, describe(textOf(m), at.start, at.end)); moved = true; }
+        placed.push({ id: h.id, sec: h.sec, start: at.start, end: at.end, h, range: rangeOf(m, at.start, at.end) });
+      }
+      if (moved) save();
+      draw();
+    }
+    function draw() {
+      for (const [c] of COLORS) CSS.highlights.set('nhl-' + c, new Highlight(...placed.filter(p => (p.h.color || 'yellow') === c).map(p => p.range)));
+      CSS.highlights.set('nhl-note', new Highlight(...placed.filter(p => p.h.note && p.h.note.trim()).map(p => p.range)));
+      const f = placed.find(p => p.id === open);
+      CSS.highlights.set('nhl-focus', f ? new Highlight(f.range) : new Highlight());
+    }
+
+    /* the floating toolbar: colors and Note for a new selection; colors, delete and the note for a highlight */
+    const box = document.createElement('div');
+    box.className = 'nhl'; box.hidden = true; box.setAttribute('role', 'dialog');
+    document.body.appendChild(box);
+    let pending = null, open = null, typing = 0;
+    const swatches = cur => COLORS.map(([c, name]) => `<button type="button" class="nhl-sw" data-c="${c}" aria-label="${name}"${cur ? ` aria-pressed="${c === cur}"` : ''} title="${name}"><i></i></button>`).join('');
+    const NOTE = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10a1 1 0 0 1 1 1v6.8a1 1 0 0 1-1 1H7.2L4 14v-2.7H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+    const BIN = '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M6.2 4V2.6h3.6V4M4 4l.7 9.4h6.6L12 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    function place(rects) {
+      const first = rects[0], last = rects[rects.length - 1];
+      box.hidden = false;
+      const w = box.offsetWidth, hgt = box.offsetHeight, gap = 8;
+      const above = first.top - hgt - gap > 64;
+      const anchor = above ? first : last;
+      const left = Math.min(Math.max(8, anchor.left + anchor.width / 2 - w / 2), document.documentElement.clientWidth - w - 8);
+      box.style.left = left + scrollX + 'px';
+      box.style.top = (above ? first.top - hgt - gap : last.bottom + gap) + scrollY + 'px';
+    }
+    function hide() {
+      if (open) flushNote();
+      box.hidden = true; box.classList.remove('edit'); pending = null;
+      if (open) { open = null; draw(); }
+    }
+    function showNew(m, start, end, rects) {
+      if (open) hide();
+      pending = { m, start, end };
+      box.setAttribute('aria-label', 'Highlight the selected text');
+      box.innerHTML = `<div class="nhl-row">${swatches()}<span class="nhl-sep"></span><button type="button" class="nhl-tx" data-act="note">${NOTE}Note</button></div>`;
+      place(rects);
+    }
+    function showEdit(p, focusNote) {
+      pending = null; open = p.id; draw();
+      box.classList.add('edit');
+      box.setAttribute('aria-label', 'Edit highlight');
+      box.innerHTML = `<div class="nhl-row">${swatches(p.h.color || 'yellow')}<button type="button" class="nhl-del" data-act="del" aria-label="Delete highlight" title="Delete highlight">${BIN}</button></div>
+<textarea aria-label="Note" placeholder="Add a note…"></textarea><small>Saved in this browser</small>`;
+      const ta = box.querySelector('textarea'); ta.value = p.h.note || '';
+      place([...p.range.getClientRects()]);
+      if (focusNote) ta.focus();
+    }
+    function flushNote() {
+      clearTimeout(typing);
+      const ta = box.querySelector('textarea'), h = all.find(x => x.id === open);
+      if (!ta || !h || (h.note || '') === ta.value) return;
+      h.note = ta.value; h.updated = Date.now(); save(); draw();
+    }
+    function create(color) {
+      const { m, start, end } = pending, now = Date.now();
+      const h = { id: newId(), page, sec: m.sec.id, ...describe(m.text, start, end), color, note: '', created: now, updated: now };
+      all = load(); all.push(h); save();
+      getSelection().removeAllRanges();
+      paint();
+      return placed.find(p => p.id === h.id);
+    }
+    box.addEventListener('mousedown', e => { if (!e.target.closest('textarea')) e.preventDefault(); });
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (pending) {
+        const p = create(b.dataset.c || 'yellow');
+        if (b.dataset.act === 'note' && p) showEdit(p, true); else hide();
+        return;
+      }
+      const h = all.find(x => x.id === open); if (!h) return hide();
+      if (b.dataset.act === 'del') { flushNote(); all = all.filter(x => x.id !== open); save(); open = null; hide(); paint(); return; }
+      h.color = b.dataset.c; h.updated = Date.now(); save();
+      box.querySelectorAll('.nhl-sw').forEach(s => s.setAttribute('aria-pressed', s === b));
+      draw();
+    });
+    box.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(flushNote, 400); });
+
+    /* a selection inside one section's text offers the toolbar */
+    function onSelect() {
+      const sel = getSelection();
+      if (!sel.rangeCount || sel.isCollapsed) return false;
+      const r = sel.getRangeAt(0), sec = (r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentElement).closest('section.ch, section.syn');
+      const m = sec && maps.get(sec.id); if (!m) return false;
+      let start = indexOf(m, r.startContainer, r.startOffset, 'start'), end = indexOf(m, r.endContainer, r.endOffset, 'end');
+      while (start < end && m.text[start] === ' ') start++;
+      while (end > start && m.text[end - 1] === ' ') end--;
+      if (end - start < 2) return false;
+      const rects = [...rangeOf(m, start, end).getClientRects()].filter(x => x.width && x.height);
+      if (!rects.length) return false;
+      showNew(m, start, end, rects);
+      return true;
+    }
+    /* a click on highlighted text opens that highlight */
+    function charAt(x, y) {
+      let node, offset;
+      if (document.caretPositionFromPoint) { const c = document.caretPositionFromPoint(x, y); if (c) { node = c.offsetNode; offset = c.offset; } }
+      else { const c = document.caretRangeFromPoint(x, y); if (c) { node = c.startContainer; offset = c.startOffset; } }
+      if (!node || node.nodeType !== 3) return null;
+      const sec = node.parentElement.closest('section.ch, section.syn'), m = sec && maps.get(sec.id); if (!m) return null;
+      const ci = m.nodes.indexOf(node); if (ci < 0) return null;
+      const i = m.toIndex(ci, offset);
+      /* the caret sits between characters, so keep whichever neighbour is actually under the pointer */
+      for (const j of [i, i - 1]) {
+        if (j < 0 || j >= m.text.length) continue;
+        const inside = [...rangeOf(m, j, j + 1).getClientRects()].some(b => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom);
+        if (inside) return { sec: sec.id, i: j };
+      }
+      return null;
+    }
+    document.addEventListener('mouseup', e => {
+      if (e.button !== 0 || box.contains(e.target)) return;
+      setTimeout(() => {
+        if (onSelect()) return;
+        if (!getSelection().isCollapsed) return hide();
+        if (e.target.closest('a, button, summary, input, textarea, label, select')) return hide();
+        const c = charAt(e.clientX, e.clientY);
+        const p = c && hitTest(placed.filter(q => q.sec === c.sec), c.i);
+        if (p) showEdit(p, false); else hide();
+      });
+    });
+    document.addEventListener('keyup', e => { if (e.shiftKey && !box.contains(e.target)) onSelect(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { hide(); e.stopPropagation(); } }, true);
+    addEventListener('hashchange', hide);
+
+    /* redraw after the page's text changes, as when search briefly marks the words it found */
+    let again = 0;
+    new MutationObserver(list => {
+      if (!list.some(x => { const el = x.target.nodeType === 1 ? x.target : x.target.parentElement; return el && !el.closest(SKIP); })) return;
+      clearTimeout(again); again = setTimeout(() => { rebuild(); paint(); }, 250);
+    }).observe(main, { subtree: true, childList: true, characterData: true });
+    /* highlights made in another tab */
+    addEventListener('storage', e => { if (e.key === KEY) { all = load(); if (open && !all.some(x => x.id === open)) hide(); paint(); } });
+
+    rebuild(); paint();
+  });
 })(typeof window !== 'undefined' ? window : globalThis);
