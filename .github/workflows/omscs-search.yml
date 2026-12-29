@@ -5,12 +5,14 @@ on:
     paths:
       - "omscs/**"
       - "_scripts/omscs_search/**"
+      - "_scripts/omscs_notes/**"
       - ".github/workflows/omscs-search.yml"
   push:
     branches: [main]
     paths:
       - "omscs/**"
       - "_scripts/omscs_search/**"
+      - "_scripts/omscs_notes/**"
       - ".github/workflows/omscs-search.yml"
 
 jobs:
@@ -28,5 +30,7 @@ jobs:
         run: python3 -m unittest discover _scripts/omscs_search
       - name: Search palette tests
         run: node --test _scripts/omscs_search/*.test.mjs
+      - name: Sidebar progress tests
+        run: node --test _scripts/omscs_notes/*.test.mjs
       - name: Search indexes match the lesson pages
         run: python3 _scripts/omscs_search/build_search_index.py --check
