@@ -389,7 +389,7 @@ sub,sup{font-size:.82em;line-height:0}.ss{display:inline-flex;flex-direction:col
 </main>
 <div class="wrap"><p class="empty">These notes are a study aid written from the CS 7650 lectures by Dr. Mark Riedl, with guest lectures from Meta AI by Barlas Oğuz, Aasish Pappu, Arash Einolghozati and Karthik Prasad. The ideas and examples are theirs.</p></div>
 <footer class="foot"><div class="wrap"><span>NLP visual notes · CS 7650</span><a href="m01.html">Begin →</a></div></footer>
-<script src="search.js"></script><script>/* Visual notes — tiny canvas + knob toolkit (no dependencies) */
+<script>/* Visual notes — tiny canvas + knob toolkit (no dependencies) */
 const K = (() => {
   const FIGNO = {}; const figs = h => String(h).replace(/\{\{f:([\w-]+)\}\}/g, (m, k) => FIGNO[k] || 'the figure');
   /* ---------- layout: one lab per tab, inline with the notes, collapsible ---------- */
@@ -470,56 +470,6 @@ const K = (() => {
   addEventListener('DOMContentLoaded', () => { syncBtns(); document.querySelectorAll('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
     const next = isDark() ? 'light' : 'dark'; root.dataset.theme = next; try { localStorage.setItem(typeof THEME_KEY !== 'undefined' ? THEME_KEY : 'vn-theme', next); } catch (e) { } syncBtns(); })); });
   sysDark.addEventListener('change', syncBtns);
-
-  /* search palette: navbar button or Cmd/Ctrl+K */
-  addEventListener('DOMContentLoaded', () => {
-    if (typeof SEARCH === 'undefined') return;
-    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-    document.querySelectorAll('.sbx .mk').forEach(e => e.textContent = mac ? '⌘' : 'Ctrl ');
-    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const dlg = document.createElement('div'); dlg.className = 'pal'; dlg.hidden = true;
-    dlg.innerHTML = `<div class="pal-bg" data-close></div><div class="pal-box" role="dialog" aria-modal="true" aria-label="Search topics">
-      <div class="pal-in"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-      <input type="search" placeholder="Search topics, e.g. softmax, attention, BLEU" aria-label="Search topics" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pal-list"><kbd>esc</kbd></div>
-      <ul class="pal-list" id="pal-list" role="listbox"></ul><div class="pal-ft"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div></div>`;
-    document.body.appendChild(dlg);
-    const inp = dlg.querySelector('input'), list = dlg.querySelector('.pal-list');
-    const here = document.body.dataset.lesson;
-    const docs = SEARCH.map(d => ({ d, t: (d.h + ' ' + d.name).toLowerCase(), all: (d.num + ' ' + d.lt + ' ' + d.code + ' ' + d.h + ' ' + d.name + ' ' + d.sub + ' ' + d.k).toLowerCase() }));
-    let res = [], sel = 0, last = null;
-    const mark = (txt, ws) => { let h = esc(txt); ws.forEach(w => { if (w.length > 1) h = h.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>'); }); return h; };
-    function run() {
-      const q = inp.value.trim().toLowerCase(), ws = q.split(/\s+/).filter(Boolean);
-      if (!ws.length) res = docs.slice().sort((a, b) => (b.d.l === here) - (a.d.l === here));
-      else res = docs.filter(x => ws.every(w => x.all.includes(w))).map(x => ({ ...x, s: ws.reduce((s, w) => s + (x.t.includes(w) ? 10 : 0) + (x.d.k.toLowerCase().includes(w) ? 3 : 0) + (x.d.sub.toLowerCase().includes(w) ? 2 : 0), 0) + (x.d.l === here ? 1 : 0) })).sort((a, b) => b.s - a.s);
-      sel = 0;
-      list.innerHTML = res.length ? res.slice(0, 60).map((x, i) => { const d = x.d; const snip = d.sub.length > 150 ? d.sub.slice(0, 150) + '…' : d.sub;
-        return `<li role="option" id="po${i}" data-i="${i}"><a href="${d.l === here ? '' : d.l + '.html'}#${d.s || d.id}"><span class="pb">${esc(d.code || 'Σ')}</span><span class="pt"><b>${mark(d.h, ws)}</b><small>${esc(d.num)} · ${esc(d.lt)}</small>${snip ? `<span class="ps">${mark(snip, ws)}</span>` : ''}</span></a></li>`; }).join('')
-        : `<li class="pal-none">No subsection mentions “${esc(inp.value.trim())}”. Try a shorter word.</li>`;
-      hl();
-    }
-    function hl() { list.querySelectorAll('li[data-i]').forEach(li => { const on = +li.dataset.i === sel; li.classList.toggle('on', on); li.setAttribute('aria-selected', on); if (on) li.scrollIntoView({ block: 'nearest' }); }); inp.setAttribute('aria-activedescendant', res.length ? 'po' + sel : ''); }
-    function open() { if (!dlg.hidden) return; last = document.activeElement; dlg.hidden = false; document.documentElement.classList.add('pal-on'); inp.value = ''; run(); inp.focus(); setTimeout(() => inp.focus(), 0); }
-    function close() { if (dlg.hidden) return; dlg.hidden = true; document.documentElement.classList.remove('pal-on'); if (last && last.focus) last.focus(); }
-    function go() { const a = list.querySelector(`li[data-i="${sel}"] a`); if (a) { close(); a.click(); } }
-    inp.addEventListener('input', run);
-    inp.addEventListener('keydown', e => {
-      const n = Math.min(res.length, 60);
-      if (e.key === 'ArrowDown') { e.preventDefault(); if (n) { sel = (sel + 1) % n; hl(); } }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); if (n) { sel = (sel - 1 + n) % n; hl(); } }
-      else if (e.key === 'Enter') { e.preventDefault(); go(); }
-      else if (e.key === 'Escape') { e.preventDefault(); close(); }
-      e.stopPropagation();
-    });
-    list.addEventListener('mousemove', e => { const li = e.target.closest('li[data-i]'); if (li && +li.dataset.i !== sel) { sel = +li.dataset.i; hl(); } });
-    list.addEventListener('click', e => { if (e.target.closest('a')) close(); });
-    dlg.addEventListener('click', e => { if (e.target.hasAttribute('data-close')) close(); });
-    document.querySelectorAll('[data-search-open]').forEach(b => b.addEventListener('click', open));
-    addEventListener('keydown', e => {
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); e.stopPropagation(); dlg.hidden ? open() : close(); }
-      else if (e.key === '/' && dlg.hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); open(); }
-    }, true);
-  });
 
   /* animated step-by-step walkthroughs */
   addEventListener('DOMContentLoaded', () => {
@@ -816,12 +766,24 @@ const K = (() => {
       : `<a class="${dir}" href="overview.html"><small>${dir === 'pv' ? '← Back' : 'Done →'}</small><b>Course overview</b></a>`;
     const slug = {}, unslug = {};
     flat.forEach(x => { if (x.l === pg && x.s) { slug[x.id] = x.s; unslug[x.s] = x.id; } });
+    /* #section/subsection opens a section and scrolls to the <h4> whose slug matches, as search results do */
+    const slugOf = t => t.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const headText = el => [...el.childNodes].map(n => (n.nodeType === 3 ? n.data : /^(BUTTON|svg)$/i.test(n.nodeName) || (n.classList && n.classList.contains('ts')) ? '' : headText(n))).join('');
+    function toSub(sec, sub) {
+      const h4 = [...sec.querySelectorAll('h4')].find(x => slugOf(headText(x)) === sub); if (!h4) return false;
+      const go = () => { const top = h4.getBoundingClientRect().top + scrollY - (document.querySelector('header.top') || { offsetHeight: 0 }).offsetHeight - 14; scrollTo({ top, behavior: 'instant' }); };
+      go(); if (document.readyState !== 'complete') addEventListener('load', go, { once: true });
+      h4.classList.remove('hit'); void h4.offsetWidth; h4.classList.add('hit');
+      document.dispatchEvent(new CustomEvent('notes:sub', { detail: { sec, h4 } }));
+      return true;
+    }
     function show(h, jump) {
       if (!secs.length) return;
+      const cut = h.indexOf('/'), sub = cut < 0 ? '' : h.slice(cut + 1); if (cut >= 0) h = h.slice(0, cut);
       let id = unslug[h] || h;
       if (!ids.includes(id)) id = ids[0];
       const want = slug[id] || id;
-      if (h !== want) history.replaceState(null, '', location.pathname + location.search + '#' + want);
+      const full = want + (sub ? '/' + sub : ''); if (location.hash.slice(1) !== full) history.replaceState(null, '', location.pathname + location.search + '#' + full);
       const cur = secs.find(x => x.id === id);
       if (!all) secs.forEach(x => { x.hidden = x !== cur; });
       document.querySelectorAll('.fl').forEach(a => { const on = a.dataset.k === pg + '#' + id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); /* open every folder above the current subsection */ document.querySelectorAll('.fl.on').forEach(a => { let f = a.closest('.fd'); while (f) { f.classList.add('open'); const b = f.querySelector(':scope > .fh'); if (b) b.setAttribute('aria-expanded', 'true'); f = f.parentElement.closest('.fd'); } });
@@ -829,12 +791,12 @@ const K = (() => {
       document.getElementById('crumb').textContent = me ? (me.code ? me.code + ' · ' : '') + me.name : '';
       document.getElementById('pn').innerHTML = all ? '' : card(flat[fi - 1], 'pv') + card(flat[fi + 1], 'nx');
       if (me) document.title = `${me.num} ${me.name} · ${typeof SITE_TITLE !== 'undefined' ? SITE_TITLE : ''}`;
-      if (jump) scrollTo({ top: 0, behavior: 'instant' });
+      if (!(sub && toSub(cur, sub)) && jump) scrollTo({ top: 0, behavior: 'instant' });
     }
     addEventListener('hashchange', () => show(location.hash.slice(1), true));
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     show(location.hash.slice(1), false);
-    if (!all) { scrollTo({ top: 0, behavior: 'instant' }); addEventListener('load', () => scrollTo({ top: 0, behavior: 'instant' })); }
+    if (!all && !location.hash.includes('/')) { scrollTo({ top: 0, behavior: 'instant' }); addEventListener('load', () => scrollTo({ top: 0, behavior: 'instant' })); }
     const on = side.querySelector('.fl.on'); if (on) on.scrollIntoView({ block: 'nearest' });
   });
 
@@ -884,4 +846,5 @@ svg.addEventListener('mouseleave',()=>svg.querySelectorAll('.eg').forEach(p=>{p.
 const cro=new ResizeObserver(draw); cro.observe(svg); draw();
 
 
-}</script></body></html>
+}</script><script defer src="../shared/notes-search.js" data-placeholder="Search topics, e.g. softmax, attention, BLEU"></script>
+</body></html>
