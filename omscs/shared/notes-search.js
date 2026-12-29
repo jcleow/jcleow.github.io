@@ -64,8 +64,12 @@
     return hits.slice(0, MAX).map(h => ({ doc: docs[h.id], terms: h.terms }));
   }
 
-  function href(doc, here) {
-    return (doc.l === here ? '' : doc.l + '.html') + '#' + doc.s + (doc.a ? '/' + doc.a : '');
+  /* served over http(s) the pages also answer without .html, so links leave it out; opened from disk they need it */
+  const PAGE_EXT = typeof location !== 'undefined' && location.protocol === 'file:' ? '.html' : '';
+
+  function href(doc, here, ext) {
+    ext = ext === undefined ? PAGE_EXT : ext;
+    return (doc.l === here ? '' : doc.l + ext) + '#' + doc.s + (doc.a ? '/' + doc.a : '');
   }
 
   /* a short window of text around the first matched word, HTML-escaped, with matches marked */

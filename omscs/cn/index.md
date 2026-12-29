@@ -5,4 +5,4 @@ nav_exclude: true
 
 # CS 6250 Computer Networks
 
-- [Notes]({{ "/omscs/cn/overview.html" | relative_url }})
+- [Notes]({{ "/omscs/cn/overview" | relative_url }})
