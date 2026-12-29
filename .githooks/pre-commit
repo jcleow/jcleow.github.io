@@ -1,0 +1,12 @@
+#!/bin/sh
+# Keep the OMSCS notes search indexes in step with the lesson pages.
+# When a commit includes a lesson page, rebuild the indexes from the staged pages and stage them too.
+# Enable once per clone with: git config core.hooksPath .githooks
+pages=$(git diff --cached --name-only --diff-filter=ACMRD -- 'omscs/*/*.html')
+[ -z "$pages" ] && exit 0
+root=$(git rev-parse --show-toplevel)
+python3 "$root/_scripts/omscs_search/build_search_index.py" --staged || {
+  echo "pre-commit: could not rebuild the OMSCS search indexes" >&2
+  exit 1
+}
+git add -- "$root"/omscs/*/search.js
