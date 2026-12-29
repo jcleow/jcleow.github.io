@@ -1,8 +1,4 @@
 ---
-layout: page
-nav_exclude: true
+redirect_to: /omscs/cn/m1
+sitemap: false
 ---
-
-# CS 6250 Computer Networks
-
-- [Notes]({{ "/omscs/cn/overview" | relative_url }})

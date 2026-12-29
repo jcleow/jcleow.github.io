@@ -270,5 +270,24 @@ class StagedBuildTest(unittest.TestCase):
             self.assertIn("window.NOTES_SEARCH=[];", out)
 
 
+class CoursesTest(unittest.TestCase):
+    def test_finds_every_course_folder_with_lesson_pages(self):
+        with tempfile.TemporaryDirectory() as root:
+            # Arrange
+            for course in ("dc", "cn"):
+                os.makedirs(os.path.join(root, "omscs", course))
+                with open(os.path.join(root, "omscs", course, "index.md"), "w", encoding="utf-8") as f:
+                    f.write("---\nredirect_to: l01\n---\n")
+            os.makedirs(os.path.join(root, "omscs", "shared"))
+            with open(os.path.join(root, "omscs", "shared", "notes-search.js"), "w", encoding="utf-8") as f:
+                f.write("")
+
+            # Act
+            found = b.courses(root)
+
+            # Assert
+            self.assertEqual(found, [os.path.join(root, "omscs", c) for c in ("cn", "dc")])
+
+
 if __name__ == "__main__":
     unittest.main()

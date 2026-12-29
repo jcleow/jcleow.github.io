@@ -1,8 +1,4 @@
 ---
-layout: page
-nav_exclude: true
+redirect_to: /omscs/dc/l01
+sitemap: false
 ---
-
-# CS 7210 Distributed Computing
-
-- [Notes]({{ "/omscs/dc/overview" | relative_url }})
