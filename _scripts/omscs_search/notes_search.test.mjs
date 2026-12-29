@@ -116,8 +116,19 @@ test('links open the subsection, on this page or another', () => {
 
   // Assert
   assert.equal(samePage, '#commit-wait/why-lamport-clocks-are-not-enough');
-  assert.equal(otherPage, 'l09.html#commit-wait/why-lamport-clocks-are-not-enough');
+  assert.equal(otherPage, 'l09#commit-wait/why-lamport-clocks-are-not-enough');
   assert.equal(sectionOnly, '#reads');
+});
+
+test('links keep the .html extension when the notes are opened from disk', () => {
+  // Arrange
+  const sub = DOCS[2];
+
+  // Act
+  const fromDisk = core.href(sub, 'l10', '.html');
+
+  // Assert
+  assert.equal(fromDisk, 'l09.html#commit-wait/why-lamport-clocks-are-not-enough');
 });
 
 test('the snippet is cut around the first match and marks the matched words', () => {

@@ -341,7 +341,12 @@ sub,sup{font-size:.82em;line-height:0}.ss{display:inline-flex;flex-direction:col
 .txt>ul>li,.txt>ol>li{margin:7px 0}.txt li>ul,.txt li>ol{margin:6px 0 4px;padding-inline-start:22px}.txt li>ol>li{list-style:decimal}
 .qa ul,.qq ul{margin:4px 0 12px;padding-left:36px;font-size:15px}.qq ul{font-size:inherit}.qa li,.qq li{margin:5px 0}
 .fd.open>ul{display:block}.fd:not(.open)>ul{display:none}.fd>.fh .chev{transition:transform .15s}.fd.open>.fh .chev{transform:rotate(90deg)}.fd:not(.open)>.fh .chev{transform:none}.fd.paper>.fh{font-size:13px;font-weight:600;padding:6px 8px;gap:8px}.fd.paper>.fh .fic{width:16px;height:13px}.fd.paper>ul{margin:2px 0 6px 12px}.fd li:has(>.fd.paper)::before{top:17px}
-</style></head><body>
+</style><script>/* Clean URLs: over http(s) a page answers as /l09 as well as /l09.html, so the extension is hidden from the address bar and the links. Opened from disk, links keep .html so they still work. */
+const PAGE_EXT = location.protocol === 'file:' ? '.html' : '';
+if (!PAGE_EXT) {
+  if (/\.html$/.test(location.pathname)) history.replaceState(null, '', location.pathname.replace(/\.html$/, '') + location.search + location.hash);
+  addEventListener('DOMContentLoaded', () => { for (const a of document.querySelectorAll('a[href]')) { const m = /^([a-z0-9-]+)\.html(#.*)?$/.exec(a.getAttribute('href')); if (m) a.setAttribute('href', m[1] + (m[2] || '')); } });
+}</script></head><body>
 <style>
 .ix-top .wrap{justify-content:space-between}.ixr{display:flex;align-items:center;gap:14px}.vn{font-style:normal}@media(max-width:600px){.vn{display:none}.prog{white-space:nowrap}}
 .prog{font-size:14px;color:var(--mute)}.prog b{color:var(--ink)}
@@ -762,7 +767,7 @@ const K = (() => {
     scrim.addEventListener('click', () => drawer(false));
     addEventListener('keydown', e => { if (e.key === 'Escape') drawer(false); });
     side.addEventListener('click', e => { if (e.target.closest('.fl')) drawer(false); });
-    const card = (x, dir) => x ? `<a class="${dir}" href="${x.l === pg ? '' : x.l + '.html'}#${x.s || x.id}"><small>${dir === 'pv' ? '← Previous' : 'Next →'}</small><b>${x.l === pg ? '' : esc(x.num) + ' · '}${esc(x.name)}</b></a>`
+    const card = (x, dir) => x ? `<a class="${dir}" href="${x.l === pg ? '' : x.l + PAGE_EXT}#${x.s || x.id}"><small>${dir === 'pv' ? '← Previous' : 'Next →'}</small><b>${x.l === pg ? '' : esc(x.num) + ' · '}${esc(x.name)}</b></a>`
       : `<a class="${dir}" href="overview.html"><small>${dir === 'pv' ? '← Back' : 'Done →'}</small><b>Course overview</b></a>`;
     const slug = {}, unslug = {};
     flat.forEach(x => { if (x.l === pg && x.s) { slug[x.id] = x.s; unslug[x.s] = x.id; } });
@@ -814,7 +819,7 @@ tabs.addEventListener('click',e=>{const b=e.target.closest('button'); if(!b||b.c
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function render(){const s='';
   const L=LESSONS.filter(l=>(mod<0||l.mod===mod)&&(!s||(l.title+' '+l.lede+' '+l.topics.join(' ')+' '+l.num).toLowerCase().includes(s)));
-  document.getElementById('grid').innerHTML=L.length?L.map(l=>`<a class="card" id="card-${l.id}" href="${l.id}.html"><div class="n">${l.num} · ${esc(MODULES[l.mod])}</div><h3>${esc(l.title)}</h3><p>${esc(l.lede)}</p><p class="csrc">${esc(l.src)}</p><div class="tp">${l.topics.map(t=>`<span>${esc(t)}</span>`).join('')}</div><div class="cf"><span>${l.n} videos →</span>${l.vid?`<span class="cv">▶ ${l.vid} video</span>`:''}</div></a>`).join(''):`<p class="empty">No matching notes. </p>`;}
+  document.getElementById('grid').innerHTML=L.length?L.map(l=>`<a class="card" id="card-${l.id}" href="${l.id}${PAGE_EXT}"><div class="n">${l.num} · ${esc(MODULES[l.mod])}</div><h3>${esc(l.title)}</h3><p>${esc(l.lede)}</p><p class="csrc">${esc(l.src)}</p><div class="tp">${l.topics.map(t=>`<span>${esc(t)}</span>`).join('')}</div><div class="cf"><span>${l.n} videos →</span>${l.vid?`<span class="cv">▶ ${l.vid} video</span>`:''}</div></a>`).join(''):`<p class="empty">No matching notes. </p>`;}
 render();
 /* reserve the full grid height so filtering never shortens the page (which made the browser jump) */
 const gridEl=document.getElementById('grid');
@@ -840,7 +845,7 @@ function draw(){const W=svg.clientWidth||600, GP={"m01": [0, 1], "m02": [1, 1], 
   svg.querySelectorAll('.nd').forEach(g=>{const l=LESSONS.find(x=>x.id===g.dataset.id);
     const show=()=>{svg.querySelectorAll('.eg').forEach(p=>{const on=p.dataset.a===l.id||p.dataset.b===l.id; p.style.stroke=on?'var(--ink)':'var(--edge)'; p.style.opacity=on?1:.35; p.setAttribute('stroke-width',on?2.2:1.6); p.setAttribute('marker-end',on?'url(#ah2)':'url(#ah)');}); cap.innerHTML=`<b>${l.num} · ${esc(l.title)}</b> - ${esc(l.topics.join(', '))}`; document.querySelectorAll('.card').forEach(c=>c.classList.toggle('hi',c.id==='card-'+l.id));};
     g.addEventListener('mouseenter',show); g.addEventListener('focus',show);
-    g.addEventListener('click',()=>{location.href=l.id+'.html';}); g.addEventListener('keydown',e=>{if(e.key==='Enter')location.href=l.id+'.html';});});
+    g.addEventListener('click',()=>{location.href=l.id+PAGE_EXT;}); g.addEventListener('keydown',e=>{if(e.key==='Enter')location.href=l.id+PAGE_EXT;});});
 }
 svg.addEventListener('mouseleave',()=>svg.querySelectorAll('.eg').forEach(p=>{p.style.stroke='var(--edge)';p.style.opacity=1;p.setAttribute('stroke-width',1.6);p.setAttribute('marker-end','url(#ah)');}));
 const cro=new ResizeObserver(draw); cro.observe(svg); draw();
