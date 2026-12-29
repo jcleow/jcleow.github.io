@@ -1,0 +1,317 @@
+// Tests for the highlight anchoring logic in omscs/shared/notes-annotate.js. Run with: node --test _scripts/omscs_notes/*.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const ctx = {};
+ctx.window = ctx;
+vm.createContext(ctx);
+vm.runInContext(readFileSync(path.join(root, 'omscs/shared/notes-annotate.js'), 'utf8'), ctx);
+const core = ctx.NOTES_ANNOTATE_CORE;
+
+const PAGE = 'Chain replication keeps a chain of servers. Writes go to the head and travel down the chain. ' +
+  'Reads go to the tail, so a read only sees writes that every server has applied. ' +
+  'If the head fails, its successor becomes the new head. If the tail fails, its predecessor becomes the new tail.';
+const at = (text, quote, from = 0) => { const s = text.indexOf(quote, from); return [s, s + quote.length]; };
+const plain = x => JSON.parse(JSON.stringify(x));
+
+/* ---------- text built from the page's text nodes ---------- */
+
+test('each course keeps its highlights under its own key', () => {
+  // Arrange
+  const course = 'dc';
+
+  // Act
+  const key = core.storeKey(course);
+
+  // Assert
+  assert.equal(key, 'dc-vn-hl');
+});
+
+test('runs of whitespace collapse to one space, also across text nodes', () => {
+  // Arrange
+  const chunks = [{ data: '  Reads go\n   to ', block: 1 }, { data: '  the tail', block: 1 }];
+
+  // Act
+  const { text } = core.buildText(chunks);
+
+  // Assert
+  assert.equal(text, 'Reads go to the tail');
+});
+
+test('text from separate blocks is separated by a space', () => {
+  // Arrange
+  const chunks = [{ data: 'retried safely.', block: 1 }, { data: 'A set carries', block: 2 }];
+
+  // Act
+  const { text } = core.buildText(chunks);
+
+  // Assert
+  assert.equal(text, 'retried safely. A set carries');
+});
+
+test('inline elements in the same block join without a space', () => {
+  // Arrange
+  const chunks = [{ data: 'the ', block: 1 }, { data: 'head', block: 1 }, { data: '’s successor', block: 1 }];
+
+  // Act
+  const { text } = core.buildText(chunks);
+
+  // Assert
+  assert.equal(text, 'the head’s successor');
+});
+
+test('a point in a text node maps to its index in the text, and back', () => {
+  // Arrange
+  const t = core.buildText([{ data: 'Reads  go', block: 1 }, { data: 'to the tail', block: 2 }]);
+
+  // Act
+  const i = t.toIndex(1, 3);
+  const start = t.toStart(i);
+  const end = t.toEnd(t.text.length);
+
+  // Assert
+  assert.equal(t.text.slice(i), 'the tail');
+  assert.deepEqual(plain(start), { chunk: 1, offset: 3 });
+  assert.deepEqual(plain(end), { chunk: 1, offset: 11 });
+});
+
+test('a point inside collapsed whitespace maps to the next kept character', () => {
+  // Arrange
+  const t = core.buildText([{ data: 'Reads   go', block: 1 }]);
+
+  // Act
+  const i = t.toIndex(0, 7);
+
+  // Assert
+  assert.equal(t.text.slice(i), 'go');
+});
+
+test('the space between two blocks belongs to neither block', () => {
+  // Arrange
+  const t = core.buildText([{ data: 'safely.', block: 1 }, { data: 'A set', block: 2 }]);
+
+  // Act
+  const end = t.toEnd(t.text.indexOf(' ') + 1);
+  const start = t.toStart(t.text.indexOf(' '));
+
+  // Assert
+  assert.deepEqual(plain(end), { chunk: 0, offset: 7 });
+  assert.deepEqual(plain(start), { chunk: 1, offset: 0 });
+});
+
+/* ---------- describing a selection ---------- */
+
+test('a highlight saves its text, the words around it and its position', () => {
+  // Arrange
+  const [s, e] = at(PAGE, 'travel down the chain');
+
+  // Act
+  const d = core.describe(PAGE, s, e);
+
+  // Assert
+  assert.equal(d.exact, 'travel down the chain');
+  assert.equal(d.prefix, 'vers. Writes go to the head and ');
+  assert.equal(d.prefix.length, core.CONTEXT);
+  assert.equal(d.suffix, '. Reads go to the tail, so a rea');
+  assert.equal(d.start, s);
+  assert.equal(d.end, e);
+});
+
+test('the context is cut short at the start and end of the text', () => {
+  // Arrange
+  const [s, e] = at(PAGE, 'Chain replication');
+
+  // Act
+  const d = core.describe(PAGE, s, e);
+
+  // Assert
+  assert.equal(d.prefix, '');
+  assert.equal(d.suffix.length, core.CONTEXT);
+});
+
+/* ---------- finding a highlight again ---------- */
+
+test('an unchanged page finds the highlight where it was', () => {
+  // Arrange
+  const [s, e] = at(PAGE, 'every server has applied');
+  const saved = core.describe(PAGE, s, e);
+
+  // Act
+  const m = core.locate(PAGE, saved);
+
+  // Assert
+  assert.deepEqual(plain(m), { start: s, end: e, errors: 0 });
+});
+
+test('text added before the highlight does not lose it', () => {
+  // Arrange
+  const [s, e] = at(PAGE, 'every server has applied');
+  const saved = core.describe(PAGE, s, e);
+  const edited = 'A new opening sentence about the protocol. ' + PAGE;
+
+  // Act
+  const m = core.locate(edited, saved);
+
+  // Assert
+  assert.equal(edited.slice(m.start, m.end), 'every server has applied');
+  assert.equal(m.errors, 0);
+});
+
+test('a repeated phrase picks the copy whose surrounding words match', () => {
+  // Arrange: "becomes the new" appears twice; the highlight is on the second one
+  const [s, e] = at(PAGE, 'becomes the new', PAGE.indexOf('tail fails'));
+  const saved = core.describe(PAGE, s, e);
+  const edited = PAGE.replace('Chain replication keeps', 'In chain replication, the system keeps');
+
+  // Act
+  const m = core.locate(edited, saved);
+
+  // Assert
+  assert.equal(m.start, edited.indexOf('becomes the new', edited.indexOf('tail fails')));
+});
+
+test('identical copies with identical context fall back to the saved position', () => {
+  // Arrange
+  const text = 'ack ack ack ack ack ack ack ack ack ack ack ack ack ack ack ack ack ack ack ack';
+  const s = 40;
+  const saved = core.describe(text, s, s + 3);
+
+  // Act
+  const m = core.locate(text, saved);
+
+  // Assert
+  assert.equal(m.start, s);
+});
+
+test('a small edit inside the highlight still finds it, at the new wording', () => {
+  // Arrange
+  const [s, e] = at(PAGE, 'so a read only sees writes that every server has applied');
+  const saved = core.describe(PAGE, s, e);
+  const edited = PAGE.replace('so a read only sees writes', 'so a read only ever sees writes');
+
+  // Act
+  const m = core.locate(edited, saved);
+
+  // Assert
+  assert.equal(edited.slice(m.start, m.end), 'so a read only ever sees writes that every server has applied');
+  assert.equal(m.errors, 5);
+});
+
+test('a typo fixed inside the highlight still finds it', () => {
+  // Arrange
+  const typo = PAGE.replace('predecessor', 'predecesor');
+  const [s, e] = at(typo, 'its predecesor becomes the new tail');
+  const saved = core.describe(typo, s, e);
+
+  // Act
+  const m = core.locate(PAGE, saved);
+
+  // Assert
+  assert.equal(PAGE.slice(m.start, m.end), 'its predecessor becomes the new tail');
+  assert.equal(m.errors, 1);
+});
+
+test('a rewritten passage is not found, so the highlight becomes an orphan', () => {
+  // Arrange
+  const [s, e] = at(PAGE, 'If the head fails, its successor becomes the new head.');
+  const saved = core.describe(PAGE, s, e);
+  const edited = PAGE.replace('If the head fails, its successor becomes the new head.', 'A failed head is replaced by the next server in line.');
+
+  // Act
+  const m = core.locate(edited, saved);
+
+  // Assert
+  assert.equal(m, null);
+});
+
+test('a short highlight must match exactly', () => {
+  // Arrange
+  const [s, e] = at(PAGE, 'tail');
+  const saved = core.describe(PAGE, s, e);
+  const edited = PAGE.replaceAll('tail', 'tall');
+
+  // Act
+  const m = core.locate(edited, saved);
+
+  // Assert
+  assert.equal(m, null);
+});
+
+test('an empty highlight is never found', () => {
+  // Arrange
+  const saved = { exact: '', prefix: '', suffix: '', start: 0, end: 0 };
+
+  // Act
+  const m = core.locate(PAGE, saved);
+
+  // Assert
+  assert.equal(m, null);
+});
+
+test('exact-only search skips fuzzy matching', () => {
+  // Arrange
+  const typo = PAGE.replace('predecessor', 'predecesor');
+  const [s, e] = at(typo, 'its predecesor becomes the new tail');
+  const saved = core.describe(typo, s, e);
+
+  // Act
+  const m = core.locate(PAGE, saved, { fuzzy: false });
+
+  // Assert
+  assert.equal(m, null);
+});
+
+/* ---------- fuzzy search ---------- */
+
+test('fuzzy search finds the closest substring within the error budget', () => {
+  // Arrange
+  const text = 'the quick brown fox jumps over the lazy dog';
+
+  // Act
+  const found = core.approxSearch(text, 'brwn fox', 1);
+
+  // Assert
+  assert.deepEqual(plain(found), [{ start: 10, end: 19, errors: 1 }]);
+});
+
+test('fuzzy search returns nothing when every match costs too much', () => {
+  // Arrange
+  const text = 'the quick brown fox jumps over the lazy dog';
+
+  // Act
+  const found = core.approxSearch(text, 'purple cat', 2);
+
+  // Assert
+  assert.deepEqual(plain(found), []);
+});
+
+/* ---------- clicking a highlight ---------- */
+
+test('a click inside overlapping highlights picks the shortest one', () => {
+  // Arrange
+  const placed = [{ id: 'long', start: 0, end: 50 }, { id: 'short', start: 10, end: 20 }, { id: 'apart', start: 60, end: 70 }];
+
+  // Act
+  const hit = core.hitTest(placed, 15);
+  const miss = core.hitTest(placed, 55);
+
+  // Assert
+  assert.equal(hit.id, 'short');
+  assert.equal(miss, null);
+});
+
+test('a click on the character just after a highlight misses it', () => {
+  // Arrange
+  const placed = [{ id: 'a', start: 10, end: 20 }];
+
+  // Act
+  const hit = core.hitTest(placed, 20);
+
+  // Assert
+  assert.equal(hit, null);
+});

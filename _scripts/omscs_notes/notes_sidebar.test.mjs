@@ -1,4 +1,4 @@
-// Tests for the progress logic in omscs/shared/notes-sidebar.js. Run with: node --test _scripts/omscs_notes/
+// Tests for the progress logic in omscs/shared/notes-sidebar.js. Run with: node --test _scripts/omscs_notes/*.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
