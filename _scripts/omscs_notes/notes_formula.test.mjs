@@ -61,6 +61,19 @@ test('a leader drops straight down when its part is above its callout, relative 
   assert.deepEqual({ ...line }, { x1: 60, y1: 43, x2: 60, y2: 100 });
 });
 
+test('a leader to a callout above the formula rises from the top of its part to the bottom of the callout', () => {
+  // Arrange
+  const origin = { left: 0, top: 0 };
+  const part = rect(140, 100, 40, 30);
+  const note = rect(110, 20, 120, 40);
+
+  // Act
+  const line = core.leader(part, note, origin, true);
+
+  // Assert
+  assert.deepEqual({ ...line }, { x1: 160, y1: 97, x2: 160, y2: 60 });
+});
+
 test('a leader to a callout off to one side meets the nearest end of its top edge, inset from the corner', () => {
   // Arrange
   const origin = { left: 0, top: 0 };
