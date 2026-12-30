@@ -45,3 +45,9 @@ defaults:
       layout: post
       mermaid: true
       tags: Other
+
+# Guides for agents working on the OMSCS notes. They are repository docs, not pages.
+exclude:
+  - omscs/AGENTS.md
+  - omscs/CLAUDE.md
+  - omscs/**/CONTEXT.md
