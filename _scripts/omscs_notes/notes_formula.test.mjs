@@ -48,7 +48,7 @@ test('callouts on one line can take leader lines, wrapped ones cannot', () => {
   assert.deepEqual(results, [true, false, false]);
 });
 
-test('each leader runs from under its part to the top of its callout, relative to the figure', () => {
+test('a leader drops straight down when its part is above its callout, relative to the figure', () => {
   // Arrange
   const origin = { left: 100, top: 50 };
   const part = rect(140, 60, 40, 30);
@@ -58,5 +58,18 @@ test('each leader runs from under its part to the top of its callout, relative t
   const line = core.leader(part, note, origin);
 
   // Assert
-  assert.deepEqual({ ...line }, { x1: 60, y1: 43, x2: 70, y2: 100 });
+  assert.deepEqual({ ...line }, { x1: 60, y1: 43, x2: 60, y2: 100 });
+});
+
+test('a leader to a callout off to one side meets the nearest end of its top edge, inset from the corner', () => {
+  // Arrange
+  const origin = { left: 0, top: 0 };
+  const part = rect(500, 10, 40, 30);
+  const note = rect(100, 100, 200, 40);
+
+  // Act
+  const line = core.leader(part, note, origin);
+
+  // Assert
+  assert.deepEqual({ ...line }, { x1: 520, y1: 43, x2: 286, y2: 100 });
 });
