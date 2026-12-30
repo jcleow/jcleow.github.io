@@ -322,6 +322,23 @@ details.labx,details.wk,details.xmp{max-width:920px;margin-left:auto;margin-righ
 section.ch h2,.syn h2,.ch h2.pph{font-size:clamp(22px,2.4vw,28px)}
 .dia g.e.only:not(.hot){opacity:0!important}
 .dia g.e.only{transition:opacity .45s ease}
+/* formula breakdowns (notes-formula.js): a formula, a callout per part, and leader lines between them */
+.fbd{margin:16px 0 18px}
+.fbd .fbdw{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px 14px}
+.fbd .fbde{overflow-x:auto;overflow-y:hidden}.fbd .fbde .katex-display{margin:6px 0 2px}
+.txt .fbd ul.fbdl{list-style:none;margin:34px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:flex-start}
+.fbd.nolines ul.fbdl{margin-top:12px}
+.txt .fbd .fbdl li{margin:0;flex:0 1 190px;min-width:120px;padding:7px 10px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card);font-size:13px;line-height:1.4;text-align:center;color:var(--ink)}
+.fbd .fbds{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.fbd .fbds line{stroke-width:1.5}
+.fbd .fp-n{color:var(--ink)}.fbd .fp-b{color:var(--blue)}.fbd .fp-t{color:var(--teal)}.fbd .fp-g{color:var(--gold)}.fbd .fp-r{color:var(--red)}.fbd .fp-v{color:var(--violet)}
+.fbd .fk-n{stroke:var(--ink);fill:var(--ink)}.fbd .fk-b{stroke:var(--blue);fill:var(--blue)}.fbd .fk-t{stroke:var(--teal);fill:var(--teal)}.fbd .fk-g{stroke:var(--gold);fill:var(--gold)}.fbd .fk-r{stroke:var(--red);fill:var(--red)}.fbd .fk-v{stroke:var(--violet);fill:var(--violet)}
+.txt .fbd .fbdl li[data-fp=n]{border-color:var(--ink)}
+.txt .fbd .fbdl li[data-fp=b]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--panel))}
+.txt .fbd .fbdl li[data-fp=t]{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--panel))}
+.txt .fbd .fbdl li[data-fp=g]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--panel))}
+.txt .fbd .fbdl li[data-fp=r]{border-color:var(--red);background:color-mix(in srgb,var(--red) 11%,var(--panel))}
+.txt .fbd .fbdl li[data-fp=v]{border-color:var(--violet);background:color-mix(in srgb,var(--violet) 12%,var(--panel))}
+.fbd figcaption{font-size:13.5px;color:var(--mute);margin-top:7px}.fbd .nw{white-space:nowrap}.fbd .fbdl .katex{font-size:1.1em;line-height:1}
 .tabs[hidden]{display:none!important}
 details.labx>summary b.fno{font-family:'JetBrains Mono',monospace;color:var(--mute);font-weight:700;margin-inline-end:4px}
 .txt li>ul{margin:6px 0 4px;padding-inline-start:20px}.txt li>ul>li{margin:3px 0;list-style:circle}.txt li li>ul>li{list-style:square}

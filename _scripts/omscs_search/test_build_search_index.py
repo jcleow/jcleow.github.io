@@ -113,6 +113,16 @@ class ExtractDocsTest(unittest.TestCase):
         self.assertIn("Google’s distributed file system.", text)
         self.assertIn("One tablet replicated in three datacenters.", text)
 
+    def test_formula_part_markers_are_not_part_of_the_text(self):
+        # Arrange
+        text = r"\[\theta^* = \htmlClass{fp-v}{\arg\min} \htmlClass{fp-n}{\sum_{i=1}^{n}} \mathrm{loss}\]"
+
+        # Act
+        cleaned = b.clean(text)
+
+        # Assert
+        self.assertEqual(cleaned, r"\[\theta^* = {\arg\min} {\sum_{i=1}^{n}} \mathrm{loss}\]")
+
     def test_text_excludes_svg_scripts_styles_and_icon_glyphs(self):
         # Act
         everything = " ".join(d["x"] for d in self.docs)

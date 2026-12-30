@@ -99,6 +99,8 @@ def read(path):
 
 
 def clean(text):
+    # \htmlClass{fp-b}{…} only colours a formula part for its breakdown callout; keep the part, drop the marker
+    text = re.sub(r'\\htmlClass\{[^{}]*\}', '', text)
     return re.sub(r'\s+', ' ', text).strip()
 
 
