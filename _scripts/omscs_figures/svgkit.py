@@ -183,14 +183,20 @@ def dots(x, y, size=16):
     return text(x, y, '…', 't-n', size)
 
 
-def connect(xa, ya, xb, yb, r=15, rb=None, cls='ln s-n', w=1.1):
+def connect(xa, ya, xb, yb, r=15, rb=None, cls='ln s-n', w=1.1, head=0):
+    """Edges from every node in row a to every node in row b, from rim to rim. With head, each ends in an arrowhead."""
     rb = r if rb is None else rb
     out = []
     for a in xa:
         for b in xb:
             L = math.hypot(b - a, yb - ya)
             ux, uy = (b - a) / L, (yb - ya) / L
-            out.append(line(round(a + ux * r, 1), round(ya + uy * r, 1), round(b - ux * rb, 1), round(yb - uy * rb, 1), cls, w))
+            x1, y1, x2, y2 = round(a + ux * r, 1), round(ya + uy * r, 1), round(b - ux * rb, 1), round(yb - uy * rb, 1)
+            if head:
+                body = (round(x2 - ux * head * 0.8, 1), round(y2 - uy * head * 0.8, 1))
+                out.append(line(x1, y1, *body, cls, w) + _head(x2, y2, ux, uy, head, 'f-n'))
+            else:
+                out.append(line(x1, y1, x2, y2, cls, w))
     return ''.join(out)
 
 
