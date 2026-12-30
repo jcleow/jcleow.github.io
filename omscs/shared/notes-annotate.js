@@ -8,8 +8,10 @@
  * Select text to highlight it in one of four colors or to add a note; click a highlight to change its color,
  * edit its note or delete it. A new highlight paints over the ones it overlaps, so highlights never stack.
  * Highlights live in this browser's localStorage, one list per course, and are
- * drawn with the CSS Custom Highlight API, so the page's HTML is never changed. They are offered only with a
- * mouse or trackpad, in browsers that have that API.
+ * drawn with the CSS Custom Highlight API, so the page's HTML is never changed. Rendered math is the exception:
+ * that API would paint each of KaTeX's glyph boxes on its own, so the highlighted part of a formula is drawn as
+ * smooth bands placed inside KaTeX's generated output, behind the glyphs. They are offered only with a mouse or
+ * trackpad, in browsers that have that API.
  *
  * Include on a lesson page, after notes-sidebar.js, with:
  *   <script defer src="../shared/notes-annotate.js" data-course="dc"></script>
@@ -180,7 +182,45 @@
       .map(p => ({ id: p.id, pieces: [...piece(p.start, Math.min(p.end, start)), ...piece(Math.max(p.start, end), p.end)] }));
   }
 
-  root.NOTES_ANNOTATE_CORE = { CONTEXT, storeKey, buildText, describe, approxSearch, locate, hitTest, overwrite };
+  /* The plain text parts of a highlight, and the part of each formula it covers. spans are the formulas' places in
+   * the text, sorted and not overlapping. Formulas are painted separately: the Highlight API would paint each of
+   * KaTeX's glyph boxes on its own, with gaps and uneven heights. */
+  function splitAtMath(start, end, spans) {
+    const text = [], math = [];
+    let at = start;
+    spans.forEach((m, i) => {
+      if (m.end <= start || m.start >= end) return;
+      if (m.start > at) text.push({ start: at, end: m.start });
+      math.push({ i, start: Math.max(start, m.start), end: Math.min(end, m.end) });
+      at = Math.min(end, m.end);
+    });
+    if (at < end) text.push({ start: at, end });
+    return { text, math };
+  }
+
+  /* Smooth bands for the selected glyphs of a formula: one per line, from the first selected glyph to the last.
+   * lines are the height a text highlight has on each line the formula wraps onto, so a band matches the text
+   * beside it. A band grows only where a glyph sticks out by more than a quarter of the line, as a limit above a sum
+   * does, not for the math font's slightly taller glyph boxes. A glyph belongs to the line it overlaps most; one
+   * overlapping none (a tall limit) goes to the nearest. */
+  function bands(glyphs, lines) {
+    const overlap = (a, b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    const gap = (a, b) => Math.max(0, a.top - b.bottom, b.top - a.bottom);
+    const out = new Map();
+    for (const g of glyphs) {
+      let best = null;
+      for (const l of lines) if (!best || overlap(l, g) > overlap(best, g) || (overlap(best, g) <= 0 && gap(l, g) < gap(best, g))) best = l;
+      if (!best) continue;
+      const slack = (best.bottom - best.top) / 4;
+      const top = g.top < best.top - slack ? g.top : best.top, bottom = g.bottom > best.bottom + slack ? g.bottom : best.bottom;
+      const b = out.get(best);
+      if (b) { b.left = Math.min(b.left, g.left); b.right = Math.max(b.right, g.right); b.top = Math.min(b.top, top); b.bottom = Math.max(b.bottom, bottom); }
+      else out.set(best, { left: g.left, right: g.right, top, bottom });
+    }
+    return [...out.values()].sort((a, b) => a.top - b.top || a.left - b.left);
+  }
+
+  root.NOTES_ANNOTATE_CORE = { CONTEXT, storeKey, buildText, describe, approxSearch, locate, hitTest, overwrite, splitAtMath, bands };
   if (typeof document === 'undefined') return;
 
   /* ---------- highlighting on the page ---------- */
@@ -191,7 +231,7 @@
   const KEY = storeKey(course);
   const COLORS = [['yellow', 'Yellow'], ['green', 'Green'], ['blue', 'Blue'], ['pink', 'Pink']];
   /* text that can't be highlighted: headings with their buttons, sources, labs, figures, controls and tooltips */
-  const SKIP = 'h2, p.src, .lab, svg, canvas, button, .tip, input, textarea, select, script, style, .ts, #pn, figure .dw';
+  const SKIP = 'h2, p.src, .lab, svg, canvas, button, .tip, input, textarea, select, script, style, .ts, #pn, figure .dw, .nhl-m';
   const BLOCK = 'p, li, h1, h2, h3, h4, h5, h6, td, th, dt, dd, figcaption, summary, blockquote, pre, div, section, details, ul, ol, table, tr, figure';
 
   const tint = (light, dark) => ({ light, dark });
@@ -201,13 +241,17 @@
     blue: tint('rgba(110, 160, 235, .34)', 'rgba(118, 160, 232, .36)'),
     pink: tint('rgba(236, 120, 160, .32)', 'rgba(236, 133, 170, .34)'),
   };
-  const hl = (theme, sel) => COLORS.map(([c]) => `${sel}::highlight(nhl-${c}){background-color:${TINT[c][theme]}}`).join('');
+  const hl = (theme, sel) => COLORS.map(([c]) => `${sel}::highlight(nhl-${c}),${sel} .nhl-m[data-c=${c}]{background-color:${TINT[c][theme]}}`).join('');
   const style = document.createElement('style');
   style.textContent = `
 ${hl('light', ':root')}
 @media (prefers-color-scheme:dark){${hl('dark', ':root:not([data-theme=light])')}}
 ${hl('dark', ':root[data-theme=dark]')}
 ::highlight(nhl-note){text-decoration:underline dotted 1.5px;text-underline-offset:3px}
+[data-nhl-host]{position:relative;isolation:isolate}
+.nhl-m{position:absolute;z-index:-1;pointer-events:none;border-radius:2px}
+.nhl-m.note{background-image:radial-gradient(circle,currentColor .8px,transparent 1.1px);background-size:4px 3px;background-repeat:repeat-x;background-position:0 100%}
+.nhl-m.focus{box-shadow:inset 0 -2px 0 currentColor}
 ::highlight(nhl-focus){text-decoration:underline solid 2px;text-underline-offset:3px}
 .nhl{position:absolute;z-index:70;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06),0 14px 36px -8px rgba(0,0,0,.3);font:400 13px/1.4 Inter,system-ui,sans-serif}
 .nhl[hidden]{display:none}
@@ -247,7 +291,16 @@ ${hl('dark', ':root[data-theme=dark]')}
       const nodes = [], chunks = [];
       const w = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT, { acceptNode: t => t.parentElement.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
       while (w.nextNode()) { nodes.push(w.currentNode); chunks.push({ data: w.currentNode.data, block: w.currentNode.parentElement.closest(BLOCK) }); }
-      return { sec, nodes, ...buildText(chunks), t: null };
+      const m = { sec, nodes, ...buildText(chunks), t: null };
+      /* each rendered formula's visible glyphs (KaTeX's .katex-html, not the hidden MathML copy) and their place in the text */
+      m.math = [];
+      nodes.forEach((n, i) => {
+        const el = n.parentElement.closest('.katex-html'); if (!el) return;
+        const last = m.math[m.math.length - 1];
+        if (last && last.el === el) last.end = m.toIndex(i, n.length);
+        else m.math.push({ el, start: m.toIndex(i, 0), end: m.toIndex(i, n.length) });
+      });
+      return m;
     }
     const rebuild = () => { maps = new Map(secs.map(s => [s.id, mapOf(s)])); };
     const textOf = m => m.text;
@@ -276,16 +329,85 @@ ${hl('dark', ':root[data-theme=dark]')}
         if (!at) for (const [id, o] of maps) if (id !== h.sec && (at = locate(textOf(o), h, { fuzzy: false }))) { m = o; break; }
         if (!at) continue;
         if (m.sec.id !== h.sec || at.start !== h.start || at.end !== h.end) { Object.assign(h, { sec: m.sec.id }, describe(textOf(m), at.start, at.end)); moved = true; }
-        placed.push({ id: h.id, sec: h.sec, start: at.start, end: at.end, h, range: rangeOf(m, at.start, at.end) });
+        const parts = splitAtMath(at.start, at.end, m.math);
+        placed.push({ id: h.id, sec: h.sec, start: at.start, end: at.end, h, range: rangeOf(m, at.start, at.end),
+          text: parts.text.map(t => rangeOf(m, t.start, t.end)), math: parts.math.map(x => ({ el: m.math[x.i].el, range: rangeOf(m, x.start, x.end) })) });
       }
       if (moved) save();
       draw();
     }
     function draw() {
-      for (const [c] of COLORS) CSS.highlights.set('nhl-' + c, new Highlight(...placed.filter(p => (p.h.color || 'yellow') === c).map(p => p.range)));
-      CSS.highlights.set('nhl-note', new Highlight(...placed.filter(p => p.h.note && p.h.note.trim()).map(p => p.range)));
+      const ranges = list => list.flatMap(p => p.text);
+      const noted = p => !!(p.h.note && p.h.note.trim());
+      for (const [c] of COLORS) CSS.highlights.set('nhl-' + c, new Highlight(...ranges(placed.filter(p => (p.h.color || 'yellow') === c))));
+      CSS.highlights.set('nhl-note', new Highlight(...ranges(placed.filter(noted))));
       const f = placed.find(p => p.id === open);
-      CSS.highlights.set('nhl-focus', f ? new Highlight(f.range) : new Highlight());
+      CSS.highlights.set('nhl-focus', f ? new Highlight(...f.text) : new Highlight());
+      /* the formula parts, as bands inside each formula */
+      const want = new Map();
+      for (const p of placed) for (const x of p.math) {
+        if (!want.has(x.el)) want.set(x.el, []);
+        want.get(x.el).push({ id: p.id, color: p.h.color || 'yellow', note: noted(p), focus: p === f, range: x.range });
+      }
+      for (const el of hosts.keys()) if (!want.has(el)) { hosts.delete(el); seen.unobserve(el); layout(el); }
+      for (const [el, items] of want) { hosts.set(el, items); seen.observe(el); layout(el); }
+    }
+
+    /* Bands are absolutely placed inside the formula, behind its glyphs, so they scroll with a wide equation and never
+     * cover the text. A formula in a closed subsection has no size, so it is laid out when it comes into view. */
+    const hosts = new Map();
+    const seen = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) layout(e.target); });
+    let quiet = false;
+    function layout(el) {
+      quiet = true;
+      el.querySelectorAll(':scope > .nhl-m').forEach(b => b.remove());
+      const items = hosts.get(el);
+      if (!items) { el.removeAttribute('data-nhl-host'); return; }
+      el.setAttribute('data-nhl-host', '');
+      if (!el.getClientRects().length) return;
+      const k = el.closest('.katex') || el;
+      let lines = [...k.getClientRects()].filter(r => r.height);
+      /* inline math: each line's band is as tall as a text highlight there, measured with an empty probe just before
+       * the formula; a word joiner keeps the probe on the formula's first line */
+      if (!k.closest('.katex-display') && lines.length) {
+        const t = document.createElement('span'); t.className = 'nhl-m'; t.style.cssText = 'position:static;z-index:auto'; t.textContent = '\u2060';
+        k.before(t); const r = t.getBoundingClientRect(); t.remove();
+        const dt = r.top - lines[0].top;
+        lines = lines.map(l => ({ top: l.top + dt, bottom: l.top + dt + r.height }));
+      }
+      const probe = document.createElement('span'); probe.className = 'nhl-m'; el.prepend(probe);
+      const o = probe.getBoundingClientRect(); probe.remove();
+      for (const it of items) {
+        const glyphs = [];
+        const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        while (w.nextNode()) {
+          const n = w.currentNode; if (!it.range.intersectsNode(n)) continue;
+          const r = document.createRange(); r.selectNodeContents(n);
+          if (n === it.range.startContainer) r.setStart(n, it.range.startOffset);
+          if (n === it.range.endContainer) r.setEnd(n, it.range.endOffset);
+          for (const b of r.getClientRects()) if (b.width && b.height) glyphs.push(b);
+        }
+        for (const b of bands(glyphs, lines)) {
+          const s = document.createElement('span');
+          s.className = 'nhl-m' + (it.note ? ' note' : '') + (it.focus ? ' focus' : '');
+          s.dataset.c = it.color; s.dataset.id = it.id; s.setAttribute('aria-hidden', 'true');
+          s.style.cssText = `left:${b.left - o.left}px;top:${b.top - o.top}px;width:${b.right - b.left}px;height:${b.bottom - b.top}px`;
+          el.prepend(s);
+        }
+      }
+      Promise.resolve().then(() => { quiet = false; });
+    }
+    let relay = 0;
+    const relayAll = () => { clearTimeout(relay); relay = setTimeout(() => { for (const el of hosts.keys()) layout(el); }, 120); };
+    addEventListener('resize', relayAll);
+    if (document.fonts) document.fonts.ready.then(relayAll);
+    /* the highlight whose formula band is under the pointer; bands take no clicks, so this is done by position */
+    function bandAt(x, y) {
+      for (const b of document.querySelectorAll('.nhl-m')) {
+        const r = b.getBoundingClientRect();
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return placed.find(p => p.id === b.dataset.id);
+      }
+      return null;
     }
 
     /* the floating toolbar: colors and Note for a new selection; colors, delete and the note for a highlight */
@@ -427,7 +549,7 @@ ${hl('dark', ':root[data-theme=dark]')}
         if (!getSelection().isCollapsed) return hide();
         if (e.target.closest('a, button, summary, input, textarea, label, select')) return hide();
         const c = charAt(e.clientX, e.clientY);
-        const p = c && hitTest(placed.filter(q => q.sec === c.sec), c.i);
+        const p = (c && hitTest(placed.filter(q => q.sec === c.sec), c.i)) || bandAt(e.clientX, e.clientY);
         if (p) showEdit(p, false); else hide();
       });
     });
@@ -437,7 +559,9 @@ ${hl('dark', ':root[data-theme=dark]')}
 
     /* redraw after the page's text changes, as when search briefly marks the words it found */
     let again = 0;
+    const band = n => n.nodeType === 1 && n.classList.contains('nhl-m');
     new MutationObserver(list => {
+      if (quiet) list = list.filter(x => ![...x.addedNodes, ...x.removedNodes].every(band));
       if (!list.some(x => { const el = x.target.nodeType === 1 ? x.target : x.target.parentElement; return el && !el.closest(SKIP); })) return;
       clearTimeout(again); again = setTimeout(() => { rebuild(); paint(); }, 250);
     }).observe(main, { subtree: true, childList: true, characterData: true });
