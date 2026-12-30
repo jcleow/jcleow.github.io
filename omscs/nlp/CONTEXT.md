@@ -33,7 +33,9 @@ This course differs from the others: it is a written companion to the videos, wi
 
 - Each section is one lecture video, with a `.srcl` link to it on Ed and its length.
 - Each `h4` carries the video timestamp where that part starts, as `<span class="ts">`.
-- Under each `h4`, write bullets.
+- Under each `h4`, write bullets, nested as on that heading's slide: a slide's sub-points become a `<ul>` inside their parent `<li>`.
+  The `.docx` lists are all one level, so read the levels off the slide image, not the text.
+  A bullet from the transcript goes under the point it explains; never reorder bullets just to nest them.
 - The lesson header has a `p.src` "Lectures" line with the lecturer, the number of videos and their total length.
   `_scripts/omscs_notes/test_nlp_lectures.py` checks the count and total against the `.srcl` links.
 - Math is written in TeX between `\(` and `\)` and rendered by KaTeX, loaded from jsDelivr on every page.
