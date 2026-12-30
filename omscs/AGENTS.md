@@ -22,7 +22,7 @@ It holds the facts about that folder that the code does not make obvious.
 | `<course>/credits.html` | Paper and author credits (not in NLP). |
 | `../_includes/omscs/`, `../_data/omscs.yml` | The header, sidebar (`<course>/sidebar.html`) and shared scripts that Jekyll puts into every lesson page, and each course's settings for them. |
 
-Build and test scripts live outside this folder, in `_scripts/omscs_notes/` and `_scripts/omscs_search/`.
+Build and test scripts live outside this folder, in `_scripts/omscs_notes/`, `_scripts/omscs_search/` and `_scripts/omscs_figures/`.
 
 ## Anatomy of a lesson page
 
@@ -97,6 +97,7 @@ git config core.hooksPath .githooks                      # once per clone: rebui
 python3 _scripts/omscs_search/build_search_index.py --check
 python3 -m unittest discover _scripts/omscs_search
 python3 -m unittest discover _scripts/omscs_notes        # description, canonical and preview tags
+python3 -m unittest discover _scripts/omscs_figures      # generated figures match their pages
 node --test _scripts/omscs_search/*.test.mjs _scripts/omscs_notes/*.test.mjs
 bundle exec jekyll build && python3 -m unittest discover _scripts/site   # the built site: sitemap and includes
 ./_scripts/serve.sh                                      # preview at http://localhost:4000/omscs/<course>/

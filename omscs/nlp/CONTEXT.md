@@ -45,6 +45,8 @@ A text-only extraction drops them, which is how the first pages ended up with no
 
 - Pull the slides out of the `.docx` with `unzip`. They are `word/media/image*.jpg`.
   Each one sits in `word/document.xml` right before the timestamped heading it belongs to; map its `r:embed` id to a file through `word/_rels/document.xml.rels`, since the file numbers need not follow document order.
+- Figures are generated: each module's figures live in `_scripts/omscs_figures/nlp/<page>.py`, and `python3 _scripts/omscs_figures/build.py` writes them into the page.
+  Edit the module, never the SVG in the page. See `_scripts/omscs_figures/README.md`.
 - Redraw each slide that carries a diagram (network, pipeline, table of values, plot) as an inline SVG in a `figure.dia`, styled with the `.dia` classes in `shared/notes.css`.
   Skip slides that are only bullet text.
 - Never embed the slide images themselves.
