@@ -6,6 +6,7 @@ on:
       - "omscs/**"
       - "_scripts/omscs_search/**"
       - "_scripts/omscs_notes/**"
+      - "_scripts/omscs_figures/**"
       - ".github/workflows/omscs-search.yml"
   push:
     branches: [main]
@@ -13,6 +14,7 @@ on:
       - "omscs/**"
       - "_scripts/omscs_search/**"
       - "_scripts/omscs_notes/**"
+      - "_scripts/omscs_figures/**"
       - ".github/workflows/omscs-search.yml"
 
 jobs:
@@ -34,5 +36,7 @@ jobs:
         run: node --test _scripts/omscs_notes/*.test.mjs
       - name: Page description and link preview tags
         run: python3 -m unittest discover _scripts/omscs_notes
+      - name: Figure generator tests, and figures match the lesson pages
+        run: python3 -m unittest discover _scripts/omscs_figures
       - name: Search indexes match the lesson pages
         run: python3 _scripts/omscs_search/build_search_index.py --check
