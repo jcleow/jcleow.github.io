@@ -315,3 +315,68 @@ test('a click on the character just after a highlight misses it', () => {
   // Assert
   assert.equal(hit, null);
 });
+
+/* ---------- a new highlight over existing ones ---------- */
+
+test('a new highlight leaves highlights it does not touch alone', () => {
+  // Arrange
+  const placed = [{ id: 'before', start: 0, end: 10 }, { id: 'after', start: 40, end: 50 }];
+
+  // Act
+  const changes = core.overwrite(placed, 10, 40, PAGE);
+
+  // Assert
+  assert.deepEqual(plain(changes), []);
+});
+
+test('a new highlight replaces a highlight it covers', () => {
+  // Arrange
+  const [s, e] = at(PAGE, 'Writes go to the head');
+  const placed = [{ id: 'old', start: s + 7, end: s + 12 }];
+
+  // Act
+  const changes = core.overwrite(placed, s, e, PAGE);
+
+  // Assert
+  assert.deepEqual(plain(changes), [{ id: 'old', pieces: [] }]);
+});
+
+test('a new highlight trims the end of a highlight it overlaps, without its trailing space', () => {
+  // Arrange
+  const [s, e] = at(PAGE, 'Writes go to the head');
+  const [ns] = at(PAGE, 'the head');
+  const placed = [{ id: 'old', start: s, end: e }];
+
+  // Act
+  const changes = core.overwrite(placed, ns, e, PAGE);
+
+  // Assert
+  const [k0, k1] = at(PAGE, 'Writes go to');
+  assert.deepEqual(plain(changes), [{ id: 'old', pieces: [{ start: k0, end: k1 }] }]);
+});
+
+test('a new highlight inside an older one splits it in two', () => {
+  // Arrange
+  const [s, e] = at(PAGE, 'Writes go to the head and travel down the chain');
+  const [ns, ne] = at(PAGE, 'the head');
+  const placed = [{ id: 'old', start: s, end: e }];
+
+  // Act
+  const changes = core.overwrite(placed, ns, ne, PAGE);
+
+  // Assert
+  const [a0, a1] = at(PAGE, 'Writes go to'), [b0, b1] = at(PAGE, 'and travel down the chain');
+  assert.deepEqual(plain(changes), [{ id: 'old', pieces: [{ start: a0, end: a1 }, { start: b0, end: b1 }] }]);
+});
+
+test('a leftover piece shorter than two characters is dropped', () => {
+  // Arrange
+  const [s, e] = at(PAGE, 'Writes go');
+  const placed = [{ id: 'old', start: s, end: e }];
+
+  // Act
+  const changes = core.overwrite(placed, s + 1, e, PAGE);
+
+  // Assert
+  assert.deepEqual(plain(changes), [{ id: 'old', pieces: [] }]);
+});

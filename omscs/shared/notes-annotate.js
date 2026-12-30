@@ -6,7 +6,8 @@
  * A highlight whose text can no longer be found is kept as an orphan instead of being dropped.
  *
  * Select text to highlight it in one of four colors or to add a note; click a highlight to change its color,
- * edit its note or delete it. Highlights live in this browser's localStorage, one list per course, and are
+ * edit its note or delete it. A new highlight paints over the ones it overlaps, so highlights never stack.
+ * Highlights live in this browser's localStorage, one list per course, and are
  * drawn with the CSS Custom Highlight API, so the page's HTML is never changed. They are offered only with a
  * mouse or trackpad, in browsers that have that API.
  *
@@ -166,7 +167,20 @@
     return hit;
   }
 
-  root.NOTES_ANNOTATE_CORE = { CONTEXT, storeKey, buildText, describe, approxSearch, locate, hitTest };
+  /* A new highlight from start to end paints over the ones it overlaps: each keeps only its parts outside the new
+   * one, without spaces at their edges, and a part shorter than two characters is dropped. Returns the pieces left
+   * of each overlapped highlight, none when the new one covers it. */
+  function overwrite(placed, start, end, text) {
+    const piece = (s, e) => {
+      while (s < e && text[s] === ' ') s++;
+      while (e > s && text[e - 1] === ' ') e--;
+      return e - s >= 2 ? [{ start: s, end: e }] : [];
+    };
+    return placed.filter(p => p.start < end && start < p.end)
+      .map(p => ({ id: p.id, pieces: [...piece(p.start, Math.min(p.end, start)), ...piece(Math.max(p.start, end), p.end)] }));
+  }
+
+  root.NOTES_ANNOTATE_CORE = { CONTEXT, storeKey, buildText, describe, approxSearch, locate, hitTest, overwrite };
   if (typeof document === 'undefined') return;
 
   /* ---------- highlighting on the page ---------- */
@@ -334,7 +348,19 @@ ${hl('dark', ':root[data-theme=dark]')}
     function create(color) {
       const { m, start, end } = pending, now = Date.now();
       const h = { id: newId(), page, sec: m.sec.id, ...describe(m.text, start, end), color, note: '', created: now, updated: now };
-      all = load(); all.push(h); save();
+      all = load();
+      /* paint over the highlights underneath: they keep their parts outside the new one, and the notes of those it
+       * covers move to it, so no note is lost */
+      const notes = [];
+      for (const { id, pieces } of overwrite(placed.filter(p => p.sec === h.sec), start, end, m.text)) {
+        const old = all.find(x => x.id === id); if (!old) continue;
+        if (!pieces.length) { if (old.note && old.note.trim()) notes.push(old.note.trim()); all = all.filter(x => x !== old); continue; }
+        Object.assign(old, describe(m.text, pieces[0].start, pieces[0].end), { updated: now });
+        /* split in two: the note stays with the first part */
+        if (pieces[1]) all.push({ ...old, id: newId(), ...describe(m.text, pieces[1].start, pieces[1].end), note: '', created: now });
+      }
+      h.note = notes.join('\n\n');
+      all.push(h); save();
       getSelection().removeAllRanges();
       paint();
       return placed.find(p => p.id === h.id);
