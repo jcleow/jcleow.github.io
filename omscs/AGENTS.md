@@ -53,6 +53,7 @@ A section looks like this (this one is from DC; the parts inside `.txt` vary by 
 - At load time, `notes.js` moves each `.lab` to the end of the `h4` block named for it in `PLACE`, or the closest matching heading if it has no entry. Anchor a lab to an `h4` that is not the last one in its section, or the lab lands after the checkpoint.
 - A lab with `<div class="tabs" data-k="k">` buttons becomes one copy per tab, with ids `wcausal-ev`, `wcausal-cops` and so on. `PLACE` needs an entry for each copy.
 - Animations use the toolkit: `K.steps(id, {build, draw})` for step-through labs and `K.lab(id, {draw})` for slider-driven ones.
+- Before writing a drawing helper, look for it in `../shared/notes-kit.js` (`NOTES_KIT`, shared by every course) and in the course's kit at the end of `notes.js`. Never copy a helper into a page; add it to a kit.
 
 ## Writing conventions
 
