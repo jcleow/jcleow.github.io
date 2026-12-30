@@ -114,7 +114,7 @@ background-image:repeating-linear-gradient(30deg,var(--iso) 0 1px,transparent 1p
 .top .crumb{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
 .sbt{display:none;min-height:38px;padding:6px 9px}
 .shell{display:grid;grid-template-columns:318px minmax(0,1fr)}
-.side{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);overflow-y:auto;overscroll-behavior:contain;padding:22px 14px 48px 18px;border-right:1.5px solid var(--edge);font-family:'JetBrains Mono',monospace;scrollbar-width:thin}
+.side{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);overflow-y:auto;overscroll-behavior:contain;padding:22px 14px 48px 18px;border-right:1.5px solid var(--edge);font-family:'JetBrains Mono',monospace;scrollbar-width:none}.side::-webkit-scrollbar{display:none}
 .side .root{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:var(--ink);text-decoration:none;padding:6px 8px;margin-bottom:10px;border-radius:8px}
 .side .root:hover{background:var(--card)}
 .side .root small{margin-left:auto;font-weight:500;color:var(--mute);font-size:12px}
