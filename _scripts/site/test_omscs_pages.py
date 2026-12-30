@@ -12,8 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SITE_DIR = Path(os.environ.get('SITE_DIR', ROOT / '_site'))
-# Courses whose pages use the includes. The other courses follow in later changes.
-COURSES = ['dc']
+COURSES = ['aos', 'cn', 'dc', 'nlp']
 
 
 def built_pages(course):

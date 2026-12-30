@@ -35,7 +35,7 @@ Lecture material is in `~/Desktop/OMSCS/AOS/`: `Lecture Notes/` (lecture PDFs, l
 
 ## Page specifics
 
-- Shared scripts are loaded with `data-course="aos"` and `data-unit="lesson"`.
+- The sidebar is `_includes/omscs/aos/sidebar.html`. The header and shared scripts read their settings from `aos` in `_data/omscs.yml`, and the scripts are loaded with `data-course="aos"` and `data-unit="lesson"`.
 - Theme preference is stored under `aos-theme` (`THEME_KEY` in `course-data.js`). The name predates the `<course>-vn-theme` pattern of the other courses; keep it so readers keep their setting.
 - AOS has no course lab kit: the pages use the shared toolkit and styles directly.
 - `credits.html` lists the papers and sources.

@@ -2,7 +2,7 @@
 
 Interactive study notes for Georgia Tech OMSCS courses, published at `https://jcleow.github.io/omscs/`.
 Each course is a folder of hand-maintained HTML pages: one page per lesson, with step-through canvas animations, static SVG figures and checkpoint questions.
-There is no generator in this repository, so every page is its own source file.
+Each page is its own source file. Jekyll adds only the parts every page of a course shares: the header bar, the sidebar and the shared script tags, from `_includes/omscs/`.
 
 Before working in a folder, read its `CONTEXT.md`.
 It holds the facts about that folder that the code does not make obvious.
@@ -20,7 +20,7 @@ It holds the facts about that folder that the code does not make obvious.
 | `<course>/search.js` | The search index. Generated, never edit by hand. |
 | `<course>/index.md`, `overview.md` | Redirects to the first lesson. |
 | `<course>/credits.html` | Paper and author credits (not in NLP). |
-| `../_includes/omscs/`, `../_data/omscs.yml` | The header, sidebar and shared scripts that Jekyll puts into each page of the courses that use them (DC so far), and each course's settings for them. |
+| `../_includes/omscs/`, `../_data/omscs.yml` | The header, sidebar (`<course>/sidebar.html`) and shared scripts that Jekyll puts into every lesson page, and each course's settings for them. |
 
 Build and test scripts live outside this folder, in `_scripts/omscs_notes/` and `_scripts/omscs_search/`.
 
@@ -29,10 +29,10 @@ Build and test scripts live outside this folder, in `_scripts/omscs_notes/` and 
 In order:
 
 1. Head: `<title>`, `meta name="description"`, a canonical link to the clean URL without `.html`, Open Graph tags, fonts, the theme bootstrap script, `../shared/notes.css`, an optional `<style>` for that page only, and the clean-URL script that defines `PAGE_EXT`.
-2. `<body data-lesson="l10">`, then the header bar and `<aside class="side">` with the whole course tree.
+2. `<body data-lesson="l10">`, then `{% include omscs/header.html %}` and `{% include omscs/<course>/sidebar.html %}`.
 3. `<div class="lhead">`: the lesson number and module, title and lede, and in some courses a `p.src` line naming the sources.
 4. `<main>`: one `<section class="ch" id="a" data-nav="CODE · Name">` per section, then `<section class="syn" id="syn">` (summary table) and `<section class="ch" id="papers">` (required papers).
-5. Scripts: `course-data.js`, an inline `const PLACE={…}`, the toolkit `K` (`../shared/notes-core.js`), the course's lab kit if it has one, `../shared/notes-kit.js` if the page uses it, one or more inline `<script>{ … }</script>` blocks with the page's animations, then the deferred scripts from `../shared/`.
+5. Scripts: `course-data.js`, an inline `const PLACE={…}`, the toolkit `K` (`../shared/notes-core.js`), the course's lab kit if it has one, `../shared/notes-kit.js` if the page uses it, one or more inline `<script>{ … }</script>` blocks with the page's animations, then `{% include omscs/scripts.html %}` for the deferred scripts from `../shared/`.
 
 A section looks like this (this one is from DC; the parts inside `.txt` vary by course):
 
@@ -68,28 +68,27 @@ In every course:
 
 ## Recipes
 
-These touch many files in courses whose sidebar is still copied into every page.
-In DC the sidebar is one file, `_includes/omscs/dc/sidebar.html`.
+Each course's sidebar is one file, `_includes/omscs/<course>/sidebar.html`, shared by all its pages.
 
 **Add or rename a section in an existing lesson**
 
 1. Add or edit the `<section>` in the lesson page.
 2. Add or edit its entry in `FLAT` in `course-data.js`, in page order.
-3. Update the sidebar to match: `_includes/omscs/dc/sidebar.html` in DC, the `<aside>` in every page elsewhere.
+3. Update the sidebar in `_includes/omscs/<course>/sidebar.html` to match.
 4. Add `PLACE` entries for any new labs.
 
 **Add a lesson**
 
 1. Copy the closest existing lesson page and replace the head tags, `data-lesson`, the lesson header and `<main>`.
 2. Add its sections to `FLAT` in course order.
-3. Add the lesson's folder to the sidebar: in DC to `_includes/omscs/dc/sidebar.html`, with the same `{% if here == … %}` test as the other folders, elsewhere to every page of the course.
+3. Add the lesson's folder to `_includes/omscs/<course>/sidebar.html`, with the same `{% if here == … %}` test as the other folders.
 4. Add its papers to `credits.html`, if the course has one.
 
 After either change, commit through the pre-commit hook so `search.js` is rebuilt.
 
 **Add a course**
 
-Create the course folder by following an existing one, list it in `omscs/index.md`, and add it to `COURSES` in `shared/notes-courses.js` in the same order, so the header menu offers it. The course test checks that the two lists match.
+Create the course folder and its `_includes/omscs/<course>/sidebar.html` by following an existing one, add the course to `_data/omscs.yml`, list it in `omscs/index.md`, and add it to `COURSES` in `shared/notes-courses.js` in the same order, so the header menu offers it. The course test checks that the two lists match.
 
 ## Checks before committing
 
@@ -99,7 +98,7 @@ python3 _scripts/omscs_search/build_search_index.py --check
 python3 -m unittest discover _scripts/omscs_search
 python3 -m unittest discover _scripts/omscs_notes        # description, canonical and preview tags
 node --test _scripts/omscs_search/*.test.mjs _scripts/omscs_notes/*.test.mjs
-bundle exec jekyll build && python3 -m unittest discover _scripts/site   # the built site: sitemap and DC includes
+bundle exec jekyll build && python3 -m unittest discover _scripts/site   # the built site: sitemap and includes
 ./_scripts/serve.sh                                      # preview at http://localhost:4000/omscs/<course>/
 ```
 
@@ -109,7 +108,8 @@ Also open each changed page, step every animation to its last frame, and look at
 ## Things that are easy to break
 
 - Moving or renaming a lesson page changes its public URL.
-- DC pages go through Jekyll, so open them through `serve.sh`, not from disk, and wrap any literal `{{` or `{%` in `{% raw %}`.
+- Lesson pages go through Jekyll, so open them through `serve.sh`, not from disk, and wrap any literal `{{` or `{%` in `{% raw %}`.
+- Every local script and stylesheet URL ends in `?v={{ site.time | date: '%s' }}`, so browsers fetch it again after a deploy. Give new ones the same suffix; `test_omscs_pages.py` checks it.
 - `test_page_meta.py` checks every `omscs/*/*.html` for one non-empty description, a canonical clean URL and matching preview tags.
 - Every course uses the same toolkit and styles in `shared/`, so a change there shows up on every page of every course. Check all four courses, not just the one you are working on.
 - These guide files are excluded from the Jekyll build in `_config.yml`. Keep new guide files on that list so they are not published.

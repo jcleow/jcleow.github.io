@@ -39,6 +39,6 @@ This course differs from the others: it is a written companion to the videos, wi
 
 ## Page specifics
 
-- Shared scripts are loaded with `data-course="nlp"` and `data-unit="module"`.
+- The sidebar is `_includes/omscs/nlp/sidebar.html`. The header and shared scripts read their settings from `nlp` in `_data/omscs.yml`, and the scripts are loaded with `data-course="nlp"` and `data-unit="module"`.
 - Theme preference is stored under `nlp-vn-theme`.
 - There is no `credits.html`, and no course `notes.js` or `notes.css`: the pages use the shared toolkit and styles directly.
