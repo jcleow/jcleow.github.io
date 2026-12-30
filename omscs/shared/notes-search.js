@@ -103,6 +103,8 @@
 
   const me = document.currentScript;
   const shared = new URL('.', me.src).href;
+  /* the build version on this script's URL, passed on to the course's search index so a deploy refreshes it too */
+  const version = new URL(me.src).search;
   const placeholder = me.dataset.placeholder || 'Search topics';
   const RECENT = 'omscs-search-recent:' + location.pathname.replace(/[^/]*$/, '');
   const load = src => new Promise((ok, fail) => {
@@ -114,7 +116,7 @@
   let ready = null;
   const ensure = () => ready || (ready = Promise.all([
     root.MiniSearch ? null : load(shared + 'minisearch.min.js'),
-    root.NOTES_SEARCH ? null : load('search.js'),
+    root.NOTES_SEARCH ? null : load('search.js' + version),
   ]).then(() => ({ docs: root.NOTES_SEARCH, ms: makeIndex(root.NOTES_SEARCH, root.MiniSearch) })));
 
   const style = document.createElement('style');
