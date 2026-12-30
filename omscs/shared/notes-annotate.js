@@ -357,9 +357,7 @@ ${hl('dark', ':root[data-theme=dark]')}
      * cover the text. A formula in a closed subsection has no size, so it is laid out when it comes into view. */
     const hosts = new Map();
     const seen = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) layout(e.target); });
-    let quiet = false;
     function layout(el) {
-      quiet = true;
       el.querySelectorAll(':scope > .nhl-m').forEach(b => b.remove());
       const items = hosts.get(el);
       if (!items) { el.removeAttribute('data-nhl-host'); return; }
@@ -395,7 +393,6 @@ ${hl('dark', ':root[data-theme=dark]')}
           el.prepend(s);
         }
       }
-      Promise.resolve().then(() => { quiet = false; });
     }
     let relay = 0;
     const relayAll = () => { clearTimeout(relay); relay = setTimeout(() => { for (const el of hosts.keys()) layout(el); }, 120); };
@@ -563,9 +560,11 @@ ${hl('dark', ':root[data-theme=dark]')}
 
     /* redraw after the page's text changes, as when search briefly marks the words it found */
     let again = 0;
+    /* bands and the probe that measures them are this script's own nodes: adding or removing only those is not a change */
     const band = n => n.nodeType === 1 && n.classList.contains('nhl-m');
+    const own = x => x.type === 'childList' && x.addedNodes.length + x.removedNodes.length > 0 && [...x.addedNodes, ...x.removedNodes].every(band);
     new MutationObserver(list => {
-      if (quiet) list = list.filter(x => ![...x.addedNodes, ...x.removedNodes].every(band));
+      list = list.filter(x => !own(x));
       if (!list.some(x => { const el = x.target.nodeType === 1 ? x.target : x.target.parentElement; return el && !el.closest(SKIP); })) return;
       clearTimeout(again); again = setTimeout(() => { rebuild(); paint(); }, 250);
     }).observe(main, { subtree: true, childList: true, characterData: true });
