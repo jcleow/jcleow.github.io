@@ -34,7 +34,7 @@ def rich(s, size, math=False):
     return ''.join(out)
 
 
-def text(x, y, s, cls='t-n', size=13, anchor='middle', weight=None, math=False, mono=False, italic=None):
+def text(x, y, s, cls='t-n', size=13, anchor='middle', weight=None, math=False, mono=False, italic=None, rotate=None):
     a = [f'class="tx {cls}"', f'x="{x}"', f'y="{y}"', f'font-size="{size}"', f'text-anchor="{anchor}"', 'dominant-baseline="central"']
     if weight:
         a.append(f'font-weight="{weight}"')
@@ -46,6 +46,8 @@ def text(x, y, s, cls='t-n', size=13, anchor='middle', weight=None, math=False, 
         a.append(f'font-family="{MONO}"')
     if italic and not math:
         a.append('font-style="italic"')
+    if rotate:
+        a.append(f'transform="rotate({rotate} {x} {y})"')
     return f'<text {" ".join(a)}>{rich(s, size, math)}</text>'
 
 
@@ -138,7 +140,7 @@ class Plot:
         (a, b), (c, d) = self.xr, self.yr
         return self.x + (vx - a) / (b - a) * self.w, self.y + self.h - (vy - c) / (d - c) * self.h
 
-    def axes(self, xticks=(), yticks=(), xlabel=None, ylabel=None, fmt=str):
+    def axes(self, xticks=(), yticks=(), xlabel=None, ylabel=None, fmt=str, xticks_above=False):
         out = []
         x0, y0 = self.px(max(self.xr[0], 0) if self.xr[0] <= 0 <= self.xr[1] else self.xr[0], 0 if self.yr[0] <= 0 <= self.yr[1] else self.yr[0])
         out.append(line(self.x, y0, self.x + self.w, y0, 'ln s-n', 1.3))
@@ -146,7 +148,7 @@ class Plot:
         for t in xticks:
             tx, _ = self.px(t, 0)
             out.append(line(tx, y0 - 3, tx, y0 + 3, 'ln s-n', 1.2))
-            out.append(text(tx, y0 + 14, fmt(t), 't-m', 11))
+            out.append(text(tx, y0 - 14 if xticks_above else y0 + 14, fmt(t), 't-m', 11))
         for t in yticks:
             _, ty = self.px(0, t)
             out.append(line(x0 - 3, ty, x0 + 3, ty, 'ln s-n', 1.2))

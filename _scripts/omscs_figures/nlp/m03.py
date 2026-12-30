@@ -102,19 +102,21 @@ F['binary-logistic-regression-part-2/negative-labels-and-the-general-form'] = fi
                 'One equation covers both labels: \\(P(Y = y \\mid X = x; \\theta) = \\sigma(y \\cdot \\mathrm{score}(x; \\theta))\\). Flipping the sign of the score mirrors the curve.', b, 480)
 
 # Log space and negative log loss
-def panel(x, f, yr, yt, xt, lab, note, c):
+def panel(x, f, yr, yt, lab, ylab, note, c, above):
     P = Plot(x, 56, 260, 180, (0, 1.05), yr)
-    s = P.axes(xt, yt, 'P', None, lambda t: f'{t:g}'.replace('-', '−'))
+    s = P.axes([0.5, 1], yt, None, None, lambda t: f'{t:g}'.replace('-', '−'), xticks_above=above)
     s += P.curve(f, 0.02, 1, c)
     px, py = P.px(1, 0)
     s += dot(px, py, 5, c)
+    s += text(x + 268, py, 'P', 't-m', 13, anchor='start', math=True)
+    s += text(x - 34, 56 + 90, ylab, 't-m', 12, math=True, rotate=-90)
     s += text(x + 130, 12, lab, 't-' + c, 14, weight='700', math=True)
     s += text(x + 130, 32, note, 't-m', 12)
     return s
-b = panel(50, math.log, (-4, 0.3), [-4, -2], [], 'log P', 'a correct prediction reaches the maximum, 0, at P = 1', 'b')
-b += panel(410, lambda p: -math.log(p), (0, 4.3), [2, 4], [0.5, 1], '−log P', 'a correct prediction means zero loss', 'r')
-F['parameter-learning/log-space-and-negative-log-loss'] = figure('nll', 720, 256, 'Two panels against the probability P of the correct label. Log P rises to its maximum of 0 at P equals 1. Minus log P, the loss, falls to 0 at P equals 1 and grows without bound as P approaches 0.',
-                'Taking the log turns "maximize the probability" into "reach 0 from below". Negating it gives a loss that is 0 for a correct prediction and grows the more wrong the parameters are.', b, 600)
+b = panel(50, math.log, (-4, 0.3), [-4, -2], 'log P', 'log P', 'a correct prediction reaches the maximum, 0, at P = 1', 'b', True)
+b += panel(410, lambda p: -math.log(p), (0, 4.3), [2, 4], '−log P', 'loss = −log P', 'a correct prediction means zero loss', 'r', False)
+F['parameter-learning/log-space-and-negative-log-loss'] = figure('nll', 720, 256, 'Two panels. The x-axis of each is P, the probability the model gives the correct label, from 0 to 1. Left: the y-axis is log P, which rises to its maximum of 0 at P equals 1. Right: the y-axis is the loss, minus log P, which falls to 0 at P equals 1 and grows without bound as P approaches 0.',
+                'Both x-axes are \\(P = P(Y = y_i \\mid X = x_i; \\theta)\\), the probability of the correct label. Taking the log turns "maximize the probability" into "reach 0 from below". Negating it gives a loss that is 0 for a correct prediction and grows the more wrong the parameters are.', b, 600)
 
 # Binary logistic regression as a 1-layer neural network
 xs = [210, 290, 370, None, 530]
