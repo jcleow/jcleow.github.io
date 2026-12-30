@@ -555,6 +555,10 @@ ${hl('dark', ':root[data-theme=dark]')}
     });
     document.addEventListener('keyup', e => { if (e.shiftKey && !box.contains(e.target)) onSelect(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { hide(); e.stopPropagation(); } }, true);
+    /* Cmd+S or Ctrl+S in a note saves it now; notes-sidebar.js keeps the browser's Save Page dialog from opening */
+    box.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's' && e.target.matches('textarea')) { e.preventDefault(); flushNote(); saved(); }
+    });
     addEventListener('hashchange', hide);
 
     /* redraw after the page's text changes, as when search briefly marks the words it found */
