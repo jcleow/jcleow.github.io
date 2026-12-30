@@ -1,4 +1,4 @@
-/* Drawing helpers shared by every OMSCS course, built on the K toolkit (load after notes-core.js, or a course's own notes.js).
+/* Drawing helpers shared by every OMSCS course, built on the K toolkit (load after notes-core.js, or AOS's own notes.js).
  * A lesson script imports what it uses with: const {pr,scale,chip,B,seq}=NOTES_KIT;
  *   pr(i,s,t)     progress of step s while the animation shows step i, t being the transition (0 to 1): 1 if past, t if current, 0 if future
  *   scale(w,u0,u1,L,R)  maps u0..u1 to pixels L..w-R
