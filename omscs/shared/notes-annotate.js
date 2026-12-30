@@ -195,20 +195,26 @@ ${hl('light', ':root')}
 ${hl('dark', ':root[data-theme=dark]')}
 ::highlight(nhl-note){text-decoration:underline dotted 1.5px;text-underline-offset:3px}
 ::highlight(nhl-focus){text-decoration:underline solid 2px;text-underline-offset:3px}
-.nhl{position:absolute;z-index:70;display:flex;flex-direction:column;gap:8px;padding:6px;border:1px solid var(--edge);border-radius:8px;background:var(--panel);color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.28);font:400 13px/1.4 Inter,system-ui,sans-serif}
-.nhl[hidden]{display:none}.nhl.edit{width:272px;padding:8px}
-.nhl-row{display:flex;align-items:center;gap:2px}
-.nhl button{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;height:28px;min-width:28px;border-radius:6px;cursor:pointer;color:var(--ink)}
-.nhl button:hover{background:var(--card)}.nhl button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
-.nhl .nhl-sw i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.18)}
-.nhl .nhl-sw[aria-pressed="true"] i{outline:2px solid var(--ink);outline-offset:2px}
-.nhl .nhl-tx{gap:6px;padding:0 9px;font-weight:600;font-size:12.5px;grid-auto-flow:column}
-.nhl .nhl-sep{width:1px;align-self:stretch;margin:4px 4px;background:var(--line)}
-.nhl .nhl-del{margin-left:auto;color:var(--mute)}.nhl .nhl-del:hover{color:var(--red)}
-.nhl textarea{box-sizing:border-box;width:100%;min-height:76px;resize:vertical;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:400 14px/1.45 Inter,system-ui,sans-serif}
-.nhl textarea:focus{outline:2px solid var(--teal);outline-offset:-1px;border-color:transparent}
-.nhl small{color:var(--mute);font-size:11.5px;padding:0 2px}`;
-  COLORS.forEach(([c, name]) => { style.textContent += `\n.nhl .nhl-sw[data-c=${c}] i{background:${TINT[c].light.replace(/[\d.]+\)$/, '1)')}}`; });
+.nhl{position:absolute;z-index:70;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06),0 14px 36px -8px rgba(0,0,0,.3);font:400 13px/1.4 Inter,system-ui,sans-serif}
+.nhl[hidden]{display:none}
+.nhl::after{content:"";position:absolute;left:var(--ax,50%);bottom:-6px;width:10px;height:10px;margin-left:-6px;box-sizing:border-box;background:var(--panel);border:solid var(--line);border-width:0 1px 1px 0;transform:rotate(45deg)}
+.nhl.below::after{bottom:auto;top:-6px;transform:rotate(225deg)}
+.nhl-row{display:flex;align-items:center;gap:1px;padding:5px}
+.nhl button{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;height:30px;min-width:30px;border-radius:8px;cursor:pointer;color:var(--ink)}
+.nhl button:hover{background:var(--card)}.nhl button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.nhl .nhl-sw i{width:16px;height:16px;border-radius:50%;background:var(--dot);box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);transition:transform .12s}
+.nhl .nhl-sw:hover{background:none}.nhl .nhl-sw:hover i{transform:scale(1.15)}
+.nhl .nhl-sw[aria-pressed="true"] i{box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--dot)}
+.nhl .nhl-tx{grid-auto-flow:column;gap:6px;padding:0 10px 0 9px;font-weight:600;font-size:12.5px}
+.nhl .nhl-sep{width:1px;height:18px;margin:0 5px;background:var(--line)}
+.nhl.edit{width:304px}
+.nhl.edit .nhl-row{padding:6px 6px 6px 8px}
+.nhl .nhl-st{margin-left:auto;padding-right:6px;color:var(--mute);font-size:11.5px;opacity:0;transition:opacity .3s}.nhl .nhl-st.on{opacity:1}
+.nhl .nhl-del{color:var(--mute)}.nhl .nhl-del:hover{color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}
+.nhl textarea{display:block;box-sizing:border-box;width:100%;min-height:64px;max-height:260px;margin:0;padding:11px 16px 13px;border:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px;background:transparent;color:var(--ink);font:400 14px/1.5 Inter,system-ui,sans-serif;resize:none;outline:none}
+.nhl textarea::placeholder{color:var(--mute)}
+.nhl.edit:focus-within{border-color:var(--edge)}`;
+  const DOT = { yellow: '#f0b92a', green: '#6dbf5a', blue: '#5f97e6', pink: '#e8739e' };
   document.head.appendChild(style);
 
   addEventListener('DOMContentLoaded', () => {
@@ -273,18 +279,27 @@ ${hl('dark', ':root[data-theme=dark]')}
     box.className = 'nhl'; box.hidden = true; box.setAttribute('role', 'dialog');
     document.body.appendChild(box);
     let pending = null, open = null, typing = 0;
-    const swatches = cur => COLORS.map(([c, name]) => `<button type="button" class="nhl-sw" data-c="${c}" aria-label="${name}"${cur ? ` aria-pressed="${c === cur}"` : ''} title="${name}"><i></i></button>`).join('');
+    const swatches = cur => COLORS.map(([c, name]) => `<button type="button" class="nhl-sw" data-c="${c}" style="--dot:${DOT[c]}" aria-label="${name}"${cur ? ` aria-pressed="${c === cur}"` : ''} title="${name}"><i></i></button>`).join('');
     const NOTE = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10a1 1 0 0 1 1 1v6.8a1 1 0 0 1-1 1H7.2L4 14v-2.7H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
     const BIN = '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M6.2 4V2.6h3.6V4M4 4l.7 9.4h6.6L12 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     function place(rects) {
       const first = rects[0], last = rects[rects.length - 1];
       box.hidden = false;
-      const w = box.offsetWidth, hgt = box.offsetHeight, gap = 8;
+      const w = box.offsetWidth, hgt = box.offsetHeight, gap = 11;
       const above = first.top - hgt - gap > 64;
-      const anchor = above ? first : last;
-      const left = Math.min(Math.max(8, anchor.left + anchor.width / 2 - w / 2), document.documentElement.clientWidth - w - 8);
+      const anchor = above ? first : last, mid = anchor.left + anchor.width / 2;
+      const left = Math.min(Math.max(8, mid - w / 2), document.documentElement.clientWidth - w - 8);
       box.style.left = left + scrollX + 'px';
       box.style.top = (above ? first.top - hgt - gap : last.bottom + gap) + scrollY + 'px';
+      /* the pointer aims at the middle of the highlighted line, staying clear of the rounded corners */
+      box.style.setProperty('--ax', Math.min(Math.max(18, mid - left), w - 18) + 'px');
+      box.classList.toggle('below', !above);
+    }
+    const grow = ta => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 1, 260) + 'px'; };
+    let savedFade = 0;
+    function saved() {
+      const st = box.querySelector('.nhl-st'); if (!st) return;
+      st.classList.add('on'); clearTimeout(savedFade); savedFade = setTimeout(() => st.classList.remove('on'), 1400);
     }
     function hide() {
       if (open) flushNote();
@@ -300,19 +315,21 @@ ${hl('dark', ':root[data-theme=dark]')}
     }
     function showEdit(p, focusNote) {
       pending = null; open = p.id; draw();
+      const color = p.h.color || 'yellow';
       box.classList.add('edit');
       box.setAttribute('aria-label', 'Edit highlight');
-      box.innerHTML = `<div class="nhl-row">${swatches(p.h.color || 'yellow')}<button type="button" class="nhl-del" data-act="del" aria-label="Delete highlight" title="Delete highlight">${BIN}</button></div>
-<textarea aria-label="Note" placeholder="Add a note…"></textarea><small>Saved in this browser</small>`;
+      box.innerHTML = `<div class="nhl-row">${swatches(color)}<span class="nhl-st" aria-live="polite">Saved</span><button type="button" class="nhl-del" data-act="del" aria-label="Delete highlight" title="Delete highlight">${BIN}</button></div>
+<textarea aria-label="Note" placeholder="Add a note… (kept in this browser)" rows="2"></textarea>`;
       const ta = box.querySelector('textarea'); ta.value = p.h.note || '';
       place([...p.range.getClientRects()]);
+      grow(ta); place([...p.range.getClientRects()]);
       if (focusNote) ta.focus();
     }
     function flushNote() {
       clearTimeout(typing);
       const ta = box.querySelector('textarea'), h = all.find(x => x.id === open);
       if (!ta || !h || (h.note || '') === ta.value) return;
-      h.note = ta.value; h.updated = Date.now(); save(); draw();
+      h.note = ta.value; h.updated = Date.now(); save(); draw(); saved();
     }
     function create(color) {
       const { m, start, end } = pending, now = Date.now();
@@ -336,7 +353,14 @@ ${hl('dark', ':root[data-theme=dark]')}
       box.querySelectorAll('.nhl-sw').forEach(s => s.setAttribute('aria-pressed', s === b));
       draw();
     });
-    box.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(flushNote, 400); });
+    box.addEventListener('input', e => {
+      if (e.target.matches('textarea')) {
+        const before = e.target.offsetHeight; grow(e.target);
+        const p = placed.find(q => q.id === open);
+        if (p && e.target.offsetHeight !== before) place([...p.range.getClientRects()]);
+      }
+      clearTimeout(typing); typing = setTimeout(flushNote, 400);
+    });
 
     /* a selection inside one section's text offers the toolbar */
     function onSelect() {
