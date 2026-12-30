@@ -3,6 +3,7 @@
  * Shows one subsection at a time and routes #section/subsection links, fills the previous and next cards,
  * lets the reader star papers and mark sections, papers and lessons as completed, and shows the lesson header
  * only on the first section of each paper. Stars and marks live in this browser's localStorage, one list per course.
+ * Cmd+S and Ctrl+S do nothing, instead of opening the browser's Save Page dialog.
  *
  * Include on a lesson page, after the page's own scripts, with:
  *   <script defer src="../shared/notes-sidebar.js" data-course="dc" data-unit="paper"></script>
@@ -26,8 +27,15 @@
   /* the same anchor rule as slugify() in build_search_index.py and the search palette */
   const slugOf = t => t.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
-  root.NOTES_SIDEBAR_CORE = { storeKeys, toggle, toggleAll, tally, unitLabel, sectionLabel, slugOf };
+  /* Cmd+S or Ctrl+S, with no other modifier */
+  const isSaveShortcut = e => (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's';
+
+  root.NOTES_SIDEBAR_CORE = { storeKeys, toggle, toggleAll, tally, unitLabel, sectionLabel, slugOf, isSaveShortcut };
   if (typeof document === 'undefined') return;
+
+  /* The browser's Save Page dialog is never what a reader wants here, least of all when Cmd+S is pressed out of
+   * habit while writing a note; highlights and notes already save themselves. */
+  addEventListener('keydown', e => { if (isSaveShortcut(e)) e.preventDefault(); });
 
   /* ---------- the sidebar ---------- */
 

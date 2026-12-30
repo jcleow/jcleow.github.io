@@ -93,3 +93,29 @@ test('section slugs match the page router and the search index', () => {
   // Assert
   assert.equal(slug, 'cafe-why-lamport-clocks-aren-t-enough');
 });
+
+/* ---------- the browser's Save Page shortcut does nothing on a lesson page ---------- */
+
+const key = (k, mods = {}) => ({ key: k, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...mods });
+
+test('Cmd+S and Ctrl+S are the save shortcut', () => {
+  // Arrange
+  const presses = [key('s', { metaKey: true }), key('s', { ctrlKey: true }), key('S', { metaKey: true })];
+
+  // Act
+  const saves = presses.map(core.isSaveShortcut);
+
+  // Assert
+  assert.deepEqual(saves, [true, true, true]);
+});
+
+test('S alone, or with Shift or Alt added, is not the save shortcut', () => {
+  // Arrange
+  const presses = [key('s'), key('s', { shiftKey: true }), key('s', { metaKey: true, shiftKey: true }), key('s', { ctrlKey: true, altKey: true }), key('d', { metaKey: true })];
+
+  // Act
+  const saves = presses.map(core.isSaveShortcut);
+
+  // Assert
+  assert.deepEqual(saves, [false, false, false, false, false]);
+});
