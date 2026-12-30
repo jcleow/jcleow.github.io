@@ -68,6 +68,9 @@ The subfolders are written into the sidebar of every page, so adding a paper to 
 
 ## Page specifics
 
+- The pages are built by Jekyll: each starts with front matter (`layout: null`, so no site layout wraps it) and takes its header, sidebar and shared scripts from `_includes/omscs/`.
+  The sidebar is `_includes/omscs/dc/sidebar.html`, and the course's header and script settings are under `dc` in `_data/omscs.yml`.
+- Liquid reads `{{` and `{%` in a page, so wrap any that are page code or text in `{% raw %}` … `{% endraw %}`, as `l04.html` does.
 - Shared scripts are loaded with `data-course="dc"` and `data-unit="paper"`.
 - Theme preference is stored under `dc-vn-theme`.
 - `credits.html` lists every paper and its authors, in lesson order.

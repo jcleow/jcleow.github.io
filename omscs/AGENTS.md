@@ -20,6 +20,7 @@ It holds the facts about that folder that the code does not make obvious.
 | `<course>/search.js` | The search index. Generated, never edit by hand. |
 | `<course>/index.md`, `overview.md` | Redirects to the first lesson. |
 | `<course>/credits.html` | Paper and author credits (not in NLP). |
+| `../_includes/omscs/`, `../_data/omscs.yml` | The header, sidebar and shared scripts that Jekyll puts into each page of the courses that use them (DC so far), and each course's settings for them. |
 
 Build and test scripts live outside this folder, in `_scripts/omscs_notes/` and `_scripts/omscs_search/`.
 
@@ -67,20 +68,21 @@ In every course:
 
 ## Recipes
 
-These touch many files because the sidebar is copied into every page of a course.
+These touch many files in courses whose sidebar is still copied into every page.
+In DC the sidebar is one file, `_includes/omscs/dc/sidebar.html`.
 
 **Add or rename a section in an existing lesson**
 
 1. Add or edit the `<section>` in the lesson page.
 2. Add or edit its entry in `FLAT` in `course-data.js`, in page order.
-3. Update the sidebar `<aside>` in every page of the course to match.
+3. Update the sidebar to match: `_includes/omscs/dc/sidebar.html` in DC, the `<aside>` in every page elsewhere.
 4. Add `PLACE` entries for any new labs.
 
 **Add a lesson**
 
 1. Copy the closest existing lesson page and replace the head tags, `data-lesson`, the lesson header and `<main>`.
 2. Add its sections to `FLAT` in course order.
-3. Add the lesson's folder to the sidebar in every page of the course.
+3. Add the lesson's folder to the sidebar: in DC to `_includes/omscs/dc/sidebar.html`, with the same `{% if here == … %}` test as the other folders, elsewhere to every page of the course.
 4. Add its papers to `credits.html`, if the course has one.
 
 After either change, commit through the pre-commit hook so `search.js` is rebuilt.
@@ -97,6 +99,7 @@ python3 _scripts/omscs_search/build_search_index.py --check
 python3 -m unittest discover _scripts/omscs_search
 python3 -m unittest discover _scripts/omscs_notes        # description, canonical and preview tags
 node --test _scripts/omscs_search/*.test.mjs _scripts/omscs_notes/*.test.mjs
+bundle exec jekyll build && python3 -m unittest discover _scripts/site   # the built site: sitemap and DC includes
 ./_scripts/serve.sh                                      # preview at http://localhost:4000/omscs/<course>/
 ```
 
@@ -106,6 +109,7 @@ Also open each changed page, step every animation to its last frame, and look at
 ## Things that are easy to break
 
 - Moving or renaming a lesson page changes its public URL.
+- DC pages go through Jekyll, so open them through `serve.sh`, not from disk, and wrap any literal `{{` or `{%` in `{% raw %}`.
 - `test_page_meta.py` checks every `omscs/*/*.html` for one non-empty description, a canonical clean URL and matching preview tags.
 - Every course uses the same toolkit and styles in `shared/`, so a change there shows up on every page of every course. Check all four courses, not just the one you are working on.
 - These guide files are excluded from the Jekyll build in `_config.yml`. Keep new guide files on that list so they are not published.
