@@ -194,7 +194,7 @@ F['training/parameter-update-and-the-learning-rate'] = figure('gd', 540, 262, 'A
 
 # Recap and the multi-label problem
 xs = [90, 170, 250, 410]
-b = circle(250, 40, 18, 'b') + text(278, 34, 'one head: +1 or −1', 't-m', 12, anchor='start')
+b = circle(250, 40, 18, 'b') + text(278, 34, 'one sigmoid head: +1 or 0', 't-m', 12, anchor='start')
 b += arrow([(250, 22), (250, 4)], 'n', 1.3)
 b += connect(xs, 150, [250], 40, 16, 18, 'ln s-n', 1.4, head=5)
 for x, t in ((150, 92), (198, 98), (236, 104), (342, 92)):
@@ -204,7 +204,7 @@ for x, l in zip(xs, ['1', '2', '3', 'd']):
     b += arrow([(x, 186), (x, 167)], 'n', 1.3) + text(x, 200, f'ϕ_{{{l}}}', 't-n', 14, math=True)
 b += box(470, 20, 150, 56, 'b b-w', 4)
 b += text(545, 36, 'ϕ_{clumsy}(x) = 1', 't-n', 13.5, math=True) + text(545, 60, 'ϕ_{mission}(x) = 0', 't-n', 13.5, math=True)
-F['multinomial-logistic-classification/recap-and-the-multi-label-problem'] = figure('head1', 640, 216, 'Binary logistic regression has a single output head fed by phi 1 to phi d through weights theta 1 to theta d. It can only separate two labels, plus 1 and minus 1. Example feature values: phi clumsy of x equals 1, phi mission of x equals 0.',
+F['multinomial-logistic-classification/recap-and-the-multi-label-problem'] = figure('head1', 640, 216, 'Binary logistic regression has a single output head fed by phi 1 to phi d through weights theta 1 to theta d. It can only separate two labels, plus 1 and 0, since the sigmoid outputs a value between 0 and 1. Example feature values: phi clumsy of x equals 1, phi mission of x equals 0.',
                 'Binary classification has one output head, so it can only tell two labels apart.', b, 520)
 
 # One head per label
