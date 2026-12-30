@@ -37,6 +37,9 @@ This course differs from the others: it is a written companion to the videos, wi
 - The lesson header has a `p.src` "Lectures" line with the lecturer, the number of videos and their total length.
   `_scripts/omscs_notes/test_nlp_lectures.py` checks the count and total against the `.srcl` links.
 - Math is written in TeX between `\(` and `\)` and rendered by KaTeX, loaded from jsDelivr on every page.
+- A worked example that goes beyond the lecture goes in a `<details class="xmp" open>` box under the bullets it explains, with "(not from the lecture)" in its `summary` and the body in `<div class="wkb">`, as in 3g.
+  Never use `details.wk` for it: the toolkit treats that as a step-through walkthrough and expects its step controls.
+  Keep its math inline where you can, since display equations get cut off at phone width.
 
 ## Figures
 
