@@ -380,3 +380,14 @@ sub,sup{font-size:.82em;line-height:0}.ss{display:inline-flex;flex-direction:col
 .top .bc,.crs{flex-shrink:0}
 @media(max-width:600px){.crs-m{min-width:0;width:calc(100vw - 24px);max-width:340px}.crs-m a{white-space:normal}}
 @media(max-width:420px){.top .bc:has(+.crs){display:none}}
+/* .algo: pseudocode laid out line by line, indented by --i, with a note beside each line */
+.algo{margin:10px 0 18px;border:1px solid var(--edge);border-radius:12px;background:var(--panel);padding:10px 14px 8px;overflow-x:auto}
+.algo-h{font:600 13px/1.4 'JetBrains Mono',monospace;color:var(--mute);margin-bottom:6px}
+.txt .algo ol{list-style:none;margin:0;padding:0;counter-reset:ln}
+.txt .algo li{display:grid;grid-template-columns:1.6em minmax(max-content,1.1fr) minmax(14em,1fr);gap:2px 16px;align-items:baseline;margin:0;padding:5px 0;border-top:1px solid var(--line);counter-increment:ln}
+.txt .algo li:first-child{border-top:0}
+.algo li::before{content:counter(ln);font:12px 'JetBrains Mono',monospace;color:var(--mute);text-align:right}
+.algo .c{padding-left:calc(var(--i,0) * 1.5em);white-space:nowrap}
+.algo .c b{font:600 .9em 'JetBrains Mono',monospace;color:var(--blue)}
+.algo .g{font-size:14px;color:var(--mute)}
+@media(max-width:700px){.txt .algo li{grid-template-columns:1.4em 1fr;gap:2px 10px}.algo .c{padding-left:calc(var(--i,0) * .8em);font-size:.94em}.algo .g{grid-column:2;padding-left:calc(var(--i,0) * .8em)}}
