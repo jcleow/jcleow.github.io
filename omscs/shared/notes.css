@@ -280,13 +280,14 @@ details.labx:not([open])>summary::before{transform:rotate(-90deg)}
 details.labx .lk{font-size:11px;padding:1px 7px;border-radius:6px;background:var(--sage);color:var(--sageink);border:1px solid var(--ink)}
 details.labx>.lab{margin:0;border:0;border-radius:0 0 12px 12px}
 /* animated walkthroughs */
-details.wk{margin:20px 0 22px;border:1px solid var(--edge);border-radius:12px;background:var(--panel)}
-details.wk>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:14px}
-details.wk>summary::-webkit-details-marker{display:none}
-details.wk>summary::before{content:"▾";color:var(--mute);transition:transform .15s}
-details.wk:not([open])>summary::before{transform:rotate(-90deg)}
+/* details.xmp: a worked example in the same box as a walkthrough, without its steps */
+details.wk,details.xmp{margin:20px 0 22px;border:1px solid var(--edge);border-radius:12px;background:var(--panel)}
+details.wk>summary,details.xmp>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:14px}
+details.wk>summary::-webkit-details-marker,details.xmp>summary::-webkit-details-marker{display:none}
+details.wk>summary::before,details.xmp>summary::before{content:"▾";color:var(--mute);transition:transform .15s}
+details.wk:not([open])>summary::before,details.xmp:not([open])>summary::before{transform:rotate(-90deg)}
 details.wk .lk{font-size:11px;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--teal) 18%,var(--panel));color:var(--teal);border:1px solid var(--teal)}
-details.wk .wkb{padding:0 14px 10px}
+details.wk .wkb,details.xmp .wkb{padding:0 14px 10px}
 details.wk .dia{margin:4px 0 8px}
 .wkc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
 .wkc .wpos{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mute);margin-left:auto}
@@ -312,7 +313,7 @@ details.wk .dia{margin:4px 0 8px}
 .srcl .nbtn .nl,.srcl .nbtn .ar{display:inline}
 .dia svg.act g.e-text[data-s]:not(.hot){opacity:.25}
 /* keep visuals at a comfortable size on wide screens */
-details.labx,details.wk{max-width:920px;margin-left:auto;margin-right:auto}
+details.labx,details.wk,details.xmp{max-width:920px;margin-left:auto;margin-right:auto}
 .txt>figure.dia{max-width:920px;margin-left:auto;margin-right:auto}
 .ch h2.pph{font-size:28px}
 .sc button:disabled,.wkc button:disabled{opacity:.38;cursor:default;pointer-events:none}
