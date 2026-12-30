@@ -9,9 +9,9 @@ This file lists what each one needs from a page, and where its tests are.
 | `notes-annotate.js` | Highlights and notes, stored per course and re-anchored by their text when the page changes. | `data-course`. Load it after `notes-sidebar.js`. | `_scripts/omscs_notes/notes_annotate.test.mjs` |
 | `notes-export.js` | Saves a course's highlights, notes, stars and progress as Markdown or a JSON backup. | `FLAT`, `SITE_TITLE`, `data-course`. Load it after `notes-sidebar.js`. | `_scripts/omscs_notes/notes_export.test.mjs` |
 | `notes-search.js` | The "Search topics" palette. Loads MiniSearch and the course's `search.js` the first time it opens. | `data-placeholder` with example search terms for the course. | `_scripts/omscs_search/notes_search.test.mjs` |
-| `notes-core.js` | The canvas toolkit `K` (`K.steps`, `K.lab`, drawing primitives, palette), the theme toggle, lab placement and page layout. Used by CN, DC and NLP; AOS still has its own copy in `notes.js`. | `course-data.js` (`FLAT`, `SITE_TITLE`, `THEME_KEY`) and `PLACE`, loaded before it. | Every lab frame and every page screenshot must stay identical. |
-| `notes.css` | Styles for the lesson pages. Used by CN, DC and NLP; AOS still has its own copy. | | |
-| `notes-kit.js` | Drawing helpers shared across courses: `pr`, `scale`, `chip`, `B` and the `seq` message-sequence chart, as `NOTES_KIT`. | `K`: load it after `notes-core.js` (or the course's `notes.js` in AOS) and before the lesson scripts. A lesson imports what it uses with `const {pr,scale,chip,B,seq}=NOTES_KIT;`. | No unit tests yet. Changes must keep every lab frame identical. |
+| `notes-core.js` | The canvas toolkit `K` (`K.steps`, `K.lab`, drawing primitives, palette), the theme toggle, lab placement and page layout. Used by every course. | `course-data.js` (`FLAT`, `SITE_TITLE`, `THEME_KEY`) and `PLACE`, loaded before it. | Every lab frame and every page screenshot must stay identical. |
+| `notes.css` | Styles for the lesson pages. Used by every course. | | |
+| `notes-kit.js` | Drawing helpers shared across courses: `pr`, `scale`, `chip`, `B` and the `seq` message-sequence chart, as `NOTES_KIT`. | `K`: load it after `notes-core.js` and before the lesson scripts. A lesson imports what it uses with `const {pr,scale,chip,B,seq}=NOTES_KIT;`. | No unit tests yet. Changes must keep every lab frame identical. |
 | `minisearch.min.js` | Vendored MiniSearch 7.3.0 (MIT). Never edit it. | Loaded by `notes-search.js`, not by pages. | |
 
 ## Rules
