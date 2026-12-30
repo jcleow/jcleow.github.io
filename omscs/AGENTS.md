@@ -85,6 +85,10 @@ These touch many files because the sidebar is copied into every page of a course
 
 After either change, commit through the pre-commit hook so `search.js` is rebuilt.
 
+**Add a course**
+
+Create the course folder by following an existing one, list it in `omscs/index.md`, and add it to `COURSES` in `shared/notes-courses.js` in the same order, so the header menu offers it. The course test checks that the two lists match.
+
 ## Checks before committing
 
 ```sh
