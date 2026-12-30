@@ -2,7 +2,7 @@
  *
  * Shows one subsection at a time and routes #section/subsection links, fills the previous and next cards,
  * lets the reader star papers and mark sections, papers and lessons as completed, and shows the lesson header
- * only on the first section of each paper. Stars and marks live in this browser's localStorage, one list per course.
+ * only on the first section of each paper. It also blocks the browser's Save Page shortcut. Stars and marks live in this browser's localStorage, one list per course.
  *
  * Include on a lesson page, after the page's own scripts, with:
  *   <script defer src="../shared/notes-sidebar.js" data-course="dc" data-unit="paper"></script>
@@ -26,8 +26,13 @@
   /* the same anchor rule as slugify() in build_search_index.py and the search palette */
   const slugOf = t => t.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
-  root.NOTES_SIDEBAR_CORE = { storeKeys, toggle, toggleAll, tally, unitLabel, sectionLabel, slugOf };
+  /* Cmd+S on a Mac, Ctrl+S elsewhere, and Save As with Shift: saving the page gives a broken copy of it */
+  const isSaveShortcut = e => !!(e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 's';
+
+  root.NOTES_SIDEBAR_CORE = { storeKeys, toggle, toggleAll, tally, unitLabel, sectionLabel, slugOf, isSaveShortcut };
   if (typeof document === 'undefined') return;
+
+  addEventListener('keydown', e => { if (isSaveShortcut(e)) e.preventDefault(); });
 
   /* ---------- the sidebar ---------- */
 

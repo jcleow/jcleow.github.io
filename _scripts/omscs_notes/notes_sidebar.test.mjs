@@ -93,3 +93,36 @@ test('section slugs match the page router and the search index', () => {
   // Assert
   assert.equal(slug, 'cafe-why-lamport-clocks-aren-t-enough');
 });
+
+test('the save shortcut is caught on Mac and Windows, with or without Shift', () => {
+  // Arrange
+  const presses = [
+    { key: 's', metaKey: true },
+    { key: 's', ctrlKey: true },
+    { key: 'S', metaKey: true, shiftKey: true },
+    { key: 'S', ctrlKey: true, shiftKey: true },
+  ];
+
+  // Act
+  const caught = presses.map(core.isSaveShortcut);
+
+  // Assert
+  assert.deepEqual(caught, [true, true, true, true]);
+});
+
+test('other key presses pass through to the browser', () => {
+  // Arrange
+  const presses = [
+    { key: 's' },
+    { key: 's', shiftKey: true },
+    { key: 's', metaKey: true, altKey: true },
+    { key: 'k', metaKey: true },
+    { key: 'a', ctrlKey: true },
+  ];
+
+  // Act
+  const caught = presses.map(core.isSaveShortcut);
+
+  // Assert
+  assert.deepEqual(caught, [false, false, false, false, false]);
+});
