@@ -380,3 +380,101 @@ test('a leftover piece shorter than two characters is dropped', () => {
   // Assert
   assert.deepEqual(plain(changes), [{ id: 'old', pieces: [] }]);
 });
+
+/* ---------- math: any part of a formula can be highlighted, and is painted as smooth bands ---------- */
+
+const MATH = [{ start: 10, end: 20 }, { start: 30, end: 45 }];
+
+test('a highlight is split into plain text parts and the parts of each formula it covers', () => {
+  // Arrange
+  const [start, end] = [5, 35];
+
+  // Act
+  const parts = core.splitAtMath(start, end, MATH);
+
+  // Assert
+  assert.deepEqual(plain(parts), { text: [{ start: 5, end: 10 }, { start: 20, end: 30 }], math: [{ i: 0, start: 10, end: 20 }, { i: 1, start: 30, end: 35 }] });
+});
+
+test('a highlight inside a formula keeps exactly the selected part of it', () => {
+  // Arrange
+  const [start, end] = [12, 17];
+
+  // Act
+  const parts = core.splitAtMath(start, end, MATH);
+
+  // Assert
+  assert.deepEqual(plain(parts), { text: [], math: [{ i: 0, start: 12, end: 17 }] });
+});
+
+test('a highlight that only touches the edge of a formula leaves the formula out', () => {
+  // Arrange
+  const [start, end] = [20, 30];
+
+  // Act
+  const parts = core.splitAtMath(start, end, MATH);
+
+  // Assert
+  assert.deepEqual(plain(parts), { text: [{ start: 20, end: 30 }], math: [] });
+});
+
+const box = (left, right, top, bottom) => ({ left, right, top, bottom });
+
+test('the selected glyphs of a formula become one band from the first to the last, as tall as its line', () => {
+  // Arrange
+  const lines = [box(0, 140, 10, 30)];
+  const glyphs = [box(20, 30, 14, 26), box(50, 70, 12, 28), box(100, 110, 14, 26)];
+
+  // Act
+  const bands = core.bands(glyphs, lines);
+
+  // Assert
+  assert.deepEqual(plain(bands), [box(20, 110, 10, 30)]);
+});
+
+test('a band grows only where a glyph sticks out of the line, as a limit above a sum does', () => {
+  // Arrange
+  const lines = [box(0, 140, 10, 30)];
+  const glyphs = [box(20, 30, 14, 26), box(50, 60, 0, 8), box(48, 72, 8, 34)];
+
+  // Act
+  const bands = core.bands(glyphs, lines);
+
+  // Assert
+  assert.deepEqual(plain(bands), [box(20, 72, 0, 30)]);
+});
+
+test('a glyph box only slightly taller than the line, from the math font, does not grow the band', () => {
+  // Arrange
+  const lines = [box(0, 140, 10, 30)];
+  const glyphs = [box(20, 30, 8, 33), box(40, 60, 9, 32)];
+
+  // Act
+  const bands = core.bands(glyphs, lines);
+
+  // Assert
+  assert.deepEqual(plain(bands), [box(20, 60, 10, 30)]);
+});
+
+test('glyphs of an inline formula wrapped onto two lines make one band per line', () => {
+  // Arrange
+  const rows = [box(300, 400, 100, 120), box(0, 80, 130, 150)];
+  const glyphs = [box(320, 330, 104, 116), box(380, 395, 104, 116), box(5, 20, 134, 146)];
+
+  // Act
+  const bands = core.bands(glyphs, rows);
+
+  // Assert
+  assert.deepEqual(plain(bands), [box(320, 395, 100, 120), box(5, 20, 130, 150)]);
+});
+
+test('no glyphs make no bands', () => {
+  // Arrange
+  const rows = [box(0, 40, 10, 30)];
+
+  // Act
+  const bands = core.bands([], rows);
+
+  // Assert
+  assert.deepEqual(plain(bands), []);
+});
