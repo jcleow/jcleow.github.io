@@ -343,3 +343,22 @@ sub,sup{font-size:.82em;line-height:0}.ss{display:inline-flex;flex-direction:col
 
 .fd li:has(>.fd.opt)::before{top:17px}.fd.opt>.fh{font-size:13px;font-weight:600;padding:6px 38px 6px 8px;gap:8px;color:var(--mute)}.fd.opt>.fh .fic{width:16px;height:13px}.fd.opt>ul{margin:2px 0 6px 12px}
 
+
+/* course switcher in the header breadcrumb (shared/notes-courses.js) */
+.crs{position:relative;display:inline-flex}
+.crs-b{display:inline-flex;align-items:center;gap:5px;min-height:0;margin:0 -6px;padding:3px 6px;border:0;border-radius:6px;background:none;font-size:inherit;font-weight:700;color:var(--ink);cursor:pointer}
+.crs-b:hover,.crs-b[aria-expanded="true"]{background:var(--card)}
+.crs-b svg{color:var(--mute);transition:transform .15s}
+.crs-b[aria-expanded="true"] svg{transform:rotate(180deg)}
+.crs-m{position:absolute;top:calc(100% + 10px);left:-10px;z-index:70;min-width:300px;margin:0;padding:6px;list-style:none;background:var(--panel);border:1.5px solid var(--edge);border-radius:12px;box-shadow:0 12px 32px rgba(20,16,12,.18)}
+.crs-m[hidden]{display:none}
+.crs-m a{display:flex;align-items:baseline;gap:12px;padding:9px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px;white-space:nowrap}
+.crs-m a:hover,.crs-m a:focus-visible{background:var(--card);outline:none}
+.crs-m a[aria-current]{background:var(--sage);color:var(--sageink)}
+.crs-m b{min-width:38px;font-family:'JetBrains Mono',monospace}
+.crs-m span{opacity:.85}
+.crs-all{margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+.crs-all a{color:var(--mute);font-size:13px}
+.top .bc,.crs{flex-shrink:0}
+@media(max-width:600px){.crs-m{min-width:0;width:calc(100vw - 24px);max-width:340px}.crs-m a{white-space:normal}}
+@media(max-width:420px){.top .bc:has(+.crs){display:none}}

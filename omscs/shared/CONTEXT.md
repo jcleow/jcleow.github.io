@@ -12,6 +12,7 @@ This file lists what each one needs from a page, and where its tests are.
 | `notes-core.js` | The canvas toolkit `K` (`K.steps`, `K.lab`, drawing primitives, palette), the theme toggle, lab placement and page layout. Used by every course. | `course-data.js` (`FLAT`, `SITE_TITLE`, `THEME_KEY`) and `PLACE`, loaded before it. | Every lab frame and every page screenshot must stay identical. |
 | `notes.css` | Styles for the lesson pages. Used by every course. | | |
 | `notes-kit.js` | Drawing helpers shared across courses: `pr`, `scale`, `chip`, `B` and the `seq` message-sequence chart, as `NOTES_KIT`. | `K`: load it after `notes-core.js` and before the lesson scripts. A lesson imports what it uses with `const {pr,scale,chip,B,seq}=NOTES_KIT;`. | No unit tests yet. Changes must keep every lab frame identical. |
+| `notes-courses.js` | Turns the course name in the header breadcrumb into a menu of every course, plus a link to the OMSCS index. On screens narrower than 420 px it replaces the "OMSCS /" part. | `PAGE_EXT` (from the clean-URL script) and `data-course` on its tag. The list of courses lives in its `COURSES` array, in the order of `omscs/index.md`. | `_scripts/omscs_notes/notes_courses.test.mjs` |
 | `minisearch.min.js` | Vendored MiniSearch 7.3.0 (MIT). Never edit it. | Loaded by `notes-search.js`, not by pages. | |
 
 ## Rules
