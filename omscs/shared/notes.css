@@ -327,7 +327,7 @@ section.ch h2,.syn h2,.ch h2.pph{font-size:clamp(22px,2.4vw,28px)}
 .fbd .fbdw{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px 14px}
 .fbd .fbde{overflow-x:auto;overflow-y:hidden}.fbd .fbde .katex-display{margin:6px 0 2px}
 .txt .fbd ul.fbdl{list-style:none;margin:34px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:flex-start}
-.fbd.nolines ul.fbdl{margin-top:12px}
+.fbd.nolines ul.fbdl{margin-top:12px}.txt .fbd .fbdl li:only-child{flex-basis:380px}
 .txt .fbd .fbdl li{margin:0;flex:0 1 190px;min-width:120px;padding:7px 10px;border:1.5px solid var(--edge);border-radius:8px;background:var(--card);font-size:13px;line-height:1.4;text-align:center;color:var(--ink)}
 .fbd .fbds{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.fbd .fbds line{stroke-width:1.5}
 .fbd .fp-n{color:var(--ink)}.fbd .fp-b{color:var(--blue)}.fbd .fp-t{color:var(--teal)}.fbd .fp-g{color:var(--gold)}.fbd .fp-r{color:var(--red)}.fbd .fp-v{color:var(--violet)}
