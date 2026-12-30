@@ -58,6 +58,9 @@ A text-only extraction drops them, which is how the first pages ended up with no
 - Put the figure under the `h4` whose timestamp it belongs to, after that heading's bullets, with a `figcaption` and an `aria-label` that says what it shows.
 - Keep each figure's labels and numbers exactly as on the slide.
   Leave out the lecturer's hand-drawn annotations.
+- A slide that labels the parts of a formula with typed callouts becomes a `figure.fbd` breakdown, as in 3j, with the callouts' wording as on the slide.
+  Wrap each part in `\htmlClass{fp-b}{…}` and give its callout the same colour letter in `data-fp`; `shared/notes-formula.js` draws the leader lines.
+  Write breakdowns by hand in the page, never as `figure.dia`: the figure build replaces every `figure.dia` on a page that has a figure module.
 
 ## Page specifics
 
