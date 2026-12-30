@@ -31,7 +31,8 @@ Worked examples use the numbers from the lecture slides.
 - Every section opens with an intuition box and ends with a checkpoint.
 - Under each `h4`, text mixes short paragraphs with bullet and numbered lists.
 - About half of the sections (54 of 104) have a lab.
-- Labs are built with the CN lab kit at the end of `notes.js`: `NET` (boxes, links, numbered messages, tables), `SEQ` (time runs down), `PLOT` (curves), and the helpers `chip`, `tw`, `tone` and `drawn`. A lesson script imports them with `const {TN,tone,tw,chip,drawn,NET,SEQ,PLOT}=CN_KIT;`. Never copy the kit into a page.
+- The pages use the shared toolkit and styles (`../shared/notes-core.js`, `../shared/notes.css`). `notes.js` holds only the CN lab kit.
+- Labs are built with the CN lab kit in `notes.js`: `NET` (boxes, links, numbered messages, tables), `SEQ` (time runs down), `PLOT` (curves), and the helpers `chip`, `tw`, `tone` and `drawn`. A lesson script imports them with `const {TN,tone,tw,chip,drawn,NET,SEQ,PLOT}=CN_KIT;`. Never copy the kit into a page.
 
 ## Page specifics
 
