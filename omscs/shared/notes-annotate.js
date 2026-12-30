@@ -8,8 +8,10 @@
  * Select text to highlight it in one of four colors or to add a note; click a highlight to change its color,
  * edit its note or delete it. A new highlight paints over the ones it overlaps, so highlights never stack.
  * Highlights live in this browser's localStorage, one list per course, and are
- * drawn with the CSS Custom Highlight API, so the page's HTML is never changed. They are offered only with a
- * mouse or trackpad, in browsers that have that API.
+ * drawn with the CSS Custom Highlight API, so the page's HTML is never changed. Rendered math is the exception:
+ * a formula is highlighted whole, tinted through a data-nhl attribute on KaTeX's generated output, because the
+ * Highlight API paints each of its glyph boxes separately. They are offered only with a mouse or trackpad, in
+ * browsers that have that API.
  *
  * Include on a lesson page, after notes-sidebar.js, with:
  *   <script defer src="../shared/notes-annotate.js" data-course="dc"></script>
@@ -180,7 +182,31 @@
       .map(p => ({ id: p.id, pieces: [...piece(p.start, Math.min(p.end, start)), ...piece(Math.max(p.start, end), p.end)] }));
   }
 
-  root.NOTES_ANNOTATE_CORE = { CONTEXT, storeKey, buildText, describe, approxSearch, locate, hitTest, overwrite };
+  /* Rendered math is highlighted whole: a formula is many tiny glyph boxes, so highlighting part of one, or its
+   * glyphs one by one, looks broken. spans are the formulas' places in the text, sorted and not overlapping. */
+  function snapToMath(start, end, spans) {
+    for (const m of spans) {
+      if (m.start < start && start < m.end) start = m.start;
+      if (m.start < end && end < m.end) end = m.end;
+    }
+    return { start, end };
+  }
+
+  /* the plain text parts of a highlight, and the indexes of the formulas it covers, which are painted separately */
+  function splitAtMath(start, end, spans) {
+    const text = [], math = [];
+    let at = start;
+    spans.forEach((m, i) => {
+      if (m.end <= start || m.start >= end) return;
+      if (m.start > at) text.push({ start: at, end: m.start });
+      math.push(i);
+      at = Math.max(at, m.end);
+    });
+    if (at < end) text.push({ start: at, end });
+    return { text, math };
+  }
+
+  root.NOTES_ANNOTATE_CORE = { CONTEXT, storeKey, buildText, describe, approxSearch, locate, hitTest, overwrite, snapToMath, splitAtMath };
   if (typeof document === 'undefined') return;
 
   /* ---------- highlighting on the page ---------- */
@@ -201,13 +227,17 @@
     blue: tint('rgba(110, 160, 235, .34)', 'rgba(118, 160, 232, .36)'),
     pink: tint('rgba(236, 120, 160, .32)', 'rgba(236, 133, 170, .34)'),
   };
-  const hl = (theme, sel) => COLORS.map(([c]) => `${sel}::highlight(nhl-${c}){background-color:${TINT[c][theme]}}`).join('');
+  const hl = (theme, sel) => COLORS.map(([c]) => `${sel}::highlight(nhl-${c}),${sel} [data-nhl=${c}]{background-color:${TINT[c][theme]}}`).join('');
   const style = document.createElement('style');
   style.textContent = `
 ${hl('light', ':root')}
 @media (prefers-color-scheme:dark){${hl('dark', ':root:not([data-theme=light])')}}
 ${hl('dark', ':root[data-theme=dark]')}
 ::highlight(nhl-note){text-decoration:underline dotted 1.5px;text-underline-offset:3px}
+[data-nhl]{border-radius:4px;margin:0 -3px;padding:0 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone;cursor:pointer}
+.katex-display [data-nhl]{width:fit-content;margin:-5px -6px;padding:5px 6px;border-radius:6px}
+[data-nhl-note]{background-image:radial-gradient(circle,currentColor .8px,transparent 1.1px);background-size:4px 3px;background-repeat:repeat-x;background-position:0 100%}
+[data-nhl-focus]{box-shadow:inset 0 -2px 0 currentColor}
 ::highlight(nhl-focus){text-decoration:underline solid 2px;text-underline-offset:3px}
 .nhl{position:absolute;z-index:70;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06),0 14px 36px -8px rgba(0,0,0,.3);font:400 13px/1.4 Inter,system-ui,sans-serif}
 .nhl[hidden]{display:none}
@@ -247,7 +277,17 @@ ${hl('dark', ':root[data-theme=dark]')}
       const nodes = [], chunks = [];
       const w = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT, { acceptNode: t => t.parentElement.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
       while (w.nextNode()) { nodes.push(w.currentNode); chunks.push({ data: w.currentNode.data, block: w.currentNode.parentElement.closest(BLOCK) }); }
-      return { sec, nodes, ...buildText(chunks), t: null };
+      const m = { sec, nodes, ...buildText(chunks), t: null };
+      /* each rendered formula's place in the text, and the element its highlight is painted on: KaTeX's visible
+       * glyphs, not the hidden MathML copy beside them, which a selection made inside the formula leaves out */
+      m.math = [];
+      nodes.forEach((n, i) => {
+        const el = n.parentElement.closest('.katex-html'); if (!el) return;
+        const last = m.math[m.math.length - 1];
+        if (last && last.el === el) last.end = m.toIndex(i, n.length);
+        else m.math.push({ el, start: m.toIndex(i, 0), end: m.toIndex(i, n.length) });
+      });
+      return m;
     }
     const rebuild = () => { maps = new Map(secs.map(s => [s.id, mapOf(s)])); };
     const textOf = m => m.text;
@@ -276,16 +316,30 @@ ${hl('dark', ':root[data-theme=dark]')}
         if (!at) for (const [id, o] of maps) if (id !== h.sec && (at = locate(textOf(o), h, { fuzzy: false }))) { m = o; break; }
         if (!at) continue;
         if (m.sec.id !== h.sec || at.start !== h.start || at.end !== h.end) { Object.assign(h, { sec: m.sec.id }, describe(textOf(m), at.start, at.end)); moved = true; }
-        placed.push({ id: h.id, sec: h.sec, start: at.start, end: at.end, h, range: rangeOf(m, at.start, at.end) });
+        const parts = splitAtMath(at.start, at.end, m.math);
+        placed.push({ id: h.id, sec: h.sec, start: at.start, end: at.end, h, range: rangeOf(m, at.start, at.end),
+          text: parts.text.map(t => rangeOf(m, t.start, t.end)), math: parts.math.map(i => m.math[i].el) });
       }
       if (moved) save();
       draw();
     }
+    /* plain text is drawn with the Highlight API; a formula is tinted as one block through attributes on KaTeX's output */
+    let tinted = [];
     function draw() {
-      for (const [c] of COLORS) CSS.highlights.set('nhl-' + c, new Highlight(...placed.filter(p => (p.h.color || 'yellow') === c).map(p => p.range)));
-      CSS.highlights.set('nhl-note', new Highlight(...placed.filter(p => p.h.note && p.h.note.trim()).map(p => p.range)));
+      const ranges = list => list.flatMap(p => p.text);
+      const noted = placed.filter(p => p.h.note && p.h.note.trim());
+      for (const [c] of COLORS) CSS.highlights.set('nhl-' + c, new Highlight(...ranges(placed.filter(p => (p.h.color || 'yellow') === c))));
+      CSS.highlights.set('nhl-note', new Highlight(...ranges(noted)));
       const f = placed.find(p => p.id === open);
-      CSS.highlights.set('nhl-focus', f ? new Highlight(f.range) : new Highlight());
+      CSS.highlights.set('nhl-focus', f ? new Highlight(...f.text) : new Highlight());
+      for (const el of tinted) el.removeAttribute('data-nhl'), el.removeAttribute('data-nhl-note'), el.removeAttribute('data-nhl-focus');
+      tinted = [];
+      for (const p of placed) for (const el of p.math) {
+        el.setAttribute('data-nhl', p.h.color || 'yellow');
+        if (noted.includes(p)) el.setAttribute('data-nhl-note', '');
+        if (p === f) el.setAttribute('data-nhl-focus', '');
+        tinted.push(el);
+      }
     }
 
     /* the floating toolbar: colors and Note for a new selection; colors, delete and the note for a highlight */
@@ -397,6 +451,7 @@ ${hl('dark', ':root[data-theme=dark]')}
       let start = indexOf(m, r.startContainer, r.startOffset, 'start'), end = indexOf(m, r.endContainer, r.endOffset, 'end');
       while (start < end && m.text[start] === ' ') start++;
       while (end > start && m.text[end - 1] === ' ') end--;
+      ({ start, end } = snapToMath(start, end, m.math));
       if (end - start < 2) return false;
       const rects = [...rangeOf(m, start, end).getClientRects()].filter(x => x.width && x.height);
       if (!rects.length) return false;
@@ -426,8 +481,9 @@ ${hl('dark', ':root[data-theme=dark]')}
         if (onSelect()) return;
         if (!getSelection().isCollapsed) return hide();
         if (e.target.closest('a, button, summary, input, textarea, label, select')) return hide();
-        const c = charAt(e.clientX, e.clientY);
-        const p = c && hitTest(placed.filter(q => q.sec === c.sec), c.i);
+        const k = e.target.closest('[data-nhl]');
+        const c = !k && charAt(e.clientX, e.clientY);
+        const p = k ? placed.find(q => q.math.includes(k)) : c && hitTest(placed.filter(q => q.sec === c.sec), c.i);
         if (p) showEdit(p, false); else hide();
       });
     });
