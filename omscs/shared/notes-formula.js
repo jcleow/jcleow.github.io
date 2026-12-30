@@ -9,6 +9,8 @@
  *   <ul class="fbdl"><li data-fp="b">For all data in training set</li> …</ul>
  *   </div><figcaption>…</figcaption></figure>
  *
+ * data-align="end" on the figure lines the callouts up on the right, for a formula whose parts all sit at its end.
+ *
  * The callouts are laid out left to right in the order of their parts, so leader lines never cross. Lines are drawn
  * only while the callouts fit on one line and the formula fits its box; otherwise the colours alone pair them up.
  *
@@ -20,16 +22,18 @@
 
   /* ---------- pure logic, also exercised by _scripts/omscs_notes/notes_formula.test.mjs ---------- */
 
-  const GAP = 3;
+  const GAP = 3, INSET = 14;
   const centre = r => r.left + r.width / 2;
   /* the callout keys, left to right by the centre of their part; a key without a part goes last */
   const order = (keys, parts) => [...keys].sort((a, b) => (parts[a] ? centre(parts[a]) : Infinity) - (parts[b] ? centre(parts[b]) : Infinity));
   /* callouts that all start on the same line, so a line from each part reaches its callout without crossing another */
   const oneRow = notes => notes.length > 0 && notes.every(n => Math.abs(n.top - notes[0].top) < 2);
-  /* from just under the middle of the part to the middle of the callout's top edge, in the figure's coordinates */
+  /* from just under the middle of the part to the nearest point of the callout's top edge, kept clear of its
+   * rounded corners, in the figure's coordinates: a part above its callout gets a straight drop that cannot cut
+   * through the formula, and callouts in part order still keep lines from crossing */
   const leader = (part, note, origin) => ({
     x1: centre(part) - origin.left, y1: part.bottom - origin.top + GAP,
-    x2: centre(note) - origin.left, y2: note.top - origin.top,
+    x2: Math.min(Math.max(centre(part), note.left + INSET), note.right - INSET) - origin.left, y2: note.top - origin.top,
   });
 
   root.NOTES_FORMULA_CORE = { order, oneRow, leader };
