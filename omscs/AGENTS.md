@@ -16,7 +16,7 @@ It holds the facts about that folder that the code does not make obvious.
 | `aos/`, `cn/`, `dc/`, `nlp/` | One folder per course. See each folder's `CONTEXT.md`. |
 | `<course>/l02.html`, `m01.html`, … | Lesson pages. Their paths are their public URLs. |
 | `<course>/course-data.js` | `FLAT`, the ordered list of every section in the course, plus `SITE_TITLE` and `THEME_KEY`. |
-| `<course>/notes.css`, `notes.js` | The course's styles and the canvas toolkit `K`, with page layout and navigation. |
+| `<course>/notes.css`, `notes.js` | In AOS and CN: the course's own copy of the styles and the toolkit `K`, still to be merged into `shared/`. In DC: `notes.js` is only the DC lab kit. NLP has neither. |
 | `<course>/search.js` | The search index. Generated, never edit by hand. |
 | `<course>/index.md`, `overview.md` | Redirects to the first lesson. |
 | `<course>/credits.html` | Paper and author credits (not in NLP). |
@@ -27,11 +27,11 @@ Build and test scripts live outside this folder, in `_scripts/omscs_notes/` and 
 
 In order:
 
-1. Head: `<title>`, `meta name="description"`, a canonical link to the clean URL without `.html`, Open Graph tags, fonts, the theme bootstrap script, `notes.css`, an optional `<style>` for that page only, and the clean-URL script that defines `PAGE_EXT`.
+1. Head: `<title>`, `meta name="description"`, a canonical link to the clean URL without `.html`, Open Graph tags, fonts, the theme bootstrap script, the styles (`../shared/notes.css`, or the course's `notes.css` in AOS and CN), an optional `<style>` for that page only, and the clean-URL script that defines `PAGE_EXT`.
 2. `<body data-lesson="l10">`, then the header bar and `<aside class="side">` with the whole course tree.
 3. `<div class="lhead">`: the lesson number and module, title and lede, and in some courses a `p.src` line naming the sources.
 4. `<main>`: one `<section class="ch" id="a" data-nav="CODE · Name">` per section, then `<section class="syn" id="syn">` (summary table) and `<section class="ch" id="papers">` (required papers).
-5. Scripts: `course-data.js`, an inline `const PLACE={…}`, `notes.js`, one or more inline `<script>{ … }</script>` blocks with the page's animations, then the deferred scripts from `../shared/`.
+5. Scripts: `course-data.js`, an inline `const PLACE={…}`, the toolkit `K` (`../shared/notes-core.js`, or the course's `notes.js` in AOS and CN), the course's lab kit if it has one, `../shared/notes-kit.js` if the page uses it, one or more inline `<script>{ … }</script>` blocks with the page's animations, then the deferred scripts from `../shared/`.
 
 A section looks like this (this one is from DC; the parts inside `.txt` vary by course):
 
@@ -50,10 +50,10 @@ A section looks like this (this one is from DC; the parts inside `.txt` vary by 
 ```
 
 - Section ids are single letters in page order, and the sidebar link, `FLAT` entry and anchor all derive from them.
-- At load time, `notes.js` moves each `.lab` to the end of the `h4` block named for it in `PLACE`, or the closest matching heading if it has no entry. Anchor a lab to an `h4` that is not the last one in its section, or the lab lands after the checkpoint.
+- At load time, the toolkit moves each `.lab` to the end of the `h4` block named for it in `PLACE`, or the closest matching heading if it has no entry. Anchor a lab to an `h4` that is not the last one in its section, or the lab lands after the checkpoint.
 - A lab with `<div class="tabs" data-k="k">` buttons becomes one copy per tab, with ids `wcausal-ev`, `wcausal-cops` and so on. `PLACE` needs an entry for each copy.
 - Animations use the toolkit: `K.steps(id, {build, draw})` for step-through labs and `K.lab(id, {draw})` for slider-driven ones.
-- Before writing a drawing helper, look for it in `../shared/notes-kit.js` (`NOTES_KIT`, shared by every course) and in the course's kit at the end of `notes.js`. Never copy a helper into a page; add it to a kit.
+- Before writing a drawing helper, look for it in `../shared/notes-kit.js` (`NOTES_KIT`, shared by every course) and in the course's own kit (`DC_KIT` in `dc/notes.js`, `CN_KIT` at the end of `cn/notes.js`). Never copy a helper into a page; add it to a kit.
 
 ## Writing conventions
 
@@ -103,5 +103,5 @@ Also open each changed page, step every animation to its last frame, and look at
 
 - Moving or renaming a lesson page changes its public URL.
 - `test_page_meta.py` checks every `omscs/*/*.html` for one non-empty description, a canonical clean URL and matching preview tags.
-- `notes.css` and `notes.js` are per-course copies that have drifted apart. A fix to one usually needs to go into all four.
+- DC and NLP use the shared toolkit and styles in `shared/`. AOS and CN still have their own drifted copies in `notes.js` and `notes.css`, so a fix to the toolkit or styles usually needs to go into `shared/` and both of those.
 - These guide files are excluded from the Jekyll build in `_config.yml`. Keep new guide files on that list so they are not published.

@@ -1,5 +1,5 @@
-/* Lab toolkit, page layout and navigation shared by every NLP notes page. Edit here, not in the pages. */
-/* Visual notes — tiny canvas + knob toolkit (no dependencies) */
+/* Lab toolkit K, page layout and navigation, shared by every OMSCS course. Edit here, not in a course folder or a page. */
+/* Visual notes - tiny canvas + knob toolkit (no dependencies) */
 const K = (() => {
   const FIGNO = {}; const figs = h => String(h).replace(/\{\{f:([\w-]+)\}\}/g, (m, k) => FIGNO[k] || 'the figure');
   /* ---------- layout: one lab per tab, inline with the notes, collapsible ---------- */
@@ -356,4 +356,3 @@ const K = (() => {
 
   return { mw, rt, P, A, rr, txt, box, line, arrow, send, num, path, dot, lerp, clamp, ease, along, rng, lab, steps, mixp, reduce };
 })();
-
