@@ -39,6 +39,7 @@ Notes come from the papers only, not lectures, so every number should trace back
 - Under each `h4`, write bullets, one idea per bullet.
 - Every section ends with a checkpoint, and some add a `.cq` "Clarifying questions" block before it.
 - About half of the sections (53 of 107) have a lab.
+- Labs in L01 to L09 are built with `DC_KIT` at the end of `notes.js`: the `TL` timeline and `NL` box-and-arrow engines, plus `scale`, `proc`, `tick`, `go`, `tag`, `poly`, `area` and the subscript helpers. A lesson script imports them with `const {SUB,SUP,E_,SG,pr,scale,proc,tick,go,tag,poly,area,fv,live,TL,NLd,NL}=DC_KIT;`. Never copy the kit into a page.
 - The lesson header has a `p.src` "Paper sections" line listing what each paper's notes cover.
 - Sections drawn from an optional paper use `<b>Optional paper</b>` instead of "From the paper" (some in `l08`).
 
