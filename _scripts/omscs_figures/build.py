@@ -33,7 +33,11 @@ def subsections(text):
             raise ValueError(f'two subsections share the key {key}')
         nxt = [x for x in (text.find('<h4>', m.end()), text.find('</section>', m.end())) if x != -1]
         block_end = min(nxt) if nxt else len(text)
-        last_list = text.rfind('</ul>', m.end(), block_end)
+        # the bullets, not a list inside a figure such as a formula breakdown's callouts
+        block = re.sub(r'<figure\b.*?</figure>', lambda f: ' ' * len(f.group(0)), text[m.end():block_end], flags=re.S)
+        last_list = block.rfind('</ul>')
+        if last_list != -1:
+            last_list += m.end()
         if last_list == -1:
             raise ValueError(f'subsection {key} has no list to put a figure after')
         found[key] = last_list + len('</ul>')

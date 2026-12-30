@@ -85,6 +85,18 @@ class PlaceTest(unittest.TestCase):
         # Assert
         self.assertIn('<ul><li>three</li></ul>\n' + fig('k') + '\n</div>', out)
 
+    def test_lists_inside_other_figures_are_not_the_subsection_bullets(self):
+        # Arrange
+        breakdown = '<figure class="fbd"><div class="fbdw"><ul class="fbdl"><li>callout</li></ul></div></figure>'
+        page = PAGE.replace('<ul><li>four</li></ul>', '<ul><li>four</li></ul>\n' + breakdown)
+        figures = {'beta/first-part': fig('k')}
+
+        # Act
+        out = build.place(page, figures)
+
+        # Assert
+        self.assertIn('<ul><li>four</li></ul>\n' + fig('k') + '\n' + breakdown, out)
+
     def test_same_heading_in_another_section_is_told_apart(self):
         # Arrange
         figures = {'beta/first-part': fig('k')}

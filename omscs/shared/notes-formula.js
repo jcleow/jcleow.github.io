@@ -57,8 +57,13 @@
     const notes = [...fig.querySelectorAll('.fbdl li[data-fp]')];
     let svg = wrap.querySelector('svg.fbds');
     if (!svg) { svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'fbds'); svg.setAttribute('aria-hidden', 'true'); wrap.appendChild(svg); }
-    const parts = {};
-    notes.forEach(n => { parts[n.dataset.fp] = union([...eq.querySelectorAll('.fp-' + n.dataset.fp)]); });
+    /* a part can appear more than once, as y and (1 - y) do; each copy gets its own line to the one callout */
+    const parts = {}, copies = {};
+    notes.forEach(n => {
+      const els = [...eq.querySelectorAll('.fp-' + n.dataset.fp)];
+      parts[n.dataset.fp] = union(els);
+      copies[n.dataset.fp] = els.map(e => union([e])).filter(Boolean);
+    });
     order(notes.map(n => n.dataset.fp), parts).forEach((k, i) => { const n = notes.find(x => x.dataset.fp === k); if (n) n.style.order = i; });
     const box = wrap.getBoundingClientRect();
     const fits = eq.scrollWidth <= eq.clientWidth + 1;
@@ -67,13 +72,13 @@
     fig.classList.toggle('nolines', !on);
     svg.replaceChildren();
     if (!on) return;
-    notes.forEach((n, i) => {
-      const l = leader(parts[n.dataset.fp], rects[i], box), k = 'fk-' + n.dataset.fp;
+    notes.forEach((n, i) => copies[n.dataset.fp].forEach(part => {
+      const l = leader(part, rects[i], box), k = 'fk-' + n.dataset.fp;
       const line = document.createElementNS(NS, 'line'), dot = document.createElementNS(NS, 'circle');
       [['x1', l.x1], ['y1', l.y1], ['x2', l.x2], ['y2', l.y2], ['class', k]].forEach(([a, v]) => line.setAttribute(a, v));
       [['cx', l.x1], ['cy', l.y1], ['r', 2.5], ['class', k]].forEach(([a, v]) => dot.setAttribute(a, v));
       svg.append(line, dot);
-    });
+    }));
   }
 
   function init() {
