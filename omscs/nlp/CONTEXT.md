@@ -29,13 +29,28 @@ Lecture notes and transcripts are in `~/Desktop/OMSCS/NLP/Lecture Notes/`, one `
 
 ## House style
 
-This course differs from the others: it is a written companion to the videos, without labs, intuition boxes or checkpoints.
+This course differs from the others: it is a written companion to the videos, with redrawn slide figures but without labs, intuition boxes or checkpoints.
 
 - Each section is one lecture video, with a `.srcl` link to it on Ed and its length.
 - Each `h4` carries the video timestamp where that part starts, as `<span class="ts">`.
 - Under each `h4`, write bullets.
-- The lesson header has a `p.src` "Lectures" line with the lecturer and the number of videos.
+- The lesson header has a `p.src` "Lectures" line with the lecturer, the number of videos and their total length.
+  `_scripts/omscs_notes/test_nlp_lectures.py` checks the count and total against the `.srcl` links.
 - Math is written in TeX between `\(` and `\)` and rendered by KaTeX, loaded from jsDelivr on every page.
+
+## Figures
+
+Each module's `.docx` embeds the lecture slides as screenshots, with no alt text.
+A text-only extraction drops them, which is how the first pages ended up with no figures.
+
+- Pull the slides out of the `.docx` with `unzip`. They are `word/media/image*.jpg`.
+  Each one sits in `word/document.xml` right before the timestamped heading it belongs to; map its `r:embed` id to a file through `word/_rels/document.xml.rels`, since the file numbers need not follow document order.
+- Redraw each slide that carries a diagram (network, pipeline, table of values, plot) as an inline SVG in a `figure.dia`, styled with the `.dia` classes in `shared/notes.css`.
+  Skip slides that are only bullet text.
+- Never embed the slide images themselves.
+- Put the figure under the `h4` whose timestamp it belongs to, after that heading's bullets, with a `figcaption` and an `aria-label` that says what it shows.
+- Keep each figure's labels and numbers exactly as on the slide.
+  Leave out the lecturer's hand-drawn annotations.
 
 ## Page specifics
 
