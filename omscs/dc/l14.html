@@ -198,11 +198,11 @@ if (!PAGE_EXT) {
 <tr><td>Isolation</td><td>chroot and cgroups. Latency-sensitive tasks win. Compressible resources are throttled, non-compressible ones lead to kills.</td></tr>
 </tbody></table></div></section>
 <section class="ch" id="papers" data-nav="Required papers"><h2 class="pph">Required papers</h2><p class="sub">The reading these notes cover.</p><div class="txt papers"><ol><li><span class="pt">Large-scale cluster management at Google with Borg</span> <a href="https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/" target="_blank" rel="noopener">Paper ↗</a><br><span class="pm">Verma, Pedrosa, Korupolu, Oppenheimer, Tune, Wilkes · EuroSys 2015</span></li></ol><p class="pm">These notes cover Sections 2 to 6 and the lessons in Section 8, with a short look at related work from Section 7.</p></div></section>
-</main><nav class="pn" id="pn" aria-label="Previous and next subsection"></nav><footer class="foot2"><a href="../">← All OMSCS courses</a><span>DC visual notes · CS 7210</span></footer></div></div><script src="course-data.js"></script><script>const PLACE={"wsched": "Feasibility and scoring", "wfit-worst": "Worst fit, best fit and hybrid", "wfit-best": "Worst fit, best fit and hybrid", "wrec": "Resource reclamation"};</script><script src="notes.js"></script><script>{
+</main><nav class="pn" id="pn" aria-label="Previous and next subsection"></nav><footer class="foot2"><a href="../">← All OMSCS courses</a><span>DC visual notes · CS 7210</span></footer></div></div><script src="course-data.js"></script><script>const PLACE={"wsched": "Feasibility and scoring", "wfit-worst": "Worst fit, best fit and hybrid", "wfit-best": "Worst fit, best fit and hybrid", "wrec": "Resource reclamation"};</script><script src="notes.js"></script><script src="../shared/notes-kit.js"></script><script>{
 
 
 const {P,A,txt,box,line,send,dot,lerp,clamp,rr}=K;
-const chip=(c,s,x,y,col,o={})=>{const sz=o.size||11; c.font=`700 ${sz}px Inter,system-ui,sans-serif`; const wd=c.measureText(s).width+12, x0=o.align==='left'?x:o.align==='right'?x-wd:x-wd/2; rr(c,x0,y-10,wd,20,5); c.fillStyle=P.panel; c.fill(); c.strokeStyle=col; c.lineWidth=1.3; c.stroke(); txt(c,s,x0+wd/2,y,{size:sz,w:700,col});};
+const {chip}=NOTES_KIT;
 /* a machine: two columns of 8 units (CPU, memory); tasks are [cpu, mem, col, label] stacked bottom-up */
 function machine(c,x,y,u,name,tasks,o={}){const wd=u*2+22, hh=8*u+40; K.rr(c,x,y,wd,hh,9); c.fillStyle=o.hot?A(o.hcol||P.blue,.12):P.panel; c.fill(); c.strokeStyle=o.hot?(o.hcol||P.blue):o.dim?A(P.edge,.5):P.edge; c.lineWidth=o.hot?2.4:1.3; c.stroke();
   txt(c,name,x+wd/2,y+12,{size:11.5,w:700,col:o.dim?P.mute:P.ink});

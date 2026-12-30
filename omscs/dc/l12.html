@@ -211,11 +211,11 @@ if (!PAGE_EXT) {
 <tr><td>Limits</td><td>Bulk writes only. Asynchronous fine-grained updates belong in databases or key-value stores.</td></tr>
 </tbody></table></div></section>
 <section class="ch" id="papers" data-nav="Required papers"><h2 class="pph">Required papers</h2><p class="sub">The reading these notes cover.</p><div class="txt papers"><ol><li><span class="pt">Resilient Distributed Datasets: A Fault-Tolerant Abstraction for In-Memory Cluster Computing</span> <a href="https://www.usenix.org/system/files/conference/nsdi12/nsdi12-final138.pdf" target="_blank" rel="noopener">PDF ↗</a><br><span class="pm">Zaharia, Chowdhury, Das, Dave, Ma, McCauley, Franklin, Shenker, Stoica · NSDI 2012</span></li></ol><p class="pm">These notes cover Sections 1 to 7.</p></div></section>
-</main><nav class="pn" id="pn" aria-label="Previous and next subsection"></nav><footer class="foot2"><a href="../">← All OMSCS courses</a><span>DC visual notes · CS 7210</span></footer></div></div><script src="course-data.js"></script><script>const PLACE={"wlin": "Example: console log mining", "wdeps": "Narrow and wide dependencies", "wstg": "Job scheduling"};</script><script src="notes.js"></script><script>{
+</main><nav class="pn" id="pn" aria-label="Previous and next subsection"></nav><footer class="foot2"><a href="../">← All OMSCS courses</a><span>DC visual notes · CS 7210</span></footer></div></div><script src="course-data.js"></script><script>const PLACE={"wlin": "Example: console log mining", "wdeps": "Narrow and wide dependencies", "wstg": "Job scheduling"};</script><script src="notes.js"></script><script src="../shared/notes-kit.js"></script><script>{
 
 
 const {P,A,txt,box,line,send,dot,lerp,clamp,rr}=K;
-const chip=(c,s,x,y,col,o={})=>{const sz=o.size||11; c.font=`700 ${sz}px Inter,system-ui,sans-serif`; const wd=c.measureText(s).width+12, x0=o.align==='left'?x:o.align==='right'?x-wd:x-wd/2; rr(c,x0,y-10,wd,20,5); c.fillStyle=P.panel; c.fill(); c.strokeStyle=col; c.lineWidth=1.3; c.stroke(); txt(c,s,x0+wd/2,y,{size:sz,w:700,col});};
+const {chip}=NOTES_KIT;
 /* an RDD: a titled box of stacked partitions. st[i]: 0 not computed, 1 computed and dropped, 2 in memory, 3 lost, 4 being computed */
 function rdd(c,x,y,wd,name,st,o={}){const n=st.length, ph=o.ph||26, gap=6, hh=n*ph+(n-1)*gap+30;
   K.rr(c,x,y,wd,hh,9); c.fillStyle=P.panel; c.fill(); c.strokeStyle=o.col||P.edge; c.lineWidth=o.hot?2.4:1.4; c.setLineDash(st.every(s=>s===0)?[5,4]:[]); c.stroke(); c.setLineDash([]);

@@ -193,22 +193,9 @@ if (!PAGE_EXT) {
 <tr><td>Gaia results</td><td>1.8× to 53.5× faster than WAN baselines, within 0.94× to 1.40× of LAN speed, 2.6× to 59× cheaper.</td></tr>
 </tbody></table></div></section>
 <section class="ch" id="papers" data-nav="Required papers"><h2 class="pph">Required papers</h2><p class="sub">The reading these notes cover.</p><div class="txt papers"><ol><li><span class="pt">The Computing Landscape of the 21st Century</span> <a href="https://doi.org/10.1145/3301293.3302357" target="_blank" rel="noopener">ACM ↗</a><br><span class="pm">Satyanarayanan, Gao, Lucia · HotMobile 2019</span></li><li><span class="pt">Gaia: Geo-Distributed Machine Learning Approaching LAN Speeds</span> <a href="https://www.usenix.org/conference/nsdi17/technical-sessions/presentation/hsieh" target="_blank" rel="noopener">Paper ↗</a><br><span class="pm">Hsieh, Harlap, Vijaykumar, Konomis, Ganger, Gibbons, Mutlu · NSDI 2017</span></li></ol><p class="pm">These notes cover the whole of the first paper, and Sections 1 to 6 of Gaia, without the convergence proof in its appendix.</p></div></section>
-</main><nav class="pn" id="pn" aria-label="Previous and next subsection"></nav><footer class="foot2"><a href="../">← All OMSCS courses</a><span>DC visual notes · CS 7210</span></footer></div></div><script src="course-data.js"></script><script>const PLACE={"wasp": "The three mechanisms of ASP"};</script><script src="notes.js"></script><script>{
+</main><nav class="pn" id="pn" aria-label="Previous and next subsection"></nav><footer class="foot2"><a href="../">← All OMSCS courses</a><span>DC visual notes · CS 7210</span></footer></div></div><script src="course-data.js"></script><script>const PLACE={"wasp": "The three mechanisms of ASP"};</script><script src="notes.js"></script><script src="../shared/notes-kit.js"></script><script>{
 const {P,A,txt,box,line,send,dot,lerp,clamp,rr}=K;
-const pr=(i,s,t)=>s<i?1:s===i?t:0;
-const scale=(w,u0,u1,L,R=26)=>u=>L+(u-u0)/(u1-u0)*(w-L-R);
-const chip=(c,s,x,y,col,o={})=>{const sz=o.size||11; c.font=`700 ${sz}px Inter,system-ui,sans-serif`; const wd=c.measureText(s).width+12, x0=o.align==='left'?x:o.align==='right'?x-wd:x-wd/2; rr(c,x0,y-10,wd,20,5); c.fillStyle=P.panel; c.fill(); c.strokeStyle=col; c.lineWidth=1.3; c.stroke(); txt(c,s,x0+wd/2,y,{size:sz,w:700,col});};
-const B=(c,x,y,w,h,label,col,o={})=>box(c,x,y,w,h,Object.assign({label,fill:o.hot?A(col,.18):P.panel,stroke:col,lw:o.hot?2.4:1.4,size:o.size||12.5},o));
-/* a message-sequence chart: one lane per actor, time runs right, each step adds messages (m) and notes (n); labels show on the current step only */
-function seq(id,cfg){K.steps(id,{dur:1.1,
-  build(k){return cfg.steps(k);},
-  draw(c,w,h,F,Pv,t,i){const L=cfg.L||150, X=scale(w,0,100,L,30), n=cfg.lanes.length, top=40, gap=(h-top-44)/(n-1), Y={};
-    cfg.lanes.forEach(([k,nm,sub],j)=>{const y=top+j*gap; Y[k]=y; line(c,L-12,y,w-18,y,P.edge,1.6); txt(c,nm,14,y-(sub?8:0),{align:'left',size:13,w:700}); if(sub)txt(c,sub,14,y+9,{align:'left',size:11,col:P.mute});});
-    txt(c,'time →',w-18,h-14,{align:'right',size:11,col:P.mute});
-    this.frames.forEach((S,j)=>{const p=pr(i,j,t); if(p<=0)return; const on=j===i;
-      (S.m||[]).forEach(([a,b,x1,x2,l,col,dash])=>{const C=P[col||'blue'],A1=[X(x1),Y[a]],B1=[X(x2),Y[b]]; send(c,[A1,B1],p,on?C:A(C,.45),null,{lw:on?2.4:1.6,dash:dash?[6,4]:null}); dot(c,A1[0],A1[1],3.5,on?C:A(C,.45));
-        if(l&&on&&p>.35)chip(c,l,lerp(A1[0],B1[0],.5),lerp(A1[1],B1[1],.5),C,{size:10.5});});
-      (S.n||[]).forEach(([a,x,l,col,dy,al])=>{const C=P[col||'ink']; c.save(); c.globalAlpha=(on?1:.6)*Math.min(1,p*1.6); chip(c,l,X(x),Y[a]+(dy??-21),C,{align:al}); c.restore();});});}});}
+const {pr,scale,chip,B,seq}=NOTES_KIT;
 /* ---------- ASP between two datacenters ---------- */
 K.steps('wasp',{dur:1.2,
   build(){return [
