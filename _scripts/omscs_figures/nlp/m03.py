@@ -125,7 +125,7 @@ b += box(320, 48, 100, 30, 'b b-w', 15, 'loss Fn', 13)
 b += arrow([(370, 104), (370, 80)], 'n', 1.4) + text(370, 116, 'ŷ_{i}', 't-n', 15, math=True)
 b += arrow([(370, 148), (370, 128)], 'n', 1.4)
 b += circle(370, 170, 20, 'b', 'σ', 16)
-b += connect([x for x in xs if x], 250, [370], 170, 17, 20, 'ln s-n', 1.4)
+b += connect([x for x in xs if x], 250, [370], 170, 17, 20, 'ln s-n', 1.4, head=5)
 for x, t in ((236, 'θ_{1}'), (306, 'θ_{2}'), (350, 'θ_{3}'), (490, 'θ_{d}')):
     b += text(x, 212, t, 't-n', 13.5, math=True)
 b += layer([x for x in xs if x], 250, 17) + dots(450, 252)
@@ -194,29 +194,30 @@ F['training/parameter-update-and-the-learning-rate'] = figure('gd', 540, 262, 'A
 
 # Recap and the multi-label problem
 xs = [90, 170, 250, 410]
-b = circle(250, 40, 18, 'b') + text(250, 12, 'one head: +1 or −1', 't-m', 12)
-b += connect(xs, 150, [250], 40, 16, 18, 'ln s-n', 1.4)
+b = circle(250, 40, 18, 'b') + text(278, 34, 'one head: +1 or −1', 't-m', 12, anchor='start')
+b += arrow([(250, 22), (250, 4)], 'n', 1.3)
+b += connect(xs, 150, [250], 40, 16, 18, 'ln s-n', 1.4, head=5)
 for x, t in ((150, 92), (198, 98), (236, 104), (342, 92)):
     b += text(x, t, {150: 'θ_{1}', 198: 'θ_{2}', 236: 'θ_{3}', 342: 'θ_{d}'}[x], 't-n', 13, math=True)
 b += layer(xs, 150, 16) + dots(330, 152)
 for x, l in zip(xs, ['1', '2', '3', 'd']):
-    b += text(x, 186, f'ϕ_{{{l}}}', 't-n', 14, math=True)
+    b += arrow([(x, 186), (x, 167)], 'n', 1.3) + text(x, 200, f'ϕ_{{{l}}}', 't-n', 14, math=True)
 b += box(470, 20, 150, 56, 'b b-w', 4)
 b += text(545, 36, 'ϕ_{clumsy}(x) = 1', 't-n', 13.5, math=True) + text(545, 60, 'ϕ_{mission}(x) = 0', 't-n', 13.5, math=True)
-F['multinomial-logistic-classification/recap-and-the-multi-label-problem'] = figure('head1', 640, 204, 'Binary logistic regression has a single output head fed by phi 1 to phi d through weights theta 1 to theta d. It can only separate two labels, plus 1 and minus 1. Example feature values: phi clumsy of x equals 1, phi mission of x equals 0.',
+F['multinomial-logistic-classification/recap-and-the-multi-label-problem'] = figure('head1', 640, 216, 'Binary logistic regression has a single output head fed by phi 1 to phi d through weights theta 1 to theta d. It can only separate two labels, plus 1 and minus 1. Example feature values: phi clumsy of x equals 1, phi mission of x equals 0.',
                 'Binary classification has one output head, so it can only tell two labels apart.', b, 520)
 
 # One head per label
 xs = [100, 190, 280, 460]
 b = ''
-b += connect(xs, 170, xs, 60, 16, 16, 'ln s-n', 1.1)
+b += connect(xs, 170, xs, 60, 16, 16, 'ln s-n', 1.1, head=5)
 b += layer(xs, 60, 16) + layer(xs, 170, 16) + dots(370, 62) + dots(370, 172)
 for x, l in zip(xs, ['1', '2', '3', 'k']):
-    b += text(x, 24, f'ŷ_{{{l}}}', 't-n', 14, math=True) + line(x, 34, x, 44, 'ln s-n', 1.3)
+    b += text(x, 24, f'ŷ_{{{l}}}', 't-n', 14, math=True) + arrow([(x, 44), (x, 34)], 'n', 1.3)
 for x, l in zip(xs, ['1', '2', '3', 'd']):
-    b += text(x, 206, f'ϕ_{{{l}}}', 't-n', 14, math=True)
+    b += arrow([(x, 206), (x, 187)], 'n', 1.3) + text(x, 220, f'ϕ_{{{l}}}', 't-n', 14, math=True)
 b += text(66, 140, 'θ_{11}', 't-n', 13, math=True, anchor='end') + text(494, 140, 'θ_{dk}', 't-n', 13, math=True, anchor='start')
-F['multinomial-logistic-classification/one-head-per-label'] = figure('headk', 560, 224, 'A one-layer network with k output heads, y hat 1 to y hat k. Every feature phi 1 to phi d connects to every head, with weights theta 11 to theta dk.',
+F['multinomial-logistic-classification/one-head-per-label'] = figure('headk', 560, 236, 'A one-layer network with k output heads, y hat 1 to y hat k. Every feature phi 1 to phi d connects to every head, with weights theta 11 to theta dk.',
                 'One head per label: every feature connects to every head, so there are many more weights, \\(\\theta_{11} \\ldots \\theta_{dk}\\).', b, 460)
 
 # Input-output features
@@ -270,7 +271,7 @@ def multinet(ce=False):
     s += box(100, 198, 380, 30, 'b b-w', 6, 'softmax', 13)
     for x in xs:
         s += arrow([(x, 250), (x, 230)], 'n', 1.3)
-    s += connect(xs, 346, xs, 268, 16, 16, 'ln s-n', 1.0)
+    s += connect(xs, 346, xs, 268, 16, 16, 'ln s-n', 1.0, head=5)
     s += layer(xs, 268, 16) + layer(xs, 346, 16) + dots(370, 270) + dots(370, 348)
     s += text(96, 306, 'θ_{11}', 't-n', 13, anchor='end', math=True) + text(484, 306, 'θ_{dk}', 't-n', 13, anchor='start', math=True)
     for x, l in zip(xs, ['1', '2', '3', 'd']):
@@ -318,13 +319,13 @@ def deep(x0, title, head):
     s = text(x0 + 140, 14, title, 't-n', 14, weight='700')
     ys = [140, 196, 252]
     for a, c in zip(ys[1:], ys[:-1]):
-        s += connect(xs, a, xs, c, 14, 14, 'ln s-n', 0.9)
+        s += connect(xs, a, xs, c, 14, 14, 'ln s-n', 0.9, head=5)
     for y in ys:
         s += layer(xs, y, 14) + dots(x0 + 200, y + 2)
     for x, l in zip(xs, ['1', '2', '3', 'd']):
         s += arrow([(x, 284), (x, 268)], 'n', 1.2) + text(x, 296, f'ϕ_{{{l}}}', 't-n', 14, math=True)
     if head == 'σ':
-        s += connect(xs, 140, [x0 + 140], 66, 14, 17, 'ln s-n', 1.1) + circle(x0 + 140, 66, 17, 'b', 'σ', 15)
+        s += connect(xs, 140, [x0 + 140], 66, 14, 17, 'ln s-n', 1.1, head=5) + circle(x0 + 140, 66, 17, 'b', 'σ', 15)
         s += arrow([(x0 + 140, 48), (x0 + 140, 30)], 'n', 1.3)
     else:
         s += box(x0, 60, 280, 28, 'b b-w', 6, 'softmax', 13)

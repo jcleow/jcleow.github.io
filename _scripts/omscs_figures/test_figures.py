@@ -74,6 +74,29 @@ class ArrowTest(unittest.TestCase):
         self.assertIn('class="ln s-t"', out)
 
 
+class ConnectTest(unittest.TestCase):
+    def test_edges_end_in_an_arrowhead_on_the_target_node_edge(self):
+        # Arrange
+        sources, target = [0, 100], [100]
+
+        # Act
+        out = svgkit.connect(sources, 200, target, 0, r=10, head=6)
+
+        # Assert
+        self.assertEqual(out.count('class="ah f-n"'), 2)
+        self.assertIn('points="100.0,10.0 ', out)
+
+    def test_edges_are_plain_lines_by_default(self):
+        # Arrange
+        sources, target = [0], [100]
+
+        # Act
+        out = svgkit.connect(sources, 200, target, 0)
+
+        # Assert
+        self.assertNotIn('class="ah', out)
+
+
 class PlaceTest(unittest.TestCase):
     def test_figure_goes_after_the_last_list_of_its_subsection(self):
         # Arrange
