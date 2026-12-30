@@ -36,6 +36,6 @@ Worked examples use the numbers from the lecture slides.
 
 ## Page specifics
 
-- Shared scripts are loaded with `data-course="cn"` and `data-unit="module"`.
+- The sidebar is `_includes/omscs/cn/sidebar.html`. The header and shared scripts read their settings from `cn` in `_data/omscs.yml`, and the scripts are loaded with `data-course="cn"` and `data-unit="module"`.
 - Theme preference is stored under `cn-vn-theme`.
 - `credits.html` lists the sources.

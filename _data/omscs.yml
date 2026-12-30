@@ -1,8 +1,23 @@
 # One entry per OMSCS notes course that uses the shared includes in _includes/omscs/, keyed by its folder.
 # short: the name in the header. first: the first lesson page. unit: what a sidebar subfolder is (data-unit).
 # search_examples: the example topics in the search box placeholder.
+aos:
+  short: AOS
+  first: l02
+  unit: lesson
+  search_examples: MCS, ballooning, Lamport
+cn:
+  short: CN
+  first: m1
+  unit: module
+  search_examples: BGP, CUBIC, consistent hashing
 dc:
   short: DC
   first: l01
   unit: paper
   search_examples: cut, lattice, channel state
+nlp:
+  short: NLP
+  first: m01
+  unit: module
+  search_examples: softmax, attention, BLEU
