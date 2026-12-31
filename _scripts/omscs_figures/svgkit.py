@@ -205,3 +205,8 @@ def figure(key, w, h, aria, caption, body, minw=None):
     m = f' style="max-width:{round(w * 1.2)}px;margin:0 auto' + (f';min-width:{minw}px"' if minw else '"')
     return (f'<figure class="dia" data-fig="{key}"><div class="dw"><svg viewBox="0 0 {w} {h}" role="img" aria-label="{html.escape(aria)}"{m}>'
             f'{body}</svg></div><figcaption>{caption}</figcaption></figure>')
+
+
+def collapsible(summary, fig):
+    """A figure in a closed box under its summary, for an addendum that goes beyond the slide. build.py replaces it like a figure."""
+    return f'<details class="xmp" data-figwrap><summary>{summary}</summary><div class="wkb">{fig}</div></details>'
