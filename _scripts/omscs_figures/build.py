@@ -17,7 +17,8 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / '_scripts' / 'omscs_search'))
 from build_search_index import slugify  # noqa: E402
 
-FIGURE = re.compile(r'\n<figure class="dia" data-fig="[^"]+">.*?</figure>', re.S)
+# a generated figure, or a collapsible box holding one (svgkit.collapsible)
+FIGURE = re.compile(r'\n(?:<details class="xmp" data-figwrap>.*?</details>|<figure class="dia" data-fig="[^"]+">.*?</figure>)', re.S)
 HEADING = re.compile(r'<h2><span>[^<]*</span>([^<]*)</h2>|<h4>([^<]*)<span class="ts">')
 
 

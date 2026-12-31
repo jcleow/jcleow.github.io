@@ -97,6 +97,20 @@ class ConnectTest(unittest.TestCase):
         self.assertNotIn('class="ah', out)
 
 
+class CollapsibleTest(unittest.TestCase):
+    def test_wraps_the_figure_in_a_closed_box_with_its_summary(self):
+        # Arrange
+        inner = fig('w')
+
+        # Act
+        out = svgkit.collapsible('A worked example', inner)
+
+        # Assert
+        self.assertTrue(out.startswith('<details class="xmp" data-figwrap><summary>A worked example</summary>'))
+        self.assertIn(inner, out)
+        self.assertNotIn(' open', out.split('>', 1)[0])
+
+
 class PlaceTest(unittest.TestCase):
     def test_figure_goes_after_the_last_list_of_its_subsection(self):
         # Arrange
@@ -151,6 +165,20 @@ class PlaceTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(out, PAGE)
+
+    def test_a_collapsible_figure_is_replaced_and_removed_like_any_other(self):
+        # Arrange
+        both = fig('k') + '\n' + svgkit.collapsible('A worked example', fig('w'))
+        once = build.place(PAGE, {'alpha-topic/first-part': both})
+
+        # Act
+        twice = build.place(once, {'alpha-topic/first-part': both})
+        dropped = build.place(once, {})
+
+        # Assert
+        self.assertEqual(twice, once)
+        self.assertEqual(once.count('<details'), 1)
+        self.assertEqual(dropped, PAGE)
 
     def test_unknown_subsection_is_an_error(self):
         # Arrange

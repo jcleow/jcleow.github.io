@@ -220,6 +220,30 @@ b += text(66, 140, 'θ_{11}', 't-n', 13, math=True, anchor='end') + text(494, 14
 F['multinomial-logistic-classification/one-head-per-label'] = figure('headk', 560, 236, 'A one-layer network with k output heads, y hat 1 to y hat k. Every feature phi 1 to phi d connects to every head, with weights theta 11 to theta dk.',
                 'One head per label: every feature connects to every head, so there are many more weights, \\(\\theta_{11} \\ldots \\theta_{dk}\\).', b, 460)
 
+# One head per label, worked through (not from the lecture): the review "good good movie"
+cx, BW = [270, 430, 590], 130
+def node(x, y, h, cls, top, sub, tcls):
+    return box(x - BW / 2, y, BW, h, cls, 8) + text(x, y + h / 2 - (9 if sub else 0), top, 't-n', 14, weight='600') + (text(x, y + h / 2 + 11, sub, tcls, 12) if sub else '')
+def row(y, name, note):
+    return text(24, y - 8, name, 't-n', 13, anchor='start', weight='700') + text(24, y + 10, note, 't-m', 12, anchor='start')
+w = ''
+w += row(42, 'Predictions (ŷ)', 'one per label') + row(166, 'Heads', 'one per label')
+w += row(250, 'Weights (θ)', 'one per arrow') + row(332, 'Features (ϕ)', 'counted from the text')
+for x, p in zip(cx, ['98.2%', '1.8%', '0.03%']):
+    w += node(x, 20, 44, 'b b-v', p, None, 't-v') + arrow([(x, 86), (x, 68)], 'n', 1.3)
+w += box(cx[0] - BW / 2, 88, cx[2] - cx[0] + BW, 30, 'b b-w', 6, 'softmax', 13)
+for x, nm, sc in zip(cx, ['Positive', 'Neutral', 'Negative'], ['4', '0', '−4']):
+    w += arrow([(x, 140), (x, 122)], 'n', 1.3) + node(x, 142, 50, 'b b-v', nm, f'score = {sc}', 't-v')
+for i, xs in enumerate(cx):
+    for j, xh in enumerate(cx):
+        w += arrow([(xs + (j - 1) * 14, 304), (xh + (i - 1) * 14, 196)], 'm' if i != j else 'n', 1.1 if i != j else 1.5, head=6)
+w += text(cx[0] - 22, 262, 'θ_{11} = 2', 't-n', 12.5, anchor='end', math=True) + text(cx[2] + 22, 262, 'θ_{33} = 0', 't-n', 12.5, anchor='start', math=True)
+for x, ph, word, n in zip(cx, ['1', '2', '3'], ['good', 'bad', 'movie'], ['2', '0', '1']):
+    w += node(x, 306, 52, 'b b-t', f'ϕ_{{{ph}}}: "{word}"', f'count = {n}', 't-t')
+worked = figure('headkx', 680, 372, 'A worked example of one head per label for the review good good movie. Three features count words in the text: phi 1 good is 2, phi 2 bad is 0, phi 3 movie is 1. Every feature feeds every head through its own weight, for example theta 11 equals 2 and theta 33 equals 0. The heads Positive, Neutral and Negative score 4, 0 and minus 4. A softmax turns the scores into predictions of 98.2 percent, 1.8 percent and 0.03 percent.',
+                'The review "good good movie". Teal boxes are what you observe in the text; blue boxes are what the model predicts. With made-up weights for "good", "bad" and "movie" of 2, −2, 0 for Positive, 0, 0, 0 for Neutral and −2, 2, 0 for Negative, the Positive head scores \\(2 \\cdot 2 + 0 \\cdot (-2) + 1 \\cdot 0 = 4\\). "movie" gets weight 0 in every head, since it appears in every kind of review. A real model learns the weights by minimizing the loss.', w, 560)
+F['multinomial-logistic-classification/one-head-per-label'] += '\n' + collapsible('Worked example (not from the lecture): one head per label with real numbers', worked)
+
 # Input-output features
 labels, feats = ['scifi', 'comedy', 'horror', 'drama'], ['clumsy', 'mission']
 vals = {('scifi', 'clumsy'): 1, ('comedy', 'clumsy'): 1, ('horror', 'mission'): 1}
