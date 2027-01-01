@@ -125,6 +125,7 @@ b += box(320, 48, 100, 30, 'b b-w', 15, 'loss Fn', 13)
 b += arrow([(370, 104), (370, 80)], 'n', 1.4) + text(370, 116, 'ŷ_{i}', 't-n', 15, math=True)
 b += arrow([(370, 148), (370, 128)], 'n', 1.4)
 b += circle(370, 170, 20, 'b', 'σ', 16)
+b += text(398, 162, 'head', 't-b', 12.5, anchor='start', weight='700') + text(398, 178, 'one output', 't-m', 11.5, anchor='start')
 b += connect([x for x in xs if x], 250, [370], 170, 17, 20, 'ln s-n', 1.4, head=5)
 for x, t in ((236, 'θ_{1}'), (306, 'θ_{2}'), (350, 'θ_{3}'), (490, 'θ_{d}')):
     b += text(x, 212, t, 't-n', 13.5, math=True)
@@ -212,6 +213,7 @@ xs = [100, 190, 280, 460]
 b = ''
 b += connect(xs, 170, xs, 60, 16, 16, 'ln s-n', 1.1, head=5)
 b += layer(xs, 60, 16) + layer(xs, 170, 16) + dots(370, 62) + dots(370, 172)
+b += text(76, 52, 'heads', 't-b', 12.5, anchor='end', weight='700') + text(76, 68, 'one per label', 't-m', 11.5, anchor='end') + text(76, 162, 'features', 't-t', 12.5, anchor='end', weight='700') + text(76, 178, 'from the text', 't-m', 11.5, anchor='end')
 for x, l in zip(xs, ['1', '2', '3', 'k']):
     b += text(x, 24, f'ŷ_{{{l}}}', 't-n', 14, math=True) + arrow([(x, 44), (x, 34)], 'n', 1.3)
 for x, l in zip(xs, ['1', '2', '3', 'd']):
@@ -297,6 +299,7 @@ def multinet(ce=False):
         s += arrow([(x, 250), (x, 230)], 'n', 1.3)
     s += connect(xs, 346, xs, 268, 16, 16, 'ln s-n', 1.0, head=5)
     s += layer(xs, 268, 16) + layer(xs, 346, 16) + dots(370, 270) + dots(370, 348)
+    s += text(474, 260, 'heads', 't-b', 12.5, anchor='start', weight='700') + text(474, 276, 'one per label', 't-m', 11.5, anchor='start') + text(474, 338, 'features', 't-t', 12.5, anchor='start', weight='700') + text(474, 354, 'from the text', 't-m', 11.5, anchor='start')
     s += text(96, 306, 'θ_{11}', 't-n', 13, anchor='end', math=True) + text(484, 306, 'θ_{dk}', 't-n', 13, anchor='start', math=True)
     for x, l in zip(xs, ['1', '2', '3', 'd']):
         s += arrow([(x, 380), (x, 364)], 'n', 1.3) + text(x, 392, f'ϕ_{{{l}}}', 't-n', 14, math=True)
