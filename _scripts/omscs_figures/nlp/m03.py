@@ -351,15 +351,20 @@ def deep(x0, title, head):
         s += layer(xs, y, 14) + dots(x0 + 200, y + 2)
     for x, l in zip(xs, ['1', '2', '3', 'd']):
         s += arrow([(x, 284), (x, 268)], 'n', 1.2) + text(x, 296, f'ϕ_{{{l}}}', 't-n', 14, math=True)
+    lx = x0 + 282
+    def lab(y, top, sub, tc):
+        return text(lx, y - 7, top, tc, 12, anchor='start', weight='700') + text(lx, y + 8, sub, 't-m', 11, anchor='start')
+    s += lab(252, 'features', 'from the text', 't-t') + (lab(168, 'intermediate', 'layers', 't-m') if head == 'σ' else lab(196, 'intermediate', 'layer', 't-m'))
     if head == 'σ':
+        s += lab(66, 'head', 'one output', 't-b')
         s += connect(xs, 140, [x0 + 140], 66, 14, 17, 'ln s-n', 1.1, head=5) + circle(x0 + 140, 66, 17, 'b', 'σ', 15)
         s += arrow([(x0 + 140, 48), (x0 + 140, 30)], 'n', 1.3)
     else:
-        s += box(x0, 60, 280, 28, 'b b-w', 6, 'softmax', 13)
+        s += box(x0, 60, 280, 28, 'b b-w', 6, 'softmax', 13) + lab(140, 'heads', 'one per label', 't-b')
         for x in xs:
             s += arrow([(x, 124), (x, 90)], 'n', 1.2)
         s += arrow([(x0 + 140, 58), (x0 + 140, 30)], 'n', 1.3)
     return s
-b = deep(20, 'Binary logistic classifier', 'σ') + deep(380, 'Multinomial logistic classifier', 'softmax')
-F['multilayer-classification-networks/adding-intermediate-layers'] = figure('deep', 680, 310, 'Two deeper networks. Left, a binary logistic classifier: features phi 1 to phi d pass through two intermediate fully connected layers into a single sigma head. Right, a multinomial logistic classifier: the same layers feed a softmax.',
-                'Intermediate layers go between the features and the head, sigmoid for two labels, softmax for more.', b, 600)
+b = deep(20, 'Binary logistic classifier', 'σ') + deep(420, 'Multinomial logistic classifier', 'softmax')
+F['multilayer-classification-networks/adding-intermediate-layers'] = figure('deep', 800, 310, 'Two deeper networks. Left, a binary logistic classifier: features phi 1 to phi d pass through two intermediate fully connected layers into a single sigma head. Right, a multinomial logistic classifier: the same layers feed a softmax.',
+                'Intermediate layers go between the features and the head, sigmoid for two labels, softmax for more.', b, 680)
